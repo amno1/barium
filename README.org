@@ -1,0 +1,55 @@
+#+TITLE: Barium
+#+OPTIONS: author:nil timestamp:nil toc:nil num:nil val:nil html-style:nil H:3 ^:{}
+#+HTML_HEAD: <link rel="stylesheet" type="text/css" href="doc/org.css"/>
+
+#+BEGIN_CENTER
+*An X toolkit with OpenGL support for Common Lisp programs*
+
+Homepage: [[https://tomscii.sig7.se/barium]] \\
+Source: [[https://github.com/tomscii/barium]]
+#+END_CENTER
+
+Barium is an X widget toolkit, intended to aid the creation of desktop
+application graphical user interfaces (GUIs). In this capacity, it is
+similar to many others such as Xwt, Motif, Gtk, Qt, Tcl/tk, etc. What
+makes Barium a bit special is a combination of two properties:
+
+1. Barium is implemented in Common Lisp on top of a binding of the X
+   client libraries. It is not a wrapper for an existing non-lisp GUI
+   toolkit. As a consequence:
+   - it has a simple, lispy API;
+   - it has no dependencies other than the X11 bindings;
+   - it has its own look and feel.
+
+2. Barium provides first class OpenGL support, allowing the creation
+   of rich user interfaces with ordinary toolkit-provided widgets and
+   OpenGL rendering surfaces in the same toplevel window.
+
+Barium is aimed at use cases where the above properties play a
+significant role; it is not trying to satisfy everyone. In particular,
+it is geared towards exploratory GUIs for scientific applications
+where the availability of high performance, hardware-accelerated
+rendering (OpenGL) is important, but so is the ability to dynamically
+create a GUI containing "traditional" widgets, updated on-the-fly in
+the usual style of incremental Lisp development.
+
+Barium is created to serve the author's own needs and is released to
+the public under a BSD license. Please refer to the file LICENSE for
+the full text of the license.
+
+* Installation
+
+Assuming SBCL on Linux with Quicklisp set up.
+
+1. Clone all repos (deps and this one) to a location of your choice.
+   What you need:
+   - https://github.com/tomscii/cl-xcb-xlib
+   - [[https://github.com/tomscii/cl-xcb-xlib-demos]] (optional)
+   - https://github.com/tomscii/barium
+
+2. Create a symlink to all of these directories from ~/quicklisp/local-projects.
+
+3. In sbcl: (ql:quickload :barium)
+
+4. Optional: (ql:quickload :barium-test)
+   then (barium-test:test-top-window)
