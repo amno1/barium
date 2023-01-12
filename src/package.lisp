@@ -11,4 +11,6 @@
    #:hide
    #:destroy
    ;; Widget classes:
-   #:top-window))
+   #:top-window
+   ;; Debugging:
+   #:print-hash-table))

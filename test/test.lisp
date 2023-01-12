@@ -14,7 +14,7 @@
 (defun test-top-window ()
   (init)
   (let ((top-win (make-instance 'top-window :title "Barium test")))
-    (bind top-win :configure-notify #'trace-evt)
+    ;(bind top-win :configure-notify #'trace-evt)
     (bind top-win :exposure #'trace-evt)
     (bind top-win :key-press #'trace-evt)
     (bind top-win :key-release #'trace-evt)

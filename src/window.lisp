@@ -33,8 +33,16 @@
                                                   :button-press
                                                   :button-release))))
     (xlib:change-property xwin :wm_name title :string 8 :transform #'char-code)
-    (setf (window-x win) real-x
+    (setf (widget-xwin win) xwin
+          (window-x win) real-x
           (window-y win) real-y
           (window-width win) width
           (window-height win) height
-          (widget-xwin win) xwin)))
+          (gethash (window-id xwin) *widget-table*) win)))
+
+(defmethod on-configure-notify ((win top-window) params)
+  (format t "~&window-specific on-configure-notify on ~A (~A)~%" win params)
+  ;; TODO update fields to reflect the size
+  ;; invoke layout manager
+  ;; etc.
+  (dispatch-user-cb win :configure-notify params))
