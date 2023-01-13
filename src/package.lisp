@@ -12,5 +12,7 @@
    #:destroy
    ;; Widget classes:
    #:top-window
+   #:label
+   #:button
    ;; Debugging:
    #:print-hash-table))

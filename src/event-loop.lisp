@@ -22,6 +22,22 @@
      (event-window x y width height count)
      (dispatch 'on-exposure event-window (list x y width height count))
      t)
+    (:enter-notify
+     (event-window mode state x y)
+     (dispatch 'on-enter-notify event-window (list mode state x y))
+     t)
+    (:leave-notify
+     (event-window mode state x y)
+     (dispatch 'on-leave-notify event-window (list mode state x y))
+     t)
+    (:focus-in
+     (event-window kind mode state x y)
+     (dispatch 'on-focus-in event-window (list kind mode state x y))
+     t)
+    (:focus-out
+     (event-window kind mode state x y)
+     (dispatch 'on-focus-out event-window (list kind mode state x y))
+     t)
     (:button-press
      (event-window state code x y)
      (dispatch 'on-button-press event-window (list state code x y))

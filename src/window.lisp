@@ -4,11 +4,7 @@
 ;;   Cannot CHANGE-CLASS objects into CLASS metaobjects.
 ;; Why?
 (defclass top-window (widget)
-  ((x :initarg :x :initform nil :accessor window-x)
-   (y :initarg :y :initform nil :accessor window-y)
-   (width :initarg :width :initform nil :accessor window-width)
-   (height :initarg :height :initform nil :accessor window-height)
-   (title :initarg :title :initform "barium" :accessor window-title)))
+  ((title :initarg :title :initform "barium" :accessor window-title)))
 
 (defmethod print-object ((win top-window) stream)
   (print-unreadable-object (win stream :type t)
@@ -28,20 +24,23 @@
                 :background #x333333
                 :event-mask (xlib:make-event-mask :structure-notify
                                                   :exposure
+                                                  :enter-window
+                                                  :leave-window
+                                                  :focus-change
                                                   :key-press
                                                   :key-release
                                                   :button-press
                                                   :button-release))))
     (xlib:change-property xwin :wm_name title :string 8 :transform #'char-code)
     (setf (widget-xwin win) xwin
-          (window-x win) real-x
-          (window-y win) real-y
-          (window-width win) width
-          (window-height win) height
+          (widget-x win) real-x
+          (widget-y win) real-y
+          (widget-width win) width
+          (widget-height win) height
           (gethash (window-id xwin) *widget-table*) win)))
 
 (defmethod on-configure-notify ((win top-window) params)
-  (format t "~&window-specific on-configure-notify on ~A (~A)~%" win params)
+  ;(format t "~&top-window on-configure-notify on ~A (~A)~%" win params)
   ;; TODO update fields to reflect the size
   ;; invoke layout manager
   ;; etc.

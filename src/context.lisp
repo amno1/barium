@@ -23,14 +23,23 @@
     :initform (error "Missing mandatory slot: width"))
    (height
     :initarg :height :accessor context-height
-    :initform (error "Missing mandatory slot: height"))))
+    :initform (error "Missing mandatory slot: height"))
+   (font
+    :initarg :font :accessor context-font
+    :initform (error "Missing mandatory slot: font"))
+   (gc
+    :initarg :gc :accessor context-gc
+    :initform (error "Missing mandatory slot: gc"))))
 
 (defmethod print-object ((ctx context) stream)
   (print-unreadable-object (ctx stream :type t)
-    (with-slots (display dpy screen scr width height root) ctx
-      (format stream "DPY:~S=~A SCR:~A=~A ~Ax~A ROOT=~A"
-              display dpy screen scr width height root))))
+    (with-slots (display dpy screen scr width height root font gc) ctx
+      (format stream "DPY:~S=~A SCR:~A=~A ~Ax~A ROOT=~A FONT=~A GC=~A"
+              display dpy screen scr width height root font gc))))
 
+
+;;(defvar *font* "-*-lucida-medium-r-*-*-12-*-*-*-*-*-*")
+(defvar *font* "-misc-fixed-medium-r-normal--*-*-*-*-*-90-*-*")
 
 (defun init (&key (display "") (screen 0))
   (when *context*
@@ -39,7 +48,15 @@
          (scr (nth screen (display-roots dpy)))
          (root (xlib:screen-root scr))
          (width (screen-width scr))
-         (height (screen-height scr)))
+         (height (screen-height scr))
+         (font (xlib:open-font dpy *font*))
+         (black (xlib:screen-black-pixel scr))
+         (white (xlib:screen-white-pixel scr))
+         (gc (xlib:create-gcontext
+              :drawable root
+              :font (xlib:font-id font)
+              :foreground white
+              :background #x444444)))
     (setf *context* (make-instance 'context
                                    :display display
                                    :dpy dpy
@@ -47,4 +64,6 @@
                                    :scr scr
                                    :root root
                                    :width width
-                                   :height height))))
+                                   :height height
+                                   :font font
+                                   :gc gc))))

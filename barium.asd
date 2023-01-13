@@ -14,4 +14,6 @@
              (:file "context")
              (:file "widget")
              (:file "event-loop")
-             (:file "window")))))
+             (:file "window")
+             (:file "label")
+             (:file "button")))))
