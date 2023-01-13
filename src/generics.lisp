@@ -21,3 +21,5 @@
 ;; internal
 (defgeneric expose (widget))
 (defgeneric dispatch-user-cb (widget event-type args))
+
+(defgeneric print-slots (widget stream))

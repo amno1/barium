@@ -4,16 +4,40 @@
 (defvar *user-dispatch-table* (make-hash-table :test 'equal))
 
 (defclass widget ()
-  ((xwin :initarg :xwin :initform nil :accessor widget-xwin)
-   (x :initarg :x :initform nil :accessor widget-x)
-   (y :initarg :y :initform nil :accessor widget-y)
-   (width :initarg :width :initform nil :accessor widget-width)
-   (height :initarg :height :initform nil :accessor widget-height)))
+  ((xwin :initarg :xwin :accessor widget-xwin)
+   (parent :initarg :parent :accessor widget-parent)
+   (x :initarg :x :accessor widget-x)
+   (y :initarg :y :accessor widget-y)
+   (width :initarg :width :accessor widget-width)
+   (height :initarg :height :accessor widget-height)
+   (background :initarg :background :accessor widget-background)))
+
+(defmethod print-slots ((w widget) stream)
+  (with-slots (xwin parent x y width height background) w
+    (format stream "XWIN=~A PARENT=~A ~Ax~A at ~Ax~A BACKGROUND=~A"
+            xwin parent width height x y background)))
 
 (defmethod print-object ((w widget) stream)
-  (print-unreadable-object (w stream :type t)
-    (with-slots (xwin x y width height) w
-      (format stream "XWIN=~A ~Ax~A at ~Ax~A" xwin width height x y))))
+  (print-unreadable-object (w stream :type t :identity t)
+    (print-slots w stream)))
+
+(defmethod initialize-instance :after
+  ((w widget)
+   &key parent x y width height (background #x333333)
+     (event-flags '(:structure-notify :exposure)))
+  (let ((xwid (xlib:create-window
+               :parent (widget-xwin parent)
+               :x x :y y :width width :height height
+               :background background
+               :event-mask (apply #'xlib:make-event-mask event-flags))))
+    (setf (widget-xwin w) xwid
+          (widget-parent w) parent
+          (widget-x w) x
+          (widget-y w) y
+          (widget-width w) width
+          (widget-height w) height
+          (widget-background w) background
+          (gethash (xlib:window-id xwid) *widget-table*) w)))
 
 (defmethod show ((w widget))
   (xlib:map-subwindows (widget-xwin w))

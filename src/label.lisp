@@ -1,34 +1,25 @@
 (in-package #:barium)
 
 (defclass label (widget)
-  ((parent :initarg :parent :initform nil :accessor label-parent)
-   (text :initarg :text :initform "" :accessor label-text)))
+  ((text :initarg :text :accessor label-text)))
 
-(defmethod print-object ((l label) stream)
-  (print-unreadable-object (l stream :type t)
-    (with-slots (xwin x y width height parent text) l
-      (format stream "XWIN=~A ~Ax~A at ~Ax~A PARENT=~A TEXT=~S"
-              xwin width height x y parent text))))
+(defmethod print-slots :around ((l label) stream)
+  (call-next-method l stream)
+  (with-slots (text) l
+      (format stream " TEXT=~S" text)))
 
-(defmethod initialize-instance :after
+(defmethod initialize-instance :around
     ((l label)
      &key parent (x 30) (y 50) (width 100) (height 16) (text "Are we there yet?"))
 
-  (let* ((xwin (xlib:create-window
-                :parent (widget-xwin parent)
-                :x x :y y :width width :height height
-                :background #x444444
-                :event-mask (xlib:make-event-mask :structure-notify
-                                                  :exposure
-                                                  :enter-window
-                                                  :leave-window))))
-    (setf (widget-xwin l) xwin
-          (widget-x l) x
-          (widget-y l) y
-          (widget-width l) width
-          (widget-height l) height
-          (label-text l) text
-          (gethash (window-id xwin) *widget-table*) l)))
+  (call-next-method l :parent parent
+                      :x x :y y :width width :height height
+                      :background #x444444
+                      :event-flags '(:structure-notify
+                                     :exposure
+                                     :enter-window
+                                     :leave-window))
+  (setf (label-text l) text))
 
 (defmethod on-configure-notify ((l label) params)
   (format t "~&label on-configure-notify on ~A~%  ~A~%" l params)
