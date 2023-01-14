@@ -12,8 +12,8 @@
 (defclass top-window (widget)
   ((title :initarg :title :accessor window-title)))
 
-(defmethod print-slots :around ((win top-window) stream)
-  (call-next-method win stream)
+(defmethod print-slots ((win top-window) stream)
+  (call-next-method)
   (with-slots (title) win
     (format stream " TITLE=~S" title)))
 
@@ -40,9 +40,6 @@
                                             :transform #'char-code)
     (setf (window-title win) title)))
 
-(defmethod on-configure-notify ((win top-window) params)
-  ;(format t "~&top-window on-configure-notify on ~A (~A)~%" win params)
-  ;; TODO update fields to reflect the size
-  ;; invoke layout manager
-  ;; etc.
-  (dispatch-user-cb win :configure-notify params))
+(defmethod resize ((win top-window) width height)
+  (format t "~&top-window resize to ~Ax~A~%" width height))
+  ;; TODO invoke layout manager

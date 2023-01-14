@@ -19,7 +19,7 @@
 (defgeneric on-key-release (widget args))
 
 ;; internal
-(defgeneric expose (widget))
-(defgeneric dispatch-user-cb (widget event-type args))
-
 (defgeneric print-slots (widget stream))
+(defgeneric resize (widget width height))
+(defgeneric draw (widget))
+(defgeneric dispatch-user-cb (widget event-type args))

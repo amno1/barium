@@ -5,6 +5,11 @@
 (defun exit-loop ()
   (setf *exit-event-loop* t))
 
+(defvar *redraw-list* nil)
+
+(defun queue-redraw (widget)
+  (setf *redraw-list* (nunion (list widget) *redraw-list*)))
+
 (defun dispatch (fun xwin params)
   (let ((widget (gethash (window-id xwin) *widget-table*)))
     (when widget
@@ -61,4 +66,11 @@
     (if *exit-event-loop*
         (return-from event-loop))
     ;;(format t "event-loop~%")
-    (process-events :timeout timeout)))
+
+    ;; Process inbound X events
+    (process-events :timeout timeout)
+
+    ;; Redraw widgets queued for redrawing
+    (dolist (w *redraw-list*)
+      (draw w))
+    (setf *redraw-list* nil)))

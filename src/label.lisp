@@ -3,8 +3,8 @@
 (defclass label (widget)
   ((text :initarg :text :accessor label-text)))
 
-(defmethod print-slots :around ((l label) stream)
-  (call-next-method l stream)
+(defmethod print-slots ((l label) stream)
+  (call-next-method)
   (with-slots (text) l
       (format stream " TEXT=~S" text)))
 
@@ -23,14 +23,14 @@
 
 (defmethod (setf label-text) (new-text (l label))
   (setf (slot-value l 'text) new-text)
-  (expose l))
+  (queue-redraw l))
 
 (defmethod on-configure-notify ((l label) params)
   (format t "~&label on-configure-notify on ~A~%  ~A~%" l params)
   (dispatch-user-cb l :configure-notify params))
 
-(defmethod on-exposure ((l label) params)
-  (format t "~&label on-exposure on ~A~%  ~A~%" l params)
+(defmethod draw ((l label))
+  (format t "~&draw label: ~A~%" l)
   (let* ((xwid (widget-xwin l))
          (area-color (widget-background l))
          (area-gc (xlib:create-gcontext

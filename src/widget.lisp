@@ -69,17 +69,36 @@
     (when fun
       (funcall fun w event-type params))))
 
-;; Generate a synthetic expose event
-(defmethod expose ((w widget))
-  (on-exposure w (list 0 0 (widget-width w) (widget-height w) 0)))
+;; These are here to provide a fallback implementation,
+;; but widgets will want to specialize on them.
+(defmethod resize ((w widget) width height)
+  'no-op)
 
-;; On a generic widget, events are just dispatched to user callbacks (if any):
+(defmethod draw ((w widget))
+  'no-op)
+
+;; These will probably not need to be specialized for widget classes:
 (defmethod on-configure-notify ((w widget) params)
+  (let ((current-width (widget-width w))
+        (current-height (widget-height w)))
+    (destructuring-bind (x y width height) params
+      ;; First, update the widget slots:
+      (setf (widget-x w) x
+            (widget-y w) y
+            (widget-width w) width
+            (widget-height w) height)
+      ;; Then, invoke the resize handler if the size really changed:
+      (if (or (/= width current-width) (/= height current-height))
+          (resize w width height))))
+  ;; Finally, invoke registered user callback (if any):
   (dispatch-user-cb w :configure-notify params))
 
 (defmethod on-exposure ((w widget) params)
+  (queue-redraw w)
   (dispatch-user-cb w :exposure params))
 
+;; On a generic widget, most events are just dispatched to user callbacks.
+;; Various widgets will specialize these according to their workings.
 (defmethod on-enter-notify ((w widget) params)
   (dispatch-user-cb w :enter-notify params))
 

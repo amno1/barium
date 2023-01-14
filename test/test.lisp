@@ -1,5 +1,6 @@
 (defpackage :barium-test
   (:use #:cl #:xlib #:barium)
+  (:nicknames #:ba-test)
   (:export
    #:test-top-window))
 
@@ -16,8 +17,12 @@
          (label (make-instance 'label :parent top-win :text "alma"))
          (label2 (make-instance 'label :parent top-win :x 60 :y 100 :width 160))
          (button (make-instance 'button :parent top-win :height 30)))
-    (declare (ignore label))
-    ;(bind top-win :configure-notify #'trace-evt)
+    (bind top-win :configure-notify
+      #'(lambda (win evt params)
+          (trace-evt win evt params)
+          (destructuring-bind (x y width height) params
+            (declare (ignore x y))
+            (setf (ba::label-text label) (format nil "~Ax~A" width height)))))
     (bind top-win :exposure #'trace-evt)
     (bind top-win :key-press #'trace-evt)
     (bind top-win :key-release #'trace-evt)
@@ -35,8 +40,8 @@
       #'(lambda (win evt params)
           (trace-evt win evt params)
           (cond ((= (second params) 1)
-                 (setf (barium::button-text button) "Clicked!")
-                 (setf (barium::label-text label2) "Getting there..."))
+                 (setf (ba::button-text button) "Clicked!")
+                 (setf (ba::label-text label2) "Getting there..."))
                 ((= (second params) 3)
                  (exit-loop)))))
     (bind button :button-release #'trace-evt)

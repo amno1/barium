@@ -1,4 +1,5 @@
 (defpackage :barium
+  (:nicknames #:ba)
   (:use #:cl #:xlib)
   (:export
    ;; Top-level library calls:

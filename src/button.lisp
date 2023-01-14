@@ -5,8 +5,8 @@
    (depressed :initarg :depressed :accessor button-depressed)
    (text :initarg :text :accessor button-text)))
 
-(defmethod print-slots :around ((b button) stream)
-  (call-next-method b stream)
+(defmethod print-slots ((b button) stream)
+  (call-next-method)
   (with-slots (focused depressed text) b
     (format stream " FOCUSED=~A DEPRESSED=~A TEXT=~S" focused depressed text)))
 
@@ -31,14 +31,14 @@
 
 (defmethod (setf button-text) (new-text (b button))
   (setf (slot-value b 'text) new-text)
-  (expose b))
+  (queue-redraw b))
 
 (defmethod on-configure-notify ((b button) params)
   (format t "~&button on-configure-notify on ~A~%  ~A~%" b params)
   (dispatch-user-cb b :configure-notify params))
 
-(defmethod on-exposure ((b button) params)
-  (format t "~&button on-exposure on ~A~%  ~A~%" b params)
+(defmethod draw ((b button))
+  (format t "~&draw button ~A~%" b)
   (let* ((xwid (widget-xwin b))
          (area-color (if (button-depressed b) #x666666 (widget-background b)))
          (border-color (if (button-focused b) #x4444ff #x0000cc))
@@ -64,22 +64,22 @@
 (defmethod on-enter-notify ((b button) params)
   (format t "~&button on-enter-notify on ~A~%  ~A~%" b params)
   (setf (button-focused b) t)
-  (expose b))
+  (queue-redraw b))
 
 (defmethod on-leave-notify ((b button) params)
   (format t "~&button on-leave-notify on ~A~%  ~A~%" b params)
   (setf (button-focused b) nil)
-  (expose b))
+  (queue-redraw b))
 
 ;; Invoke user-bound callbacks
 (defmethod on-button-press ((b button) params)
   (setf (button-depressed b) t)
-  (expose b)
+  (queue-redraw b)
   (dispatch-user-cb b :button-press params))
 
 (defmethod on-button-release ((b button) params)
   (setf (button-depressed b) nil)
-  (expose b)
+  (queue-redraw b)
   (dispatch-user-cb b :button-release params))
 
 (defmethod on-key-press ((b button) params)
