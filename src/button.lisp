@@ -12,26 +12,35 @@
 
 (defmethod initialize-instance :around
     ((b button)
-     &key parent (x 30) (y 150) (width 120) (height 20) (text "Click me!"))
+     &key parent x y width height (text "button"))
 
-  (call-next-method b :parent parent
-                      :x x :y y :width width :height height
-                      :background #x444444
-                      :event-flags '(:structure-notify
-                                     :exposure
-                                     :enter-window
-                                     :leave-window
-                                     :key-press
-                                     :key-release
-                                     :button-press
-                                     :button-release))
-  (setf (button-focused b) nil
-        (button-depressed b) nil
-        (button-text b) text))
+  (let ((base-width (+ 10 (text-width text)))
+        (base-height (+ 10 (text-height text))))
+    (call-next-method b :parent parent
+                        :x x :y y
+                        :base-width base-width :base-height base-height
+                        :req-width width :req-height height
+                        :background #x444444
+                        :event-flags '(:structure-notify
+                                       :exposure
+                                       :enter-window
+                                       :leave-window
+                                       :key-press
+                                       :key-release
+                                       :button-press
+                                       :button-release))
+    (setf (button-focused b) nil
+          (button-depressed b) nil
+          (button-text b) text)))
 
 (defmethod (setf button-text) (new-text (b button))
-  (setf (slot-value b 'text) new-text)
+  (setf (slot-value b 'text) new-text
+        (base-width b) (+ 10 (text-width new-text))
+        (base-height b) (+ 10 (text-height new-text)))
   (queue-redraw b))
+
+(defmethod set-text ((b button) text)
+  (setf (button-text b) text))
 
 (defmethod on-configure-notify ((b button) params)
   (format t "~&button on-configure-notify on ~A~%  ~A~%" b params)
@@ -54,12 +63,17 @@
                    :drawable (context-root *context*)
                    :font (xlib:font-id (context-font *context*))
                    :foreground #xffffff
-                   :background area-color)))
+                   :background area-color))
+         (text (button-text b))
+         (text-w (text-width text))
+         (text-h (text-height text))
+         (text-x (- (/ (widget-width b) 2) (/ text-w 2)))
+         (text-y (+ +text-baseline+ (- (/ (widget-height b) 2) (/ text-h 2)))))
     (xlib:draw-rectangle xwid area-gc
                          0 0 (widget-width b) (widget-height b) t)
     (xlib:draw-rectangle xwid border-gc
                          0 0 (1- (widget-width b)) (1- (widget-height b)))
-    (xlib:draw-glyphs xwid text-gc 20 20 (button-text b))))
+    (xlib:draw-glyphs xwid text-gc text-x text-y text)))
 
 (defmethod on-enter-notify ((b button) params)
   (format t "~&button on-enter-notify on ~A~%  ~A~%" b params)

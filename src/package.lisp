@@ -4,13 +4,25 @@
   (:export
    ;; Top-level library calls:
    #:init
+   #:bind
    #:event-loop
    #:exit-loop
-   #:bind
    ;; Generic actions on widgets:
    #:show
    #:hide
    #:destroy
+   #:set-text
+   ;; Fixed layout:
+   #:set-x
+   #:set-y
+   #:set-width
+   #:set-height
+   ;; Grid layout manager:
+   #:grid-attach
+   #:grid-detach
+   #:grid-configure
+   #:grid-col-configure
+   #:grid-row-configure
    ;; Widget classes:
    #:top-window
    #:label

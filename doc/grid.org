@@ -1,0 +1,96 @@
+* The grid layout manager
+
+Using the grid is entirely optional; not making any grid-* calls will
+result in a fixed layout where each widget has its coordinates and
+size explicitly specified (or defaulted by the widget class). Widgets
+won't react to changes in geometry.
+
+The grid layout manager is conceptually simple, yet flexible.
+It is modeled closely after the [[https://tkdocs.com/tutorial/grid.html][grid geometry manager in Tcl/Tk]]; users
+of the grid layout in Tk will feel right at home.
+
+Widgets are placed into a grid specifying row and column coordinates,
+with optional spanning across multiple rows/cols, stickiness to any
+combination of NSEW directions, and padding.
+
+** Internals
+
+Each widget has three sizes:
+- width, height: actual current size of the widget
+- base-{width, height}: natural size governed by the widget
+- req-{width, height}: as requested by the user (or nil)
+
+The base- and req-sizes taken together determine the "target" size of
+the widget. There is no explicit property for this, but derivation is
+trivial: req has precedence over base; the latter is always set.  The
+base size may change in response to a property change, e.g., a label's
+base-width may increase if the user changes its text to a longer
+string.
+
+The user may set the requested size of widgets upon creation via the
+:width and :height keys, or via calls to set-width and set-height
+later on (passing nil will delete the size request). The base size is
+computed by the widget itself, and is meant as a sensible minimum size
+so the user should seldom need to be explicit about sizes. A requested
+size always overrides the widget's base size.  The target size is what
+the layout manager takes into account; the widget must be prepared to
+display something (even if clipped/incomplete) without errors even if
+it gets assigned a smaller size.
+
+Each container widget (e.g., toplevel window) has an implicit grid
+instance. When calling grid-place on a widget, its parent must be a
+container widget; the parent's grid will be invoked with the widget
+and the placement options. The invocation will place a reference to
+the widget into the grid's list of child widgets.
+
+Inputs:
+- widgets placed into grid, with their size properties as above
+- grid configuration (row/col options)
+
+Outputs:
+- container's base size
+- allocation function: container size -> row heights and column widths
+
+Changes to widget structure (grid-attach, grid-detach), grid
+configuration and changes to widget properties altering the base-size
+will trigger a re-computation of outputs.
+
+With this allocation function, the grid can efficiently react to
+geometry changes on the container, and move/resize child widgets as
+required.
+
+Extra space (width and height exceeding the container's base size) is
+allocated based on weights configured on grid rows and columns. That
+is, the container base size is first determined. This is the "natural"
+container size with all contained widgets assuming their base size.
+In case of a top-level window, its base size (unless the user
+requested a specific size) will drive resize requests towards X.
+
+*** Algorithm for container's base size
+
+- set all row/col size to 0.
+- iterate through all children:
+  - for each child, make sure that the width/height of the corresponding
+    row/col is at least the base width/height of the widget, and
+    increase accordingly.
+    - in case of row/col span, check that the sum of the requested
+      rows/cols is large enough; if not, increase all equally.
+
+*** Pad and margin options
+
+There are two kinds of extra space around widgets:
+- pad is part of the widget area
+- margin is outside the widget area
+
+Both can be specified on several levels of granularity. For pad:
+
+- pad - All borders
+- pad-x - Left and right
+- pad-y - Top and bottom
+- pad-left, pad-right, pad-top, pad-bottom - Individual sides
+
+Corresponding options are available for setting widget margins.
+
+More specific options override more general options.
+For example, having :pad 5 :pad-left 10 will result in a padding of 5
+pixels on all sides, except 10 pixels on the left.

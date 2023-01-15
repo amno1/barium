@@ -10,6 +10,10 @@
    (y :initarg :y :accessor widget-y)
    (width :initarg :width :accessor widget-width)
    (height :initarg :height :accessor widget-height)
+   (base-width :accessor base-width)
+   (base-height :accessor base-height)
+   (req-width :initform nil :accessor req-width)
+   (req-height :initform nil :accessor req-height)
    (background :initarg :background :accessor widget-background)))
 
 (defmethod print-slots ((w widget) stream)
@@ -23,21 +27,115 @@
 
 (defmethod initialize-instance :after
   ((w widget)
-   &key parent x y width height (background #x333333)
+   &key parent
+     (x 0) (y 0) width height base-width base-height req-width req-height
+     (background #x333333)
      (event-flags '(:structure-notify :exposure)))
   (let ((xwid (xlib:create-window
                :parent (widget-xwin parent)
-               :x x :y y :width width :height height
+               :x x :y y
+               :width (or width base-width)
+               :height (or height base-height)
                :background background
                :event-mask (apply #'xlib:make-event-mask event-flags))))
     (setf (widget-xwin w) xwid
           (widget-parent w) parent
           (widget-x w) x
           (widget-y w) y
-          (widget-width w) width
-          (widget-height w) height
+          (widget-width w) (or width base-width)
+          (widget-height w) (or height base-height)
+          (base-width w) (or base-width width)
+          (base-height w) (or base-height height)
+          (req-width w) req-width
+          (req-height w) req-height
           (widget-background w) background
           (gethash (xlib:window-id xwid) *widget-table*) w)))
+
+;; User code calls these for managing a fixed layout
+(defmethod set-x ((w widget) x)
+  (%set-x w x))
+
+(defmethod set-y ((w widget) y)
+  (%set-y w y))
+
+(defmethod set-width ((w widget) width)
+  (setf (req-width w) width))
+
+(defmethod set-height ((w widget) height)
+  (setf (req-height w) height))
+
+;; N.B.: These setters are *not* setf-methods because they must not
+;; run on inbound changes from X (e.g., from on-configure-notify),
+;; only changes initiated by us.
+(defun %set-x (w x)
+  (when (/= (slot-value w 'x) x)
+    (setf (slot-value w 'x) x)
+    (queue-set-geometry w)))
+
+(defun %set-y (w y)
+  (when (/= (slot-value w 'y) y)
+    (setf (slot-value w 'y) y)
+    (queue-set-geometry w)))
+
+(defun %set-width (w width)
+  (when (/= (slot-value w 'width) width)
+    (setf (slot-value w 'width) width)
+    (queue-set-geometry w)))
+
+(defun %set-height (w height)
+  (when (/= (slot-value w 'height) height)
+    (setf (slot-value w 'height) height)
+    (queue-set-geometry w)))
+
+;; Perform geometry change (triggered from event loop on queued requests)
+(defmethod set-geometry ((w widget))
+  (when (/= (xlib:drawable-x (widget-xwin w)) (widget-x w))
+    (setf (xlib:drawable-x (widget-xwin w)) (widget-x w)))
+  (when (/= (xlib:drawable-y (widget-xwin w)) (widget-y w))
+    (setf (xlib:drawable-y (widget-xwin w)) (widget-y w)))
+  (when (/= (xlib:drawable-width (widget-xwin w)) (widget-width w))
+    (setf (xlib:drawable-width (widget-xwin w)) (widget-width w)))
+  (when (/= (xlib:drawable-height (widget-xwin w)) (widget-height w))
+    (setf (xlib:drawable-height (widget-xwin w)) (widget-height w))))
+
+(defmethod target-width ((w widget))
+  (or (req-width w) (base-width w)))
+
+(defmethod target-height ((w widget))
+  (or (req-height w) (base-height w)))
+
+;; These will hook into the grid, triggering recomputation
+(defmethod (setf base-width) (new-width (w widget))
+  (setf (slot-value w 'base-width) new-width)
+  ;; This will be conditional on the widget *not* being placed into a grid.
+  ;; I.e., this is what we do in a fixed layout:
+  (let ((tgt-width (target-width w)))
+    (when (/= tgt-width (widget-width w))
+      (%set-width w tgt-width))))
+
+(defmethod (setf base-height) (new-height (w widget))
+  (setf (slot-value w 'base-height) new-height)
+  ;; This will be conditional on the widget *not* being placed into a grid.
+  ;; I.e., this is what we do in a fixed layout:
+  (let ((tgt-height (target-height w)))
+    (when (/= tgt-height (widget-height w))
+      (%set-height w tgt-height))))
+
+(defmethod (setf req-width) (new-width (w widget))
+  (setf (slot-value w 'req-width) new-width)
+  ;; This will be conditional on the widget *not* being placed into a grid.
+  ;; I.e., this is what we do in a fixed layout:
+  (let ((tgt-width (target-width w)))
+    (when (/= tgt-width (widget-width w))
+      (%set-width w tgt-width))))
+
+(defmethod (setf req-height) (new-height (w widget))
+  (setf (slot-value w 'req-height) new-height)
+  ;; This will be conditional on the widget *not* being placed into a grid.
+  ;; I.e., this is what we do in a fixed layout:
+  (let ((tgt-height (target-height w)))
+    (when (/= tgt-height (widget-height w))
+      (%set-height w tgt-height))))
 
 (defmethod show ((w widget))
   (xlib:map-subwindows (widget-xwin w))
@@ -71,7 +169,7 @@
 
 ;; These are here to provide a fallback implementation,
 ;; but widgets will want to specialize on them.
-(defmethod resize ((w widget) width height)
+(defmethod on-resize ((w widget) width height)
   'no-op)
 
 (defmethod draw ((w widget))
@@ -89,7 +187,7 @@
             (widget-height w) height)
       ;; Then, invoke the resize handler if the size really changed:
       (if (or (/= width current-width) (/= height current-height))
-          (resize w width height))))
+          (on-resize w width height))))
   ;; Finally, invoke registered user callback (if any):
   (dispatch-user-cb w :configure-notify params))
 

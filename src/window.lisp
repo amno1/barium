@@ -40,6 +40,6 @@
                                             :transform #'char-code)
     (setf (window-title win) title)))
 
-(defmethod resize ((win top-window) width height)
-  (format t "~&top-window resize to ~Ax~A~%" width height))
+(defmethod on-resize ((win top-window) width height)
+  (format t "~&top-window on-resize to ~Ax~A~%" width height))
   ;; TODO invoke layout manager

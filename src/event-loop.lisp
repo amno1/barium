@@ -5,6 +5,11 @@
 (defun exit-loop ()
   (setf *exit-event-loop* t))
 
+(defvar *set-geometry-list* nil)
+
+(defun queue-set-geometry (widget)
+  (setf *set-geometry-list* (nunion (list widget) *set-geometry-list*)))
+
 (defvar *redraw-list* nil)
 
 (defun queue-redraw (widget)
@@ -70,7 +75,14 @@
     ;; Process inbound X events
     (process-events :timeout timeout)
 
+    ;; Set geometry on queued widgets
+    (when *set-geometry-list*
+      (dolist (w *set-geometry-list*)
+        (set-geometry w))
+      (setf *set-geometry-list* nil))
+
     ;; Redraw widgets queued for redrawing
-    (dolist (w *redraw-list*)
-      (draw w))
-    (setf *redraw-list* nil)))
+    (when *redraw-list*
+      (dolist (w *redraw-list*)
+        (draw w))
+      (setf *redraw-list* nil))))

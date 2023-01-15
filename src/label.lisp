@@ -10,20 +10,29 @@
 
 (defmethod initialize-instance :around
     ((l label)
-     &key parent (x 30) (y 50) (width 100) (height 16) (text "Are we there yet?"))
+     &key parent x y width height (text "label"))
 
-  (call-next-method l :parent parent
-                      :x x :y y :width width :height height
-                      :background #x444444
-                      :event-flags '(:structure-notify
-                                     :exposure
-                                     :enter-window
-                                     :leave-window))
-  (setf (label-text l) text))
+  (let ((base-width (text-width text))
+        (base-height (text-height text)))
+    (call-next-method l :parent parent
+                        :x x :y y
+                        :base-width base-width :base-height base-height
+                        :req-width width :req-height height
+                        :background #x444444
+                        :event-flags '(:structure-notify
+                                       :exposure
+                                       :enter-window
+                                       :leave-window))
+    (setf (label-text l) text)))
 
 (defmethod (setf label-text) (new-text (l label))
-  (setf (slot-value l 'text) new-text)
+  (setf (slot-value l 'text) new-text
+        (base-width l) (text-width new-text)
+        (base-height l) (text-height new-text))
   (queue-redraw l))
+
+(defmethod set-text ((l label) text)
+  (setf (label-text l) text))
 
 (defmethod on-configure-notify ((l label) params)
   (format t "~&label on-configure-notify on ~A~%  ~A~%" l params)
@@ -41,10 +50,11 @@
                    :drawable (context-root *context*)
                    :font (xlib:font-id (context-font *context*))
                    :foreground #xffffff
-                   :background area-color)))
+                   :background area-color))
+         (text (label-text l)))
     (xlib:draw-rectangle xwid area-gc
                          0 0 (widget-width l) (widget-height l) t)
-    (xlib:draw-glyphs (widget-xwin l) text-gc 1 13 (label-text l))))
+    (xlib:draw-glyphs (widget-xwin l) text-gc 0 +text-baseline+ text)))
 
 (defmethod on-enter-notify ((l label) params)
   (format t "~&label on-enter-notify on ~A~%  ~A~%" l params))

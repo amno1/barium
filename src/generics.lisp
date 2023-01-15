@@ -6,6 +6,12 @@
 (defgeneric destroy (widget))
 (defgeneric bind (widget event-type fun))
 
+(defgeneric set-x (widget x))
+(defgeneric set-y (widget y))
+(defgeneric set-width (widget width))
+(defgeneric set-height (widget height))
+(defgeneric set-text (widget text))
+
 ;; callbacks
 (defgeneric on-configure-notify (widget args))
 (defgeneric on-exposure (widget args))
@@ -20,6 +26,7 @@
 
 ;; internal
 (defgeneric print-slots (widget stream))
-(defgeneric resize (widget width height))
+(defgeneric on-resize (widget width height))
 (defgeneric draw (widget))
+(defgeneric set-geometry (widget))
 (defgeneric dispatch-user-cb (widget event-type args))
