@@ -10,7 +10,8 @@
 ;;   Cannot CHANGE-CLASS objects into CLASS metaobjects.
 ;; Why?
 (defclass top-window (widget)
-  ((title :initarg :title :accessor window-title)))
+  ((title :initarg :title :accessor window-title)
+   (grid :initform nil :accessor grid)))
 
 (defmethod print-slots ((win top-window) stream)
   (call-next-method)
@@ -19,13 +20,17 @@
 
 (defmethod initialize-instance :around
     ((win top-window)
-     &key x y (width 300) (height 300) (title "barium"))
+     &key x y width height (title "barium"))
 
-  (let* ((real-x (or x (/ (- (context-width *context*) width) 2)))
-         (real-y (or y (/ (- (context-height *context*) height) 2)))
+  (let* ((base-width (or width 16))
+         (base-height (or height 16))
+         (real-x (or x (round (/ (- (context-width *context*) base-width) 2))))
+         (real-y (or y (round (/ (- (context-height *context*) base-height) 2))))
          (root (make-instance 'root-window :xwin (context-root *context*))))
     (call-next-method win :parent root
-                          :x real-x :y real-y :width width :height height
+                          :x real-x :y real-y
+                          :base-width base-width :base-height base-height
+                          :req-width width :req-height height
                           :background #x333333
                           :event-flags '(:structure-notify
                                          :exposure
@@ -38,8 +43,19 @@
                                          :button-release))
     (xlib:change-property (widget-xwin win) :wm_name title :string 8
                                             :transform #'char-code)
-    (setf (window-title win) title)))
+    (setf (window-title win) title)
+    (setf (grid win) (make-instance 'grid :owner win))))
+
+(defmethod on-map-notify ((win top-window) params)
+  (when (grid-widgets (grid win))
+    (let* ((width (base-width (grid win)))
+           (height (base-height (grid win)))
+           (x (round (/ (- (context-width *context*) width) 2)))
+           (y (round (/ (- (context-height *context*) height) 2))))
+      (set-x win x)
+      (set-y win y)
+      (setf (base-width win) width
+            (base-height win) height))))
 
 (defmethod on-resize ((win top-window) width height)
-  (format t "~&top-window on-resize to ~Ax~A~%" width height))
-  ;; TODO invoke layout manager
+  (on-resize (grid win) width height))

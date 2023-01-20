@@ -1,6 +1,8 @@
 (in-package #:barium)
 
-(defvar *widget-table* (make-hash-table :test 'equal))
+(defvar *widget-table* (make-hash-table))
+
+;; Need :test 'equal here as keys are lists of an integer and a symbol:
 (defvar *user-dispatch-table* (make-hash-table :test 'equal))
 
 (defclass widget ()
@@ -53,10 +55,14 @@
 
 ;; User code calls these for managing a fixed layout
 (defmethod set-x ((w widget) x)
-  (%set-x w x))
+  (when (/= (slot-value w 'x) x)
+    (setf (slot-value w 'x) x)
+    (queue-set-geometry w)))
 
 (defmethod set-y ((w widget) y)
-  (%set-y w y))
+  (when (/= (slot-value w 'y) y)
+    (setf (slot-value w 'y) y)
+    (queue-set-geometry w)))
 
 (defmethod set-width ((w widget) width)
   (setf (req-width w) width))
@@ -64,28 +70,12 @@
 (defmethod set-height ((w widget) height)
   (setf (req-height w) height))
 
-;; N.B.: These setters are *not* setf-methods because they must not
-;; run on inbound changes from X (e.g., from on-configure-notify),
-;; only changes initiated by us.
-(defun %set-x (w x)
-  (when (/= (slot-value w 'x) x)
-    (setf (slot-value w 'x) x)
-    (queue-set-geometry w)))
+;; Target represents our desired (but not necessarily attained) geometry
+(defmethod target-width ((w widget))
+  (or (req-width w) (base-width w)))
 
-(defun %set-y (w y)
-  (when (/= (slot-value w 'y) y)
-    (setf (slot-value w 'y) y)
-    (queue-set-geometry w)))
-
-(defun %set-width (w width)
-  (when (/= (slot-value w 'width) width)
-    (setf (slot-value w 'width) width)
-    (queue-set-geometry w)))
-
-(defun %set-height (w height)
-  (when (/= (slot-value w 'height) height)
-    (setf (slot-value w 'height) height)
-    (queue-set-geometry w)))
+(defmethod target-height ((w widget))
+  (or (req-height w) (base-height w)))
 
 ;; Perform geometry change (triggered from event loop on queued requests)
 (defmethod set-geometry ((w widget))
@@ -93,49 +83,30 @@
     (setf (xlib:drawable-x (widget-xwin w)) (widget-x w)))
   (when (/= (xlib:drawable-y (widget-xwin w)) (widget-y w))
     (setf (xlib:drawable-y (widget-xwin w)) (widget-y w)))
-  (when (/= (xlib:drawable-width (widget-xwin w)) (widget-width w))
-    (setf (xlib:drawable-width (widget-xwin w)) (widget-width w)))
-  (when (/= (xlib:drawable-height (widget-xwin w)) (widget-height w))
-    (setf (xlib:drawable-height (widget-xwin w)) (widget-height w))))
+  (when (/= (xlib:drawable-width (widget-xwin w)) (target-width w))
+    (setf (xlib:drawable-width (widget-xwin w)) (target-width w)))
+  (when (/= (xlib:drawable-height (widget-xwin w)) (target-height w))
+    (setf (xlib:drawable-height (widget-xwin w)) (target-height w))))
 
-(defmethod target-width ((w widget))
-  (or (req-width w) (base-width w)))
-
-(defmethod target-height ((w widget))
-  (or (req-height w) (base-height w)))
-
-;; These will hook into the grid, triggering recomputation
 (defmethod (setf base-width) (new-width (w widget))
   (setf (slot-value w 'base-width) new-width)
-  ;; This will be conditional on the widget *not* being placed into a grid.
-  ;; I.e., this is what we do in a fixed layout:
-  (let ((tgt-width (target-width w)))
-    (when (/= tgt-width (widget-width w))
-      (%set-width w tgt-width))))
+  (when (/= (target-width w) (widget-width w))
+    (queue-set-geometry w)))
 
 (defmethod (setf base-height) (new-height (w widget))
   (setf (slot-value w 'base-height) new-height)
-  ;; This will be conditional on the widget *not* being placed into a grid.
-  ;; I.e., this is what we do in a fixed layout:
-  (let ((tgt-height (target-height w)))
-    (when (/= tgt-height (widget-height w))
-      (%set-height w tgt-height))))
+  (when (/= (target-height w) (widget-height w))
+    (queue-set-geometry w)))
 
 (defmethod (setf req-width) (new-width (w widget))
   (setf (slot-value w 'req-width) new-width)
-  ;; This will be conditional on the widget *not* being placed into a grid.
-  ;; I.e., this is what we do in a fixed layout:
-  (let ((tgt-width (target-width w)))
-    (when (/= tgt-width (widget-width w))
-      (%set-width w tgt-width))))
+  (when (/= (target-width w) (widget-width w))
+    (queue-set-geometry w)))
 
 (defmethod (setf req-height) (new-height (w widget))
   (setf (slot-value w 'req-height) new-height)
-  ;; This will be conditional on the widget *not* being placed into a grid.
-  ;; I.e., this is what we do in a fixed layout:
-  (let ((tgt-height (target-height w)))
-    (when (/= tgt-height (widget-height w))
-      (%set-height w tgt-height))))
+  (when (/= (target-height w) (widget-height w))
+    (queue-set-geometry w)))
 
 (defmethod show ((w widget))
   (xlib:map-subwindows (widget-xwin w))
@@ -190,6 +161,12 @@
           (on-resize w width height))))
   ;; Finally, invoke registered user callback (if any):
   (dispatch-user-cb w :configure-notify params))
+
+(defmethod on-map-notify ((w widget) params)
+  (dispatch-user-cb w :map-notify params))
+
+(defmethod on-unmap-notify ((w widget) params)
+  (dispatch-user-cb w :unmap-notify params))
 
 (defmethod on-exposure ((w widget) params)
   (queue-redraw w)

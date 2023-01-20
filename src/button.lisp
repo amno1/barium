@@ -12,7 +12,7 @@
 
 (defmethod initialize-instance :around
     ((b button)
-     &key parent x y width height (text "button"))
+     &key parent (x 0) (y 0) width height (text "button"))
 
   (let ((base-width (+ 10 (text-width text)))
         (base-height (+ 10 (text-height text))))
@@ -42,12 +42,7 @@
 (defmethod set-text ((b button) text)
   (setf (button-text b) text))
 
-(defmethod on-configure-notify ((b button) params)
-  (format t "~&button on-configure-notify on ~A~%  ~A~%" b params)
-  (dispatch-user-cb b :configure-notify params))
-
 (defmethod draw ((b button))
-  (format t "~&draw button ~A~%" b)
   (let* ((xwid (widget-xwin b))
          (area-color (if (button-depressed b) #x666666 (widget-background b)))
          (border-color (if (button-focused b) #x4444ff #x0000cc))
@@ -67,8 +62,10 @@
          (text (button-text b))
          (text-w (text-width text))
          (text-h (text-height text))
-         (text-x (- (/ (widget-width b) 2) (/ text-w 2)))
-         (text-y (+ +text-baseline+ (- (/ (widget-height b) 2) (/ text-h 2)))))
+         (text-x (- (truncate (/ (widget-width b) 2))
+                    (truncate (/ text-w 2))))
+         (text-y (+ +text-baseline+ (- (truncate (/ (widget-height b) 2))
+                                       (truncate (/ text-h 2))))))
     (xlib:draw-rectangle xwid area-gc
                          0 0 (widget-width b) (widget-height b) t)
     (xlib:draw-rectangle xwid border-gc
@@ -76,16 +73,13 @@
     (xlib:draw-glyphs xwid text-gc text-x text-y text)))
 
 (defmethod on-enter-notify ((b button) params)
-  (format t "~&button on-enter-notify on ~A~%  ~A~%" b params)
   (setf (button-focused b) t)
   (queue-redraw b))
 
 (defmethod on-leave-notify ((b button) params)
-  (format t "~&button on-leave-notify on ~A~%  ~A~%" b params)
   (setf (button-focused b) nil)
   (queue-redraw b))
 
-;; Invoke user-bound callbacks
 (defmethod on-button-press ((b button) params)
   (setf (button-depressed b) t)
   (queue-redraw b)
@@ -95,9 +89,3 @@
   (setf (button-depressed b) nil)
   (queue-redraw b)
   (dispatch-user-cb b :button-release params))
-
-(defmethod on-key-press ((b button) params)
-  (dispatch-user-cb b :key-press params))
-
-(defmethod on-key-release ((b button) params)
-  (dispatch-user-cb b :key-release params))

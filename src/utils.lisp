@@ -11,4 +11,4 @@
 (defun text-height (string)
   18)
 
-(defvar +text-baseline+ 15)
+(defvar +text-baseline+ 13)

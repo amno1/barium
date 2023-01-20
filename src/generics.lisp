@@ -14,6 +14,8 @@
 
 ;; callbacks
 (defgeneric on-configure-notify (widget args))
+(defgeneric on-map-notify (widget args))
+(defgeneric on-unmap-notify (widget args))
 (defgeneric on-exposure (widget args))
 (defgeneric on-enter-notify (widget args))
 (defgeneric on-leave-notify (widget args))

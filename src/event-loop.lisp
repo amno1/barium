@@ -28,6 +28,14 @@
      (event-window x y width height)
      (dispatch 'on-configure-notify event-window (list x y width height))
      t)
+    (:map-notify
+     (event-window override-redirect-p)
+     (dispatch 'on-map-notify event-window (list override-redirect-p))
+     t)
+    (:unmap-notify
+     (event-window override-redirect-p)
+     (dispatch 'on-unmap-notify event-window (list override-redirect-p))
+     t)
     (:exposure
      (event-window x y width height count)
      (dispatch 'on-exposure event-window (list x y width height count))

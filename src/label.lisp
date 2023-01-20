@@ -10,7 +10,7 @@
 
 (defmethod initialize-instance :around
     ((l label)
-     &key parent x y width height (text "label"))
+     &key parent (x 0) (y 0) width height (text "label"))
 
   (let ((base-width (text-width text))
         (base-height (text-height text)))
@@ -34,12 +34,7 @@
 (defmethod set-text ((l label) text)
   (setf (label-text l) text))
 
-(defmethod on-configure-notify ((l label) params)
-  (format t "~&label on-configure-notify on ~A~%  ~A~%" l params)
-  (dispatch-user-cb l :configure-notify params))
-
 (defmethod draw ((l label))
-  (format t "~&draw label: ~A~%" l)
   (let* ((xwid (widget-xwin l))
          (area-color (widget-background l))
          (area-gc (xlib:create-gcontext
@@ -55,9 +50,3 @@
     (xlib:draw-rectangle xwid area-gc
                          0 0 (widget-width l) (widget-height l) t)
     (xlib:draw-glyphs (widget-xwin l) text-gc 0 +text-baseline+ text)))
-
-(defmethod on-enter-notify ((l label) params)
-  (format t "~&label on-enter-notify on ~A~%  ~A~%" l params))
-
-(defmethod on-leave-notify ((l label) params)
-  (format t "~&label on-leave-notify on ~A~%  ~A~%" l params))
