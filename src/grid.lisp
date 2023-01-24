@@ -75,10 +75,10 @@
     (maphash #'(lambda (cix gc)
                  (declare (ignore cix))
                  (setf (gc-width gc)
-                       (max 1 (+ (gc-base-width gc)
-                                 (if (> sum 0)
-                                     (round (* extra (/ (gc-weight gc) sum)))
-                                     0)))))
+                       (+ (gc-base-width gc)
+                          (if (> sum 0)
+                              (* extra (/ (gc-weight gc) sum))
+                              0))))
              (grid-cols g)))
 
   (let ((sum (loop for gr being the hash-values of (grid-rows g)
@@ -87,12 +87,13 @@
     (maphash #'(lambda (rix gr)
                  (declare (ignore rix))
                  (setf (gr-height gr)
-                       (max 1 (+ (gr-base-height gr)
-                                 (if (> sum 0)
-                                     (round (* extra (/ (gr-weight gr) sum)))
-                                     0)))))
+                       (+ (gr-base-height gr)
+                          (if (> sum 0)
+                              (* extra (/ (gr-weight gr) sum))
+                              0))))
              (grid-rows g)))
 
+  ;; FIXME use better algo here based on cum-weight!
   ;; compute cumulative start positions for all rows and cols
   (loop for i in (row-keys g)
         and y = 0 then (+ y (gr-height (gethash i (grid-rows g))))
@@ -125,10 +126,10 @@
                          summing (gr-height (gethash i (grid-rows g))) into total
                          finally (return total)))
            (widget (gw-widget gw)))
-      (setf (slot-value widget 'x) x
-            (slot-value widget 'y) y
-            (slot-value widget 'req-width) width
-            (slot-value widget 'req-height) height)
+      (setf (slot-value widget 'req-x) (truncate x)
+            (slot-value widget 'req-y) (truncate y)
+            (slot-value widget 'req-width) (truncate width)
+            (slot-value widget 'req-height) (truncate height))
       (queue-set-geometry widget))))
 
 ;; API

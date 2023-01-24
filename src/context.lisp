@@ -38,12 +38,11 @@
               display dpy screen scr width height root font gc))))
 
 
-;;(defvar *font* "-*-lucida-medium-r-*-*-12-*-*-*-*-*-*")
-(defvar *font* "-misc-fixed-medium-r-normal--*-*-*-*-*-90-*-*")
-
 (defun init (&key (display "") (screen 0))
   (when *context*
     (close-display (context-dpy *context*)))
+  (setf *widget-table* (make-hash-table) ;; FIXME see top of widget.lisp
+        *user-dispatch-table* (make-hash-table :test 'equal))
   (let* ((dpy (open-display display))
          (scr (nth screen (display-roots dpy)))
          (root (xlib:screen-root scr))
@@ -56,7 +55,7 @@
               :drawable root
               :font (xlib:font-id font)
               :foreground white
-              :background #x444444)))
+              :background black)))
     (setf *context* (make-instance 'context
                                    :display display
                                    :dpy dpy

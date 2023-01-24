@@ -12,7 +12,10 @@
    #:hide
    #:destroy
    #:set-text
+   #:set-font
    ;; Fixed layout:
+   #:resize
+   #:move
    #:set-x
    #:set-y
    #:set-width

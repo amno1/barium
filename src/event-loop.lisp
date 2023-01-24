@@ -20,6 +20,18 @@
     (when widget
       (funcall fun widget params))))
 
+(defun do-set-geometry ()
+  (when *set-geometry-list*
+    (dolist (w *set-geometry-list*)
+      (set-geometry w))
+    (setf *set-geometry-list* nil)))
+
+(defun do-redraw ()
+  (when *redraw-list*
+    (dolist (w *redraw-list*)
+      (draw w))
+    (setf *redraw-list* nil)))
+
 (defun process-events (&key timeout)
   (xlib:event-case ((context-dpy *context*)
                     :force-output-p t :discard-p t
@@ -27,7 +39,12 @@
     (:configure-notify
      (event-window x y width height)
      (dispatch 'on-configure-notify event-window (list x y width height))
-     t)
+     nil)
+    (:exposure
+     (event-window x y width height count)
+     (do-redraw)
+     (dispatch 'on-exposure event-window (list x y width height count))
+     nil)
     (:map-notify
      (event-window override-redirect-p)
      (dispatch 'on-map-notify event-window (list override-redirect-p))
@@ -35,10 +52,6 @@
     (:unmap-notify
      (event-window override-redirect-p)
      (dispatch 'on-unmap-notify event-window (list override-redirect-p))
-     t)
-    (:exposure
-     (event-window x y width height count)
-     (dispatch 'on-exposure event-window (list x y width height count))
      t)
     (:enter-notify
      (event-window mode state x y)
@@ -84,13 +97,7 @@
     (process-events :timeout timeout)
 
     ;; Set geometry on queued widgets
-    (when *set-geometry-list*
-      (dolist (w *set-geometry-list*)
-        (set-geometry w))
-      (setf *set-geometry-list* nil))
+    (do-set-geometry)
 
     ;; Redraw widgets queued for redrawing
-    (when *redraw-list*
-      (dolist (w *redraw-list*)
-        (draw w))
-      (setf *redraw-list* nil))))
+    (do-redraw)))

@@ -6,11 +6,14 @@
 (defgeneric destroy (widget))
 (defgeneric bind (widget event-type fun))
 
+(defgeneric move (widget x y))
+(defgeneric resize (widget width height))
 (defgeneric set-x (widget x))
 (defgeneric set-y (widget y))
 (defgeneric set-width (widget width))
 (defgeneric set-height (widget height))
 (defgeneric set-text (widget text))
+(defgeneric set-font (widget font-name))
 
 ;; callbacks
 (defgeneric on-configure-notify (widget args))
@@ -28,6 +31,7 @@
 
 ;; internal
 (defgeneric print-slots (widget stream))
+(defgeneric on-relocate (widget x y))
 (defgeneric on-resize (widget width height))
 (defgeneric draw (widget))
 (defgeneric set-geometry (widget))

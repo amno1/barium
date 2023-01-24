@@ -31,7 +31,7 @@
                           :x real-x :y real-y
                           :base-width base-width :base-height base-height
                           :req-width width :req-height height
-                          :background #x333333
+                          :background #xd9d9d9
                           :event-flags '(:structure-notify
                                          :exposure
                                          :enter-window
@@ -56,6 +56,11 @@
       (set-y win y)
       (setf (base-width win) width
             (base-height win) height))))
+
+;; Accept whatever position
+(defmethod on-relocate ((win top-window) x y)
+  (setf (req-x win) x
+        (req-y win) y))
 
 (defmethod on-resize ((win top-window) width height)
   (on-resize (grid win) width height))

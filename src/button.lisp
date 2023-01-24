@@ -12,7 +12,7 @@
 
 (defmethod initialize-instance :around
     ((b button)
-     &key parent (x 0) (y 0) width height (text "button"))
+     &key parent (x 0) (y 0) width height (text "button") background)
 
   (let ((base-width (+ 10 (text-width text)))
         (base-height (+ 10 (text-height text))))
@@ -20,7 +20,7 @@
                         :x x :y y
                         :base-width base-width :base-height base-height
                         :req-width width :req-height height
-                        :background #x444444
+                        :background background
                         :event-flags '(:structure-notify
                                        :exposure
                                        :enter-window
@@ -44,12 +44,17 @@
 
 (defmethod draw ((b button))
   (let* ((xwid (widget-xwin b))
-         (area-color (if (button-depressed b) #x666666 (widget-background b)))
-         (border-color (if (button-focused b) #x4444ff #x0000cc))
-         (border-gc (xlib:create-gcontext
-                    :drawable (context-root *context*)
-                    :font (xlib:font-id (context-font *context*))
-                    :foreground border-color))
+         (area-color (if (button-focused b) #xececec (widget-background b)))
+         (border-lt-color (if (button-depressed b) #x8e8e8e #xffffff))
+         (border-rb-color (if (button-depressed b) #xffffff #x828282))
+         (border-lt-gc (xlib:create-gcontext
+                        :drawable (context-root *context*)
+                        :font (xlib:font-id (context-font *context*))
+                        :foreground border-lt-color))
+         (border-rb-gc (xlib:create-gcontext
+                        :drawable (context-root *context*)
+                        :font (xlib:font-id (context-font *context*))
+                        :foreground border-rb-color))
          (area-gc (xlib:create-gcontext
                    :drawable (context-root *context*)
                    :font (xlib:font-id (context-font *context*))
@@ -57,19 +62,28 @@
          (text-gc (xlib:create-gcontext
                    :drawable (context-root *context*)
                    :font (xlib:font-id (context-font *context*))
-                   :foreground #xffffff
+                   :foreground #x000000
                    :background area-color))
          (text (button-text b))
          (text-w (text-width text))
          (text-h (text-height text))
          (text-x (- (truncate (/ (widget-width b) 2))
-                    (truncate (/ text-w 2))))
-         (text-y (+ +text-baseline+ (- (truncate (/ (widget-height b) 2))
-                                       (truncate (/ text-h 2))))))
+                    (truncate (/ text-w 2))
+                    (if (button-depressed b) -1 0)))
+         (text-y (+ +text-baseline+
+                    (- (truncate (/ (widget-height b) 2))
+                       (truncate (/ text-h 2)))
+                    (if (button-depressed b) 1 0))))
     (xlib:draw-rectangle xwid area-gc
                          0 0 (widget-width b) (widget-height b) t)
-    (xlib:draw-rectangle xwid border-gc
-                         0 0 (1- (widget-width b)) (1- (widget-height b)))
+    (xlib:draw-lines xwid border-rb-gc
+                     (list 0 (1- (widget-height b))
+                           (1- (widget-width b)) (1- (widget-height b))
+                           (1- (widget-width b)) 0))
+    (xlib:draw-lines xwid border-lt-gc
+                     (list 0 (1- (widget-height b))
+                           0 0
+                           (1- (widget-width b)) 0))
     (xlib:draw-glyphs xwid text-gc text-x text-y text)))
 
 (defmethod on-enter-notify ((b button) params)

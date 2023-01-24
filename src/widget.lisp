@@ -1,5 +1,9 @@
 (in-package #:barium)
 
+;; FIXME these tables should be parts of *context*, and initialized
+;; as part of context init
+;; else we get weird issues with leftover dispatch lambdas and such
+
 (defvar *widget-table* (make-hash-table))
 
 ;; Need :test 'equal here as keys are lists of an integer and a symbol:
@@ -10,6 +14,8 @@
    (parent :initarg :parent :accessor widget-parent)
    (x :initarg :x :accessor widget-x)
    (y :initarg :y :accessor widget-y)
+   (req-x :initarg :req-x :accessor req-x)
+   (req-y :initarg :req-y :accessor req-y)
    (width :initarg :width :accessor widget-width)
    (height :initarg :height :accessor widget-height)
    (base-width :accessor base-width)
@@ -30,39 +36,51 @@
 (defmethod initialize-instance :after
   ((w widget)
    &key parent
-     (x 0) (y 0) width height base-width base-height req-width req-height
-     (background #x333333)
+     (x 0) (y 0) req-x req-y
+     width height base-width base-height req-width req-height
+     background
      (event-flags '(:structure-notify :exposure)))
-  (let ((xwid (xlib:create-window
-               :parent (widget-xwin parent)
-               :x x :y y
-               :width (or width base-width)
-               :height (or height base-height)
-               :background background
-               :event-mask (apply #'xlib:make-event-mask event-flags))))
+  (let* ((real-background (or background #xd9d9d9))
+         (xwid (xlib:create-window
+                :parent (widget-xwin parent)
+                :x x :y y
+                :width (or width base-width)
+                :height (or height base-height)
+                :background real-background
+                :event-mask (apply #'xlib:make-event-mask event-flags))))
     (setf (widget-xwin w) xwid
           (widget-parent w) parent
           (widget-x w) x
           (widget-y w) y
+          (req-x w) (or req-x x)
+          (req-y w) (or req-y y)
           (widget-width w) (or width base-width)
           (widget-height w) (or height base-height)
           (base-width w) (or base-width width)
           (base-height w) (or base-height height)
           (req-width w) req-width
           (req-height w) req-height
-          (widget-background w) background
+          (widget-background w) real-background
           (gethash (xlib:window-id xwid) *widget-table*) w)))
 
-;; User code calls these for managing a fixed layout
+;; User code calls these for managing a fixed layout, or top-level window
+(defmethod move ((w widget) x y)
+  ;; anchor current width and height
+  (setf (slot-value w 'req-width) (xlib:drawable-width (widget-xwin w))
+        (slot-value w 'req-height) (xlib:drawable-height (widget-xwin w)))
+  ;; set new origin
+  (set-x w x)
+  (set-y w y))
+
+(defmethod resize ((w widget) width height)
+  (set-width w width)
+  (set-height w height))
+
 (defmethod set-x ((w widget) x)
-  (when (/= (slot-value w 'x) x)
-    (setf (slot-value w 'x) x)
-    (queue-set-geometry w)))
+  (setf (req-x w) x))
 
 (defmethod set-y ((w widget) y)
-  (when (/= (slot-value w 'y) y)
-    (setf (slot-value w 'y) y)
-    (queue-set-geometry w)))
+  (setf (req-y w) y))
 
 (defmethod set-width ((w widget) width)
   (setf (req-width w) width))
@@ -79,14 +97,14 @@
 
 ;; Perform geometry change (triggered from event loop on queued requests)
 (defmethod set-geometry ((w widget))
-  (when (/= (xlib:drawable-x (widget-xwin w)) (widget-x w))
-    (setf (xlib:drawable-x (widget-xwin w)) (widget-x w)))
-  (when (/= (xlib:drawable-y (widget-xwin w)) (widget-y w))
-    (setf (xlib:drawable-y (widget-xwin w)) (widget-y w)))
+  (when (/= (xlib:drawable-x (widget-xwin w)) (req-x w))
+    (setf (xlib:drawable-x (widget-xwin w)) (max 0 (req-x w))))
+  (when (/= (xlib:drawable-y (widget-xwin w)) (req-y w))
+    (setf (xlib:drawable-y (widget-xwin w)) (max 0 (req-y w))))
   (when (/= (xlib:drawable-width (widget-xwin w)) (target-width w))
-    (setf (xlib:drawable-width (widget-xwin w)) (target-width w)))
+    (setf (xlib:drawable-width (widget-xwin w)) (max 1 (target-width w))))
   (when (/= (xlib:drawable-height (widget-xwin w)) (target-height w))
-    (setf (xlib:drawable-height (widget-xwin w)) (target-height w))))
+    (setf (xlib:drawable-height (widget-xwin w)) (max 1 (target-height w)))))
 
 (defmethod (setf base-width) (new-width (w widget))
   (setf (slot-value w 'base-width) new-width)
@@ -106,6 +124,16 @@
 (defmethod (setf req-height) (new-height (w widget))
   (setf (slot-value w 'req-height) new-height)
   (when (/= (target-height w) (widget-height w))
+    (queue-set-geometry w)))
+
+(defmethod (setf req-x) (new-x (w widget))
+  (setf (slot-value w 'req-x) new-x)
+  (when (/= new-x (widget-x w))
+    (queue-set-geometry w)))
+
+(defmethod (setf req-y) (new-y (w widget))
+  (setf (slot-value w 'req-y) new-y)
+  (when (/= new-y (widget-y w))
     (queue-set-geometry w)))
 
 (defmethod show ((w widget))
@@ -140,6 +168,9 @@
 
 ;; These are here to provide a fallback implementation,
 ;; but widgets will want to specialize on them.
+(defmethod on-relocate ((w widget) x y)
+  'no-op)
+
 (defmethod on-resize ((w widget) width height)
   'no-op)
 
@@ -148,14 +179,19 @@
 
 ;; These will probably not need to be specialized for widget classes:
 (defmethod on-configure-notify ((w widget) params)
-  (let ((current-width (widget-width w))
+  (let ((current-x (widget-x w))
+        (current-y (widget-y w))
+        (current-width (widget-width w))
         (current-height (widget-height w)))
     (destructuring-bind (x y width height) params
-      ;; First, update the widget slots:
+      ;; First, unconditionally update the widget slots:
       (setf (widget-x w) x
             (widget-y w) y
             (widget-width w) width
             (widget-height w) height)
+      ;; Then, invoke the relocate handler if the location really changed:
+      (if (or (/= x current-x) (/= y current-y))
+          (on-relocate w x y))
       ;; Then, invoke the resize handler if the size really changed:
       (if (or (/= width current-width) (/= height current-height))
           (on-resize w width height))))

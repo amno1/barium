@@ -1,7 +1,8 @@
 (in-package #:barium)
 
 (defclass label (widget)
-  ((text :initarg :text :accessor label-text)))
+  ((font :initarg :font :accessor label-font)
+   (text :initarg :text :accessor label-text)))
 
 (defmethod print-slots ((l label) stream)
   (call-next-method)
@@ -10,7 +11,8 @@
 
 (defmethod initialize-instance :around
     ((l label)
-     &key parent (x 0) (y 0) width height (text "label"))
+     &key parent (x 0) (y 0) width height font (text "label")
+       background)
 
   (let ((base-width (text-width text))
         (base-height (text-height text)))
@@ -18,21 +20,31 @@
                         :x x :y y
                         :base-width base-width :base-height base-height
                         :req-width width :req-height height
-                        :background #x444444
+                        :background background
                         :event-flags '(:structure-notify
                                        :exposure
                                        :enter-window
                                        :leave-window))
-    (setf (label-text l) text)))
+    (setf (label-font l) (if font
+                             (xlib:open-font (context-dpy *context*) font)
+                             (context-font *context*))
+          (label-text l) text)))
 
 (defmethod (setf label-text) (new-text (l label))
   (setf (slot-value l 'text) new-text
         (base-width l) (text-width new-text)
         (base-height l) (text-height new-text))
   (queue-redraw l))
+;; FIXME need some mechanism to notify interested parties that some property
+;; has changed -- in this case, if label is added to a grid, the grid would
+;; subscribe to the label's base-width-changed and base-height-changed events
+;; and redo its layout
 
 (defmethod set-text ((l label) text)
   (setf (label-text l) text))
+
+(defmethod set-font ((l label) font-name)
+  (setf (label-font l) (xlib:open-font (context-dpy *context*) font-name)))
 
 (defmethod draw ((l label))
   (let* ((xwid (widget-xwin l))
@@ -43,8 +55,8 @@
                    :foreground area-color))
          (text-gc (xlib:create-gcontext
                    :drawable (context-root *context*)
-                   :font (xlib:font-id (context-font *context*))
-                   :foreground #xffffff
+                   :font (xlib:font-id (label-font l))
+                   :foreground #x000000
                    :background area-color))
          (text (label-text l)))
     (xlib:draw-rectangle xwid area-gc

@@ -2,7 +2,7 @@
   (:use #:cl #:xlib #:barium)
   (:nicknames #:ba-test)
   (:export
-   #:test-top-window #:test-grid #:test-grid-2))
+   #:test-top-window #:test-grid #:test-grid-2 #:test-grid-3 #:test-fonts))
 
 (in-package #:barium-test)
 
@@ -15,7 +15,8 @@
   (init)
   (let* ((top-win (make-instance 'top-window :width 300 :height 300
                                              :title "Barium test"))
-         (label (make-instance 'label :parent top-win :x 30 :y 50))
+         (label (make-instance 'label :parent top-win :x 30 :y 50
+                                      :background #xffff80))
          (label2 (make-instance 'label :parent top-win :x 60 :y 100 :width 200
                                        :text "Are we there yet?"))
          (button (make-instance 'button :parent top-win :x 30 :y 150
@@ -53,7 +54,7 @@
     (bind button :button-release #'trace-evt)
     (format t "Created: ~A~%" top-win)
     (show top-win)
-    (event-loop :timeout 0.5)
+    (event-loop :timeout 0.05)
     (hide top-win)
     (destroy top-win)))
 
@@ -83,22 +84,21 @@
           (exit-loop)))
 
     (show top-win)
-    (event-loop :timeout 0.5)
+    (event-loop :timeout 0.05)
     (hide top-win)
     (destroy top-win)))
 
 (defun test-grid-2 ()
   (init)
   (let* ((top-win (make-instance 'top-window :title "Barium test"))
-         (frame (make-instance 'label :parent top-win
-                                      :text "Frame"))
-         (name-label (make-instance 'label :parent top-win
-                                      :text "Name"))
-         (name (make-instance 'label :parent top-win
-                                     :text "Text entry"))
-         (cb-1 (make-instance 'button :parent top-win :text "One"))
-         (cb-2 (make-instance 'button :parent top-win :text "Two"))
-         (cb-3 (make-instance 'button :parent top-win :text "Three"))
+         (frame (make-instance 'label :parent top-win :text "Frame"))
+         (name-label (make-instance 'label :parent top-win :text "Name"))
+         (name (make-instance 'label :parent top-win :text "Text entry"))
+         (cb-1 (make-instance 'button :parent top-win :text "Resize"
+                                      :background #xffff44))
+         (cb-2 (make-instance 'button :parent top-win :text "Move"
+                                      :background #xff8844))
+         (cb-3 (make-instance 'button :parent top-win :text "NOP"))
          (ok (make-instance 'button :parent top-win :text "OK"))
          (cancel (make-instance 'button :parent top-win :text "Cancel")))
 
@@ -121,12 +121,17 @@
     (bind top-win :configure-notify #'trace-evt)
     (bind top-win :map-notify #'trace-evt)
     (bind top-win :unmap-notify #'trace-evt)
+    (bind cancel :configure-notify #'trace-evt)
 
     (bind cb-1 :button-press
       #'(lambda (win evt params)
           (declare (ignore win evt params))
-          (set-width top-win 300)
-          (set-height top-win 150)))
+          (resize top-win 300 150)))
+
+    (bind cb-2 :button-press
+      #'(lambda (win evt params)
+          (declare (ignore win evt params))
+          (move top-win 200 100)))
 
     (bind ok :button-press
       #'(lambda (win evt params)
@@ -134,6 +139,204 @@
           (exit-loop)))
 
     (show top-win)
-    (event-loop :timeout 0.5)
+    (event-loop :timeout 0.05)
     (hide top-win)
     (destroy top-win)))
+
+(defun test-grid-3 ()
+  (init)
+  (let* ((top-win (make-instance 'top-window :title "Barium test"))
+         (left (make-instance 'button :parent top-win :text "Left"
+                                      :background #x88ff66))
+         (right (make-instance 'button :parent top-win :text "Right"
+                                      :background #x88ff66))
+         (up (make-instance 'button :parent top-win :text "Up"
+                                    :background #x88ff66))
+         (down (make-instance 'button :parent top-win :text "Down"
+                                      :background #x88ff66))
+         (taller (make-instance 'button :parent top-win :text "Taller"
+                                        :background #xffff66))
+         (shorter (make-instance 'button :parent top-win :text "Shorter"
+                                         :background #xffff66))
+         (slimmer (make-instance 'button :parent top-win :text "Slimmer"
+                                         :background #xffff66))
+         (fatter (make-instance 'button :parent top-win :text "Fatter"
+                                        :background #xffff66))
+         (close (make-instance 'button :parent top-win :text "Close"
+                                       :background #xffaa88)))
+
+    (grid-attach up 1 2 :colspan 3)
+    (grid-attach left 2 1 :rowspan 3)
+    (grid-attach right 2 5 :rowspan 3)
+    (grid-attach down 5 2 :colspan 3)
+    (grid-attach taller 2 3)
+    (grid-attach slimmer 3 2)
+    (grid-attach close 3 3)
+    (grid-attach fatter 3 4)
+    (grid-attach shorter 4 3)
+
+    (grid-col-configure top-win 3 :weight 1)
+    (grid-row-configure top-win 3 :weight 1)
+
+    (bind left :button-press
+      #'(lambda (win evt params)
+          (declare (ignore win evt params))
+          (let ((x (slot-value top-win 'ba::x)) ;; FIXME getters for x y width height
+                (y (slot-value top-win 'ba::y)))
+            (move top-win (- x 10) y))))
+
+    (bind right :button-press
+      #'(lambda (win evt params)
+          (declare (ignore win evt params))
+          (let ((x (slot-value top-win 'ba::x))
+                (y (slot-value top-win 'ba::y)))
+            (move top-win (+ x 10) y))))
+
+    (bind up :button-press
+      #'(lambda (win evt params)
+          (declare (ignore win evt params))
+          (let ((x (slot-value top-win 'ba::x))
+                (y (slot-value top-win 'ba::y)))
+            (move top-win x (- y 10)))))
+
+    (bind down :button-press
+      #'(lambda (win evt params)
+          (declare (ignore win evt params))
+          (let ((x (slot-value top-win 'ba::x))
+                (y (slot-value top-win 'ba::y)))
+            (move top-win x (+ y 10)))))
+
+    (bind taller :button-press
+      #'(lambda (win evt params)
+          (declare (ignore win evt params))
+          (let ((width (slot-value top-win 'ba::width))
+                (height (slot-value top-win 'ba::height)))
+            (resize top-win width (+ height 10)))))
+
+    (bind fatter :button-press
+      #'(lambda (win evt params)
+          (declare (ignore win evt params))
+          (let ((width (slot-value top-win 'ba::width))
+                (height (slot-value top-win 'ba::height)))
+            (resize top-win (+ width 10) height))))
+
+    (bind slimmer :button-press
+      #'(lambda (win evt params)
+          (declare (ignore win evt params))
+          (let ((width (slot-value top-win 'ba::width))
+                (height (slot-value top-win 'ba::height)))
+            (resize top-win (- width 10) height))))
+
+    (bind shorter :button-press
+      #'(lambda (win evt params)
+          (declare (ignore win evt params))
+          (let ((width (slot-value top-win 'ba::width))
+                (height (slot-value top-win 'ba::height)))
+            (resize top-win width (- height 10)))))
+
+    (bind close :button-press
+      #'(lambda (win evt params)
+          (declare (ignore win evt params))
+          (exit-loop)))
+
+    (show top-win)
+    (event-loop :timeout 0.05)
+    (hide top-win)
+    (destroy top-win)))
+
+(defun test-fonts (&optional (pattern "-misc-fixed-medium-*-iso10646-1"))
+  (sb-profile:unprofile)
+  (sb-profile:profile
+   xlib:open-font xlib:create-gcontext xlib:draw-rectangle xlib:draw-lines
+   xlib:draw-glyphs
+   ba::process-events ba::dispatch-user-cb
+   ba::layout ba::on-resize ba::draw ba::dispatch ba::set-geometry
+   ba::on-configure-notify ba::on-map-notify ba::on-unmap-notify ba::on-exposure
+   ba::on-enter-notify ba::on-leave-notify ba::on-focus-in ba::on-focus-out
+   ba::on-button-press ba::on-button-release ba::on-key-press ba::on-key-release)
+
+  (init)
+  (let* ((fnames (xlib:list-font-names (ba::context-dpy ba::*context*) pattern))
+         (page-size 25)
+         (page 0)
+         nrs
+         labels
+         (top-win (make-instance 'top-window :title "Barium test"))
+         (caption (make-instance 'label :parent top-win))
+         (prev (make-instance 'button :parent top-win :text "Prev"))
+         (next (make-instance 'button :parent top-win :text "Next"))
+         (close (make-instance 'button :parent top-win :text "Close")))
+
+    (flet
+        ((update-page ()
+           (loop for ix from 0 below page-size do
+             (let* ((font-ix (+ (* page page-size) ix))
+                    (font (nth font-ix fnames)))
+               (set-text caption
+                         (format nil "Fonts matching ~S: Total ~A  Page ~A/~A"
+                                 pattern
+                                 (length fnames)
+                                 (1+ page)
+                                 (ceiling (/ (length fnames) page-size))))
+               (if font
+                   (progn
+                     (set-text (nth ix nrs) (format nil "~A" font-ix))
+                     (set-font (nth ix labels) font)
+                     (set-text (nth ix labels) font))
+                   (progn
+                     (set-text (nth ix nrs) " ")
+                     (set-text (nth ix labels) " ")))))))
+
+      ;;(format t "~A~%" fnames)
+
+      (grid-attach caption 0 0 :colspan 4)
+      (grid-attach prev 1 0 :colspan 2)
+      (grid-attach next 1 2)
+      (grid-attach close 1 3)
+
+      (grid-col-configure top-win 0 :weight 0.1)
+      (grid-col-configure top-win 1 :weight 1)
+      (grid-col-configure top-win 2 :weight 1)
+      (grid-col-configure top-win 3 :weight 1)
+
+      (loop for ix from 0 below page-size do
+        (let ((nr (make-instance 'label
+                   :parent top-win
+                   :text (format nil "~A" (+ (* page page-size) ix))))
+              (label (make-instance 'label :parent top-win)))
+          (setf nrs (append nrs (list nr)))
+          (setf labels (append labels (list label)))
+          (grid-attach nr (+ ix 2) 0)
+          (grid-attach label (+ ix 2) 1 :colspan 3)
+          (grid-row-configure top-win (+ ix 2) :weight 1)))
+
+      (update-page)
+
+      (bind prev :button-press
+        #'(lambda (win evt params)
+            (declare (ignore win evt params))
+            (when (> page 0)
+              (format t "prev~%")
+              (decf page)
+              (update-page))))
+
+      (bind next :button-press
+        #'(lambda (win evt params)
+            (declare (ignore win evt params))
+            (when (< page (1- (ceiling (/ (length fnames) page-size))))
+              (format t "next~%")
+              (incf page)
+              (update-page))))
+
+      (bind close :button-press
+        #'(lambda (win evt params)
+            (declare (ignore win evt params))
+            (exit-loop))))
+
+    (show top-win)
+    (event-loop :timeout 0.05)
+    (hide top-win)
+    (destroy top-win))
+
+  (sb-profile:report)
+  (sb-profile:reset))
