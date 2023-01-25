@@ -8,7 +8,8 @@
 
 (setf *print-circle* t)
 
-(defun trace-evt (win evt params)
+(defun trace-evt (win evt params cb-data)
+  (declare (ignore cb-data))
   (format t "~&evt on ~A:~%   ~A ~A~%" win evt params))
 
 (defun test-top-window ()
@@ -22,8 +23,8 @@
          (button (make-instance 'button :parent top-win :x 30 :y 150
                                         :text "Click me!")))
     (bind top-win :configure-notify
-      #'(lambda (win evt params)
-          (trace-evt win evt params)
+      #'(lambda (win evt params cb-data)
+          (trace-evt win evt params cb-data)
           (destructuring-bind (x y width height) params
             (declare (ignore x y))
             (set-text label (format nil "~Ax~A" width height)))))
@@ -41,8 +42,8 @@
     (bind button :key-press #'trace-evt)
     (bind button :key-release #'trace-evt)
     (bind button :button-press
-      #'(lambda (win evt params)
-          (trace-evt win evt params)
+      #'(lambda (win evt params cb-data)
+          (trace-evt win evt params cb-data)
           (cond ((= (second params) 1)
                  (set-text button "Clicked!")
                  (set-text label2 "Getting there..."))
@@ -75,12 +76,12 @@
     (grid-row-configure top-win 0 :weight 1)
 
     (bind no-but :button-press
-      #'(lambda (win evt params)
-          (trace-evt win evt params)
+      #'(lambda (win evt params cb-data)
+          (trace-evt win evt params cb-data)
           (set-text label "Oh come on !!!")))
     (bind yes-but :button-press
-      #'(lambda (win evt params)
-          (trace-evt win evt params)
+      #'(lambda (win evt params cb-data)
+          (trace-evt win evt params cb-data)
           (exit-loop)))
 
     (show top-win)
@@ -124,18 +125,18 @@
     (bind cancel :configure-notify #'trace-evt)
 
     (bind cb-1 :button-press
-      #'(lambda (win evt params)
-          (declare (ignore win evt params))
+      #'(lambda (win evt params cb-data)
+          (declare (ignore win evt params cb-data))
           (resize top-win 300 150)))
 
     (bind cb-2 :button-press
-      #'(lambda (win evt params)
-          (declare (ignore win evt params))
+      #'(lambda (win evt params cb-data)
+          (declare (ignore win evt params cb-data))
           (move top-win 200 100)))
 
     (bind ok :button-press
-      #'(lambda (win evt params)
-          (declare (ignore win evt params))
+      #'(lambda (win evt params cb-data)
+          (declare (ignore win evt params cb-data))
           (exit-loop)))
 
     (show top-win)
@@ -179,64 +180,64 @@
     (grid-row-configure top-win 3 :weight 1)
 
     (bind left :button-press
-      #'(lambda (win evt params)
-          (declare (ignore win evt params))
+      #'(lambda (win evt params cb-data)
+          (declare (ignore win evt params cb-data))
           (let ((x (slot-value top-win 'ba::x)) ;; FIXME getters for x y width height
                 (y (slot-value top-win 'ba::y)))
             (move top-win (- x 10) y))))
 
     (bind right :button-press
-      #'(lambda (win evt params)
-          (declare (ignore win evt params))
+      #'(lambda (win evt params cb-data)
+          (declare (ignore win evt params cb-data))
           (let ((x (slot-value top-win 'ba::x))
                 (y (slot-value top-win 'ba::y)))
             (move top-win (+ x 10) y))))
 
     (bind up :button-press
-      #'(lambda (win evt params)
-          (declare (ignore win evt params))
+      #'(lambda (win evt params cb-data)
+          (declare (ignore win evt params cb-data))
           (let ((x (slot-value top-win 'ba::x))
                 (y (slot-value top-win 'ba::y)))
             (move top-win x (- y 10)))))
 
     (bind down :button-press
-      #'(lambda (win evt params)
-          (declare (ignore win evt params))
+      #'(lambda (win evt params cb-data)
+          (declare (ignore win evt params cb-data))
           (let ((x (slot-value top-win 'ba::x))
                 (y (slot-value top-win 'ba::y)))
             (move top-win x (+ y 10)))))
 
     (bind taller :button-press
-      #'(lambda (win evt params)
-          (declare (ignore win evt params))
+      #'(lambda (win evt params cb-data)
+          (declare (ignore win evt params cb-data))
           (let ((width (slot-value top-win 'ba::width))
                 (height (slot-value top-win 'ba::height)))
             (resize top-win width (+ height 10)))))
 
     (bind fatter :button-press
-      #'(lambda (win evt params)
-          (declare (ignore win evt params))
+      #'(lambda (win evt params cb-data)
+          (declare (ignore win evt params cb-data))
           (let ((width (slot-value top-win 'ba::width))
                 (height (slot-value top-win 'ba::height)))
             (resize top-win (+ width 10) height))))
 
     (bind slimmer :button-press
-      #'(lambda (win evt params)
-          (declare (ignore win evt params))
+      #'(lambda (win evt params cb-data)
+          (declare (ignore win evt params cb-data))
           (let ((width (slot-value top-win 'ba::width))
                 (height (slot-value top-win 'ba::height)))
             (resize top-win (- width 10) height))))
 
     (bind shorter :button-press
-      #'(lambda (win evt params)
-          (declare (ignore win evt params))
+      #'(lambda (win evt params cb-data)
+          (declare (ignore win evt params cb-data))
           (let ((width (slot-value top-win 'ba::width))
                 (height (slot-value top-win 'ba::height)))
             (resize top-win width (- height 10)))))
 
     (bind close :button-press
-      #'(lambda (win evt params)
-          (declare (ignore win evt params))
+      #'(lambda (win evt params cb-data)
+          (declare (ignore win evt params cb-data))
           (exit-loop)))
 
     (show top-win)
@@ -249,8 +250,8 @@
   (sb-profile:profile
    xlib:open-font xlib:create-gcontext xlib:draw-rectangle xlib:draw-lines
    xlib:draw-glyphs
-   ba::process-events ba::dispatch-user-cb
-   ba::layout ba::on-resize ba::draw ba::dispatch ba::set-geometry
+   ba::process-events ba::bind ba::unbind ba::emit
+   ba::layout ba::on-resize ba::draw ba::get-widget ba::set-geometry
    ba::on-configure-notify ba::on-map-notify ba::on-unmap-notify ba::on-exposure
    ba::on-enter-notify ba::on-leave-notify ba::on-focus-in ba::on-focus-out
    ba::on-button-press ba::on-button-release ba::on-key-press ba::on-key-release)
@@ -294,43 +295,39 @@
       (grid-attach next 1 2)
       (grid-attach close 1 3)
 
-      (grid-col-configure top-win 0 :weight 0.1)
       (grid-col-configure top-win 1 :weight 1)
       (grid-col-configure top-win 2 :weight 1)
       (grid-col-configure top-win 3 :weight 1)
 
       (loop for ix from 0 below page-size do
-        (let ((nr (make-instance 'label
-                   :parent top-win
-                   :text (format nil "~A" (+ (* page page-size) ix))))
-              (label (make-instance 'label :parent top-win)))
+        (let ((nr (make-instance 'label :parent top-win :text " "))
+              (label (make-instance 'label :parent top-win))
+              (row (+ ix 2)))
           (setf nrs (append nrs (list nr)))
           (setf labels (append labels (list label)))
-          (grid-attach nr (+ ix 2) 0)
-          (grid-attach label (+ ix 2) 1 :colspan 3)
-          (grid-row-configure top-win (+ ix 2) :weight 1)))
+          (grid-attach nr row 0)
+          (grid-attach label row 1 :colspan 3)
+          (grid-row-configure top-win row :weight 1)))
 
       (update-page)
 
       (bind prev :button-press
-        #'(lambda (win evt params)
-            (declare (ignore win evt params))
+        #'(lambda (win evt params cb-data)
+            (declare (ignore win evt params cb-data))
             (when (> page 0)
-              (format t "prev~%")
               (decf page)
               (update-page))))
 
       (bind next :button-press
-        #'(lambda (win evt params)
-            (declare (ignore win evt params))
+        #'(lambda (win evt params cb-data)
+            (declare (ignore win evt params cb-data))
             (when (< page (1- (ceiling (/ (length fnames) page-size))))
-              (format t "next~%")
               (incf page)
               (update-page))))
 
       (bind close :button-press
-        #'(lambda (win evt params)
-            (declare (ignore win evt params))
+        #'(lambda (win evt params cb-data)
+            (declare (ignore win evt params cb-data))
             (exit-loop))))
 
     (show top-win)

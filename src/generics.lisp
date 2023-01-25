@@ -4,7 +4,8 @@
 (defgeneric show (widget))
 (defgeneric hide (widget))
 (defgeneric destroy (widget))
-(defgeneric bind (widget event-type fun))
+(defgeneric bind (widget signal fun &optional cb-data))
+(defgeneric unbind (widget ref))
 
 (defgeneric move (widget x y))
 (defgeneric resize (widget width height))

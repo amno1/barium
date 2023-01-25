@@ -1,28 +1,23 @@
 (in-package #:barium)
 
-;; FIXME these tables should be parts of *context*, and initialized
-;; as part of context init
-;; else we get weird issues with leftover dispatch lambdas and such
-
+;; FIXME should be part of *context* and initialized as part of context init
 (defvar *widget-table* (make-hash-table))
-
-;; Need :test 'equal here as keys are lists of an integer and a symbol:
-(defvar *user-dispatch-table* (make-hash-table :test 'equal))
 
 (defclass widget ()
   ((xwin :initarg :xwin :accessor widget-xwin)
    (parent :initarg :parent :accessor widget-parent)
    (x :initarg :x :accessor widget-x)
    (y :initarg :y :accessor widget-y)
-   (req-x :initarg :req-x :accessor req-x)
-   (req-y :initarg :req-y :accessor req-y)
+   (req-x :initform nil :accessor req-x)
+   (req-y :initform nil :accessor req-y)
    (width :initarg :width :accessor widget-width)
    (height :initarg :height :accessor widget-height)
-   (base-width :accessor base-width)
-   (base-height :accessor base-height)
+   (base-width :initform nil :accessor base-width)
+   (base-height :initform nil :accessor base-height)
    (req-width :initform nil :accessor req-width)
    (req-height :initform nil :accessor req-height)
-   (background :initarg :background :accessor widget-background)))
+   (background :initarg :background :accessor widget-background)
+   (listeners :initform (make-hash-table :test 'eq) :accessor listeners)))
 
 (defmethod print-slots ((w widget) stream)
   (with-slots (xwin parent x y width height background) w
@@ -107,14 +102,18 @@
     (setf (xlib:drawable-height (widget-xwin w)) (max 1 (target-height w)))))
 
 (defmethod (setf base-width) (new-width (w widget))
-  (setf (slot-value w 'base-width) new-width)
-  (when (/= (target-width w) (widget-width w))
-    (queue-set-geometry w)))
+  (unless (equal (base-width w) new-width)
+    (setf (slot-value w 'base-width) new-width)
+    (when (/= (target-width w) (widget-width w))
+      (queue-set-geometry w))
+    (emit w :base-width-changed (list new-width))))
 
 (defmethod (setf base-height) (new-height (w widget))
-  (setf (slot-value w 'base-height) new-height)
-  (when (/= (target-height w) (widget-height w))
-    (queue-set-geometry w)))
+  (unless (equal (base-height w) new-height)
+    (setf (slot-value w 'base-height) new-height)
+    (when (/= (target-height w) (widget-height w))
+      (queue-set-geometry w))
+    (emit w :base-height-changed (list new-height))))
 
 (defmethod (setf req-width) (new-width (w widget))
   (setf (slot-value w 'req-width) new-width)
@@ -146,25 +145,25 @@
 
 (defmethod destroy ((w widget))
   (let ((xwid (window-id (widget-xwin w))))
-    (maphash #'(lambda (k v)
-                 (when (= (first k) xwid)
-                   (remhash k *user-dispatch-table*)))
-             *user-dispatch-table*)
     (remhash xwid *widget-table*))
   (xlib:destroy-window (widget-xwin w))
   (setf (widget-xwin w) nil))
 
-;; Binding and dispatching user callbacks
-(defmethod bind ((w widget) event-type fun)
-  (format t "bind: ~A ~A~%" (window-id (widget-xwin w)) event-type)
-  (let ((key (list (window-id (widget-xwin w)) event-type)))
-    (setf (gethash key *user-dispatch-table*) fun)))
+;; Binding listeners and emitting signals
+(defmethod bind ((w widget) signal fun &optional cb-data)
+  (let ((ref (gensym "BIND")))
+    (push (list ref fun cb-data) (gethash signal (listeners w)))
+    ref))
 
-(defmethod dispatch-user-cb ((w widget) event-type params)
-  (let* ((key (list (window-id (widget-xwin w)) event-type))
-         (fun (gethash key *user-dispatch-table*)))
-    (when fun
-      (funcall fun w event-type params))))
+(defmethod unbind ((w widget) ref)
+  (maphash #'(lambda (k v)
+               (declare (ignore k))
+               (remove-if #'(lambda (b) (eq (car b) ref)) v))
+           (listeners w)))
+
+(defmethod emit ((w widget) signal params)
+  (loop for (ref fun cb-data) in (gethash signal (listeners w)) do
+    (funcall fun w signal params cb-data)))
 
 ;; These are here to provide a fallback implementation,
 ;; but widgets will want to specialize on them.
@@ -195,41 +194,41 @@
       ;; Then, invoke the resize handler if the size really changed:
       (if (or (/= width current-width) (/= height current-height))
           (on-resize w width height))))
-  ;; Finally, invoke registered user callback (if any):
-  (dispatch-user-cb w :configure-notify params))
+  ;; Finally, emit as signal for listeners (if any):
+  (emit w :configure-notify params))
 
 (defmethod on-map-notify ((w widget) params)
-  (dispatch-user-cb w :map-notify params))
+  (emit w :map-notify params))
 
 (defmethod on-unmap-notify ((w widget) params)
-  (dispatch-user-cb w :unmap-notify params))
+  (emit w :unmap-notify params))
 
 (defmethod on-exposure ((w widget) params)
   (queue-redraw w)
-  (dispatch-user-cb w :exposure params))
+  (emit w :exposure params))
 
-;; On a generic widget, most events are just dispatched to user callbacks.
+;; On a generic widget, most events are just re-emitted as signals.
 ;; Various widgets will specialize these according to their workings.
 (defmethod on-enter-notify ((w widget) params)
-  (dispatch-user-cb w :enter-notify params))
+  (emit w :enter-notify params))
 
 (defmethod on-leave-notify ((w widget) params)
-  (dispatch-user-cb w :leave-notify params))
+  (emit w :leave-notify params))
 
 (defmethod on-focus-in ((w widget) params)
-  (dispatch-user-cb w :focus-in params))
+  (emit w :focus-in params))
 
 (defmethod on-focus-out ((w widget) params)
-  (dispatch-user-cb w :focus-out params))
+  (emit w :focus-out params))
 
 (defmethod on-button-press ((w widget) params)
-  (dispatch-user-cb w :button-press params))
+  (emit w :button-press params))
 
 (defmethod on-button-release ((w widget) params)
-  (dispatch-user-cb w :button-release params))
+  (emit w :button-release params))
 
 (defmethod on-key-press ((w widget) params)
-  (dispatch-user-cb w :key-press params))
+  (emit w :key-press params))
 
 (defmethod on-key-release ((w widget) params)
-  (dispatch-user-cb w :key-release params))
+  (emit w :key-release params))

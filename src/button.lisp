@@ -97,9 +97,9 @@
 (defmethod on-button-press ((b button) params)
   (setf (button-depressed b) t)
   (queue-redraw b)
-  (dispatch-user-cb b :button-press params))
+  (emit b :button-press params))
 
 (defmethod on-button-release ((b button) params)
   (setf (button-depressed b) nil)
   (queue-redraw b)
-  (dispatch-user-cb b :button-release params))
+  (emit b :button-release params))

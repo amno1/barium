@@ -40,8 +40,6 @@
         summing (gr-base-height gr)))
 
 ;; Invoked after changing the grid structure (widgets, widget/row/col params)
-;; Should possibly be deferred/queued, so it does not run several times while
-;; the GUI is built, only once when it's done.
 (defmethod layout ((g grid))
   ;; reset all row base-heights and col base-widths to 0 (or set min)
   (maphash #'(lambda (rix gr)
@@ -64,7 +62,9 @@
       (loop for i from r below (+ r rs) do
         (ensure-row-height g i min-h))
       (loop for i from c below (+ c cs) do
-        (ensure-col-width g i min-w)))))
+        (ensure-col-width g i min-w))))
+
+  (queue-grid-resize g))
 
 ;; Invoked after changes to the owner widget (container) geometry
 (defmethod on-resize ((g grid) width height)
@@ -167,7 +167,14 @@
       (unless (gethash i (grid-cols g))
         (setf (gethash i (grid-cols g)) (make-grid-col))))
 
-    (layout g)))
+    ;; listen to widget's base size changes and update layout
+    (flet ((do-layout (wi ev pa cd)
+             (declare (ignore wi ev pa cd))
+             (queue-grid-layout g)))
+      (bind widget :base-width-changed #'do-layout)
+      (bind widget :base-height-changed #'do-layout))
+
+    (queue-grid-layout g)))
 
 (defun grid-detach (widget)
   (error 'not-yet-implemented))
@@ -188,7 +195,7 @@
           (gr-pad-top gr) (or pad-top pad 0)
           (gr-pad-bottom gr) (or pad-bottom pad 0)
           (gethash row (grid-rows g)) gr)
-    (layout g)))
+    (queue-grid-layout g)))
 
 (defun grid-col-configure (widget col
                            &key weight min-size pad pad-left pad-right)
@@ -199,4 +206,4 @@
           (gc-pad-left gc) (or pad-left pad 0)
           (gc-pad-right gc) (or pad-right pad 0)
           (gethash col (grid-cols g)) gc)
-    (layout g)))
+    (queue-grid-layout g)))

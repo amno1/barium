@@ -5,6 +5,7 @@
    ;; Top-level library calls:
    #:init
    #:bind
+   #:unbind
    #:event-loop
    #:exit-loop
    ;; Generic actions on widgets:

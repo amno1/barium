@@ -41,8 +41,7 @@
 (defun init (&key (display "") (screen 0))
   (when *context*
     (close-display (context-dpy *context*)))
-  (setf *widget-table* (make-hash-table) ;; FIXME see top of widget.lisp
-        *user-dispatch-table* (make-hash-table :test 'equal))
+  (setf *widget-table* (make-hash-table)) ;; FIXME see top of widget.lisp
   (let* ((dpy (open-display display))
          (scr (nth screen (display-roots dpy)))
          (root (xlib:screen-root scr))

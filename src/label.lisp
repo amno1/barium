@@ -35,10 +35,6 @@
         (base-width l) (text-width new-text)
         (base-height l) (text-height new-text))
   (queue-redraw l))
-;; FIXME need some mechanism to notify interested parties that some property
-;; has changed -- in this case, if label is added to a grid, the grid would
-;; subscribe to the label's base-width-changed and base-height-changed events
-;; and redo its layout
 
 (defmethod set-text ((l label) text)
   (setf (label-text l) text))
