@@ -17,12 +17,18 @@
    (rows :initform (make-hash-table) :accessor grid-rows)
    (cols :initform (make-hash-table) :accessor grid-cols)))
 
+(defmacro get-row (grid row)
+  `(gethash ,row (grid-rows ,grid)))
+
+(defmacro get-col (grid col)
+  `(gethash ,col (grid-cols ,grid)))
+
 (defmethod ensure-row-height ((g grid) row height)
-  (let ((gr (gethash row (grid-rows g))))
+  (let ((gr (get-row g row)))
     (setf (gr-base-height gr) (max height (gr-base-height gr)))))
 
 (defmethod ensure-col-width ((g grid) col width)
-  (let ((gc (gethash col (grid-cols g))))
+  (let ((gc (get-col g col)))
     (setf (gc-base-width gc) (max width (gc-base-width gc)))))
 
 (defmethod row-keys ((g grid))
@@ -31,85 +37,127 @@
 (defmethod col-keys ((g grid))
   (sort (loop for v being the hash-keys of (grid-cols g) collect v) #'<))
 
+(defmacro grid-for-rows ((gr g &optional r rs) &body body)
+  (if r
+      (if rs
+          `(loop for i from ,r below (+ ,r ,rs)
+                 for ,gr = (get-row ,g i) then (get-row ,g i)
+                 ,@body)
+          `(let ((,gr (get-row ,g ,r)))
+             ,@body))
+      `(loop for ,gr being the hash-values of (grid-rows ,g)
+             ,@body)))
+
+(defmacro grid-for-cols ((gc g &optional c cs) &body body)
+  (if c
+      (if cs
+          `(loop for i from ,c below (+ ,c ,cs)
+                 for ,gc = (get-col ,g i) then (get-col ,g i)
+                 ,@body)
+          `(let ((,gc (get-col ,g ,c)))
+             ,@body))
+      `(loop for ,gc being the hash-values of (grid-cols ,g)
+             ,@body)))
+
 (defmethod base-width ((g grid))
-  (loop for gc being the hash-values of (grid-cols g)
-        summing (gc-base-width gc)))
+  (truncate (grid-for-cols (gc g) summing (gc-base-width gc))))
 
 (defmethod base-height ((g grid))
-  (loop for gr being the hash-values of (grid-rows g)
-        summing (gr-base-height gr)))
+  (truncate (grid-for-rows (gr g) summing (gr-base-height gr))))
+
+(defun proportion (total-alloc sum-weights weight)
+  (if (> sum-weights 0)
+      (* total-alloc (/ weight sum-weights))
+      0))
+
+(defmethod alloc-base-height ((g grid) r rs extra)
+  (let ((sum (grid-for-rows (gr g r rs) summing (gr-weight gr))))
+    (grid-for-rows (gr g r rs) do
+      (incf (gr-base-height gr) (proportion extra sum (gr-weight gr))))))
+
+(defmethod alloc-base-width ((g grid) c cs extra)
+  (let ((sum (grid-for-cols (gc g c cs) summing (gc-weight gc))))
+    (grid-for-cols (gc g c cs) do
+      (incf (gc-base-width gc) (proportion extra sum (gc-weight gc))))))
+
+(defmethod alloc-height ((g grid) extra)
+  (let ((sum (grid-for-rows (gr g) summing (gr-weight gr))))
+    (grid-for-rows (gr g) do
+      (setf (gr-height gr) (+ (gr-base-height gr)
+                              (proportion extra sum (gr-weight gr)))))))
+
+(defmethod alloc-width ((g grid) extra)
+  (let ((sum (grid-for-cols (gc g) summing (gc-weight gc))))
+    (grid-for-cols (gc g) do
+      (setf (gc-width gc) (+ (gc-base-width gc)
+                             (proportion extra sum (gc-weight gc)))))))
 
 ;; Invoked after changing the grid structure (widgets, widget/row/col params)
 (defmethod layout ((g grid))
   ;; reset all row base-heights and col base-widths to 0 (or set min)
-  (maphash #'(lambda (rix gr)
-               (declare (ignore rix))
-               (setf (gr-base-height gr) (or (gr-min-height gr) 0)))
-           (grid-rows g))
-  (maphash #'(lambda (cix gc)
-               (declare (ignore cix))
-               (setf (gc-base-width gc) (or (gc-min-width gc) 0)))
-           (grid-cols g))
+  (grid-for-cols (gc g) do
+    (setf (gc-base-width gc) (or (gc-min-width gc) 0)))
+  (grid-for-rows (gr g) do
+    (setf (gr-base-height gr) (or (gr-min-height gr) 0)))
 
   ;; adjust row base-heights and col base-widths to accommodate widgets
+  ;; first pass: adjust for widgets with no row/col span
+  (dolist (gw (grid-widgets g))
+    (let* ((r (gw-row gw))
+           (rs (gw-rowspan gw))
+           (c (gw-col gw))
+           (cs (gw-colspan gw)))
+      (when (= rs 1)
+        (ensure-row-height g r (base-height (gw-widget gw))))
+      (when (= cs 1)
+        (ensure-col-width g c (base-width (gw-widget gw))))))
+
+  ;; second pass: adjust for spanning widgets
   (dolist (gw (grid-widgets g))
     (let* ((r (gw-row gw))
            (rs (gw-rowspan gw))
            (c (gw-col gw))
            (cs (gw-colspan gw))
-           (min-h (truncate (/ (base-height (gw-widget gw)) rs)))
-           (min-w (truncate (/ (base-width (gw-widget gw)) cs))))
-      (loop for i from r below (+ r rs) do
-        (ensure-row-height g i min-h))
-      (loop for i from c below (+ c cs) do
-        (ensure-col-width g i min-w))))
+           (bw (base-width (gw-widget gw)))
+           (bh (base-height (gw-widget gw))))
+      (when (> rs 1)
+        (let ((total-height (grid-for-rows (gr g r rs)
+                              summing (gr-base-height gr))))
+          (when (> bh total-height)
+            (alloc-base-height g r rs (- bh total-height)))))
+      (when (> cs 1)
+        (let ((total-width (grid-for-cols (gc g c cs)
+                             summing (gc-base-width gc))))
+          (when (> bw total-width)
+            (alloc-base-width g c cs (- bw total-width)))))))
 
   (queue-grid-resize g))
 
 ;; Invoked after changes to the owner widget (container) geometry
 (defmethod on-resize ((g grid) width height)
-  ;; allocate width and height among cols and rows
-  (let ((sum (loop for gc being the hash-values of (grid-cols g)
-                   summing (gc-weight gc)))
-        (extra (- width (base-width g))))
-    (maphash #'(lambda (cix gc)
-                 (declare (ignore cix))
-                 (setf (gc-width gc)
-                       (+ (gc-base-width gc)
-                          (if (> sum 0)
-                              (* extra (/ (gc-weight gc) sum))
-                              0))))
-             (grid-cols g)))
+  ;; allocate extra width and height among cols and rows
+  (alloc-width g (- width (base-width g)))
+  (alloc-height g (- height (base-height g)))
 
-  (let ((sum (loop for gr being the hash-values of (grid-rows g)
-                   summing (gr-weight gr)))
-        (extra (- height (base-height g))))
-    (maphash #'(lambda (rix gr)
-                 (declare (ignore rix))
-                 (setf (gr-height gr)
-                       (+ (gr-base-height gr)
-                          (if (> sum 0)
-                              (* extra (/ (gr-weight gr) sum))
-                              0))))
-             (grid-rows g)))
-
-  ;; FIXME use better algo here based on cum-weight!
   ;; compute cumulative start positions for all rows and cols
   (loop for i in (row-keys g)
-        and y = 0 then (+ y (gr-height (gethash i (grid-rows g))))
-        do (setf (gr-y (gethash i (grid-rows g))) y))
+        and y = 0 then (+ y (gr-height (get-row g i)))
+        do (setf (gr-y (get-row g i)) (round y)))
   (loop for i in (col-keys g)
-        and x = 0 then (+ x (gc-width (gethash i (grid-cols g))))
-        do (setf (gc-x (gethash i (grid-cols g))) x))
+        and x = 0 then (+ x (gc-width (get-col g i)))
+        do (setf (gc-x (get-col g i)) (round x)))
 
-  ;; set last row height and col width for perfect fit (combat rounding errors)
-  (when (grid-widgets g)
-    (let* ((rix (car (last (row-keys g))))
-           (cix (car (last (col-keys g))))
-           (r (gethash rix (grid-rows g)))
-           (c (gethash cix (grid-cols g))))
-      (setf (gr-height r) (- height (gr-y r))
-            (gc-width c) (- width (gc-x c)))))
+  ;; back-annotate coords into exact dimensions
+  (let ((ys (loop for i in (row-keys g) collect (gr-y (get-row g i)))))
+    (loop for i in (row-keys g)
+          for next-y in (append (cdr ys) (list height))
+          do (setf (gr-height (get-row g i))
+                   (- next-y (gr-y (get-row g i))))))
+  (let ((xs (loop for i in (col-keys g) collect (gc-x (get-col g i)))))
+    (loop for i in (col-keys g)
+          for next-x in (append (cdr xs) (list width))
+          do (setf (gc-width (get-col g i))
+                   (- next-x (gc-x (get-col g i))))))
 
   ;; compute and set geometry of each widget
   (dolist (gw (grid-widgets g))
@@ -117,19 +165,15 @@
            (rs (gw-rowspan gw))
            (c (gw-col gw))
            (cs (gw-colspan gw))
-           (x (gc-x (gethash c (grid-cols g))))
-           (y (gr-y (gethash r (grid-rows g))))
-           (width (loop for i from c below (+ c cs)
-                        summing (gc-width (gethash i (grid-cols g))) into total
-                        finally (return total)))
-           (height (loop for i from r below (+ r rs)
-                         summing (gr-height (gethash i (grid-rows g))) into total
-                         finally (return total)))
+           (x (gc-x (get-col g c)))
+           (y (gr-y (get-row g r)))
+           (width (grid-for-cols (gc g c cs) summing (gc-width gc)))
+           (height (grid-for-rows (gr g r rs) summing (gr-height gr)))
            (widget (gw-widget gw)))
-      (setf (slot-value widget 'req-x) (truncate x)
-            (slot-value widget 'req-y) (truncate y)
-            (slot-value widget 'req-width) (truncate width)
-            (slot-value widget 'req-height) (truncate height))
+      (setf (slot-value widget 'req-x) x
+            (slot-value widget 'req-y) y
+            (slot-value widget 'req-width) width
+            (slot-value widget 'req-height) height)
       (queue-set-geometry widget))))
 
 ;; API
@@ -161,11 +205,11 @@
 
     ;; ensure that the corresponding row and column objects exist in the grid
     (loop for i from row below (+ row rowspan) do
-      (unless (gethash i (grid-rows g))
-        (setf (gethash i (grid-rows g)) (make-grid-row))))
+      (unless (get-row g i)
+        (setf (get-row g i) (make-grid-row))))
     (loop for i from col below (+ col colspan) do
-      (unless (gethash i (grid-cols g))
-        (setf (gethash i (grid-cols g)) (make-grid-col))))
+      (unless (get-col g i)
+        (setf (get-col g i) (make-grid-col))))
 
     ;; listen to widget's base size changes and update layout
     (flet ((do-layout (wi ev pa cd)
@@ -189,21 +233,21 @@
 (defun grid-row-configure (widget row
                            &key weight min-size pad pad-top pad-bottom)
   (let* ((g (grid widget))
-         (gr (or (gethash row (grid-rows g)) (make-grid-row))))
+         (gr (or (get-row g row) (make-grid-row))))
     (setf (gr-weight gr) weight
           (gr-min-height gr) min-size
           (gr-pad-top gr) (or pad-top pad 0)
           (gr-pad-bottom gr) (or pad-bottom pad 0)
-          (gethash row (grid-rows g)) gr)
+          (get-row g row) gr)
     (queue-grid-layout g)))
 
 (defun grid-col-configure (widget col
                            &key weight min-size pad pad-left pad-right)
   (let* ((g (grid widget))
-         (gc (or (gethash col (grid-cols g)) (make-grid-col))))
+         (gc (or (get-col g col) (make-grid-col))))
     (setf (gc-weight gc) weight
           (gc-min-width gc) min-size
           (gc-pad-left gc) (or pad-left pad 0)
           (gc-pad-right gc) (or pad-right pad 0)
-          (gethash col (grid-cols g)) gc)
+          (get-col g col) gc)
     (queue-grid-layout g)))
