@@ -107,21 +107,18 @@
      t)))
 
 (defun event-loop (&key timeout)
-  (setf *exit-event-loop* nil)
-  (loop
-    (if *exit-event-loop*
-        (return-from event-loop))
-    ;;(format t "event-loop~%")
+  (let ((*exit-event-loop* nil))
+    (loop while (not *exit-event-loop*) do
 
-    ;; Process inbound X events
-    (process-events :timeout timeout)
+      ;; Process inbound X events
+      (process-events :timeout timeout)
 
-    ;; Perform pending grid operations
-    (do-grid-layout)
-    (do-grid-resize)
+      ;; Perform pending grid operations
+      (do-grid-layout)
+      (do-grid-resize)
 
-    ;; Set geometry on queued widgets
-    (do-set-geometry)
+      ;; Set geometry on queued widgets
+      (do-set-geometry)
 
-    ;; Redraw widgets queued for redrawing
-    (do-redraw)))
+      ;; Redraw widgets queued for redrawing
+      (do-redraw))))

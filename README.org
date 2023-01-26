@@ -52,4 +52,4 @@ Assuming SBCL on Linux with Quicklisp set up.
 3. In sbcl: (ql:quickload :barium)
 
 4. Optional: (ql:quickload :barium-test)
-   then (barium-test:test-top-window)
+   then (ba-test:test-menu)

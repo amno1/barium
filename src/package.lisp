@@ -3,7 +3,7 @@
   (:use #:cl #:xlib)
   (:export
    ;; Top-level library calls:
-   #:init
+   #:with-barium
    #:bind
    #:unbind
    #:event-loop
