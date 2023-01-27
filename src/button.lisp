@@ -44,9 +44,11 @@
 
 (defmethod draw ((b button))
   (let* ((xwid (widget-xwin b))
-         (area-color (if (button-focused b) #xececec (widget-background b)))
-         (border-lt-color (if (button-depressed b) #x8e8e8e #xffffff))
-         (border-rb-color (if (button-depressed b) #xffffff #x828282))
+         (draw-focused (or (button-focused b) (button-depressed b)))
+         (draw-depressed (and (button-focused b) (button-depressed b)))
+         (area-color (if draw-focused #xececec (widget-background b)))
+         (border-lt-color (if draw-depressed #x8e8e8e #xffffff))
+         (border-rb-color (if draw-depressed #xffffff #x828282))
          (border-lt-gc (xlib:create-gcontext
                         :drawable (context-root *context*)
                         :font (xlib:font-id (context-font *context*))
@@ -69,11 +71,11 @@
          (text-h (text-height text))
          (text-x (- (truncate (/ (widget-width b) 2))
                     (truncate (/ text-w 2))
-                    (if (button-depressed b) -1 0)))
+                    (if draw-depressed -1 0)))
          (text-y (+ +text-baseline+
                     (- (truncate (/ (widget-height b) 2))
                        (truncate (/ text-h 2)))
-                    (if (button-depressed b) 1 0))))
+                    (if draw-depressed 1 0))))
     (xlib:draw-rectangle xwid area-gc
                          0 0 (widget-width b) (widget-height b) t)
     (xlib:draw-lines xwid border-rb-gc
@@ -95,11 +97,15 @@
   (queue-redraw b))
 
 (defmethod on-button-press ((b button) params)
-  (setf (button-depressed b) t)
-  (queue-redraw b)
+  (when (= 1 (second params))
+    (setf (button-depressed b) t)
+    (queue-redraw b))
   (emit b :button-press params))
 
 (defmethod on-button-release ((b button) params)
-  (setf (button-depressed b) nil)
-  (queue-redraw b)
+  (when (= 1 (second params))
+    (setf (button-depressed b) nil)
+    (queue-redraw b)
+    (when (button-focused b)
+      (emit b :clicked nil)))
   (emit b :button-release params))

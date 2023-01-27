@@ -25,8 +25,13 @@
 (defun queue-redraw (widget)
   (setf *redraw-list* (nunion (list widget) *redraw-list*)))
 
+(defvar *destroy-list* nil)
+
+(defun queue-destroy (widget)
+  (setf *destroy-list* (nunion (list widget) *destroy-list*)))
+
 (defun get-widget (xwin)
-  (gethash (window-id xwin) *widget-table*))
+  (gethash (xlib:window-id xwin) *widget-table*))
 
 (defun do-grid-layout ()
   (when *grid-layout-list*
@@ -49,62 +54,90 @@
 (defun do-redraw ()
   (when *redraw-list*
     (dolist (w *redraw-list*)
-      (draw w))
+      (when (widget-mapped w)
+        (handler-case (draw w)
+          (xlib:request-error (c)
+            (format t "Condition: ~A~%" c)))))
     (setf *redraw-list* nil)))
 
+(defun do-destroy ()
+  (when *destroy-list*
+    (dolist (w *destroy-list*)
+      (handler-case
+          (progn
+            (xlib:unmap-subwindows (widget-xwin w))
+            (xlib:unmap-window (widget-xwin w))
+            (xlib:display-finish-output (context-dpy *context*))
+            (xlib:destroy-window (widget-xwin w)))
+        (xlib:window-error (c)
+          (format t "Condition: ~A~%" c))))
+    (setf *destroy-list* nil)))
+
 (defun process-events (&key timeout)
-  (xlib:event-case ((context-dpy *context*)
-                    :force-output-p t :discard-p t
-                    :timeout timeout)
-    (:configure-notify
-     (event-window x y width height)
-     (on-configure-notify (get-widget event-window) (list x y width height))
-     nil)
-    (:exposure
-     (event-window x y width height count)
-     (do-redraw)
-     (on-exposure (get-widget event-window) (list x y width height count))
-     nil)
-    (:map-notify
-     (event-window override-redirect-p)
-     (on-map-notify (get-widget event-window) (list override-redirect-p))
-     t)
-    (:unmap-notify
-     (event-window override-redirect-p)
-     (on-unmap-notify (get-widget event-window) (list override-redirect-p))
-     t)
-    (:enter-notify
-     (event-window mode state x y)
-     (on-enter-notify (get-widget event-window) (list mode state x y))
-     t)
-    (:leave-notify
-     (event-window mode state x y)
-     (on-leave-notify (get-widget event-window) (list mode state x y))
-     t)
-    (:focus-in
-     (event-window kind mode state x y)
-     (on-focus-in (get-widget event-window) (list kind mode state x y))
-     t)
-    (:focus-out
-     (event-window kind mode state x y)
-     (on-focus-out (get-widget event-window) (list kind mode state x y))
-     t)
-    (:button-press
-     (event-window state code x y)
-     (on-button-press (get-widget event-window) (list state code x y))
-     t)
-    (:button-release
-     (event-window state code x y)
-     (on-button-release (get-widget event-window) (list state code x y))
-     t)
-    (:key-press
-     (event-window state code x y)
-     (on-key-press (get-widget event-window) (list state code x y))
-     t)
-    (:key-release
-     (event-window state code x y)
-     (on-key-release (get-widget event-window) (list state code x y))
-     t)))
+  (let ((dpy (context-dpy *context*)))
+    (xlib:event-case (dpy
+                      :force-output-p t :discard-p t
+                      :timeout timeout)
+      (:client-message
+       (event-window type format data)
+       (if (and (eq type :WM_PROTOCOLS)
+                (eq (xlib:atom-name dpy (aref data 0)) :WM_DELETE_WINDOW))
+           (on-close (get-widget event-window))
+           (on-client-message (get-widget event-window) (list type format data)))
+       t)
+      (:configure-notify
+       (event-window x y width height)
+       (on-configure-notify (get-widget event-window) (list x y width height))
+       nil)
+      (:exposure
+       (event-window x y width height count)
+       (do-redraw)
+       (on-exposure (get-widget event-window) (list x y width height count))
+       nil)
+      (:destroy-notify
+       (event-window)
+       (on-destroy-notify (get-widget event-window) nil)
+       t)
+      (:map-notify
+       (event-window override-redirect-p)
+       (on-map-notify (get-widget event-window) (list override-redirect-p))
+       t)
+      (:unmap-notify
+       (event-window override-redirect-p)
+       (on-unmap-notify (get-widget event-window) (list override-redirect-p))
+       t)
+      (:enter-notify
+       (event-window mode state x y)
+       (on-enter-notify (get-widget event-window) (list mode state x y))
+       t)
+      (:leave-notify
+       (event-window mode state x y)
+       (on-leave-notify (get-widget event-window) (list mode state x y))
+       t)
+      (:focus-in
+       (event-window kind mode state x y)
+       (on-focus-in (get-widget event-window) (list kind mode state x y))
+       t)
+      (:focus-out
+       (event-window kind mode state x y)
+       (on-focus-out (get-widget event-window) (list kind mode state x y))
+       t)
+      (:button-press
+       (event-window state code x y)
+       (on-button-press (get-widget event-window) (list state code x y))
+       t)
+      (:button-release
+       (event-window state code x y)
+       (on-button-release (get-widget event-window) (list state code x y))
+       t)
+      (:key-press
+       (event-window state code x y)
+       (on-key-press (get-widget event-window) (list state code x y))
+       t)
+      (:key-release
+       (event-window state code x y)
+       (on-key-release (get-widget event-window) (list state code x y))
+       t))))
 
 (defun event-loop (&key timeout)
   (let ((*exit-event-loop* nil))
@@ -121,4 +154,7 @@
       (do-set-geometry)
 
       ;; Redraw widgets queued for redrawing
-      (do-redraw))))
+      (do-redraw)
+
+      ;; Destroy queued widgets
+      (do-destroy))))

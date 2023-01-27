@@ -1,10 +1,10 @@
 (in-package #:barium)
 
-;; FIXME should be part of *context* and initialized as part of context init
-(defvar *widget-table* (make-hash-table))
+(defvar *widget-table* nil)
 
 (defclass widget ()
   ((xwin :initarg :xwin :accessor widget-xwin)
+   (mapped :initform t :accessor widget-mapped)
    (parent :initarg :parent :accessor widget-parent)
    (x :initarg :x :accessor widget-x)
    (y :initarg :y :accessor widget-y)
@@ -58,18 +58,43 @@
           (widget-background w) real-background
           (gethash (xlib:window-id xwid) *widget-table*) w)))
 
+;; Getters for user code for insulation from setf-able slots
+(defmethod get-x ((w widget))
+  (widget-x w))
+
+(defmethod get-y ((w widget))
+  (widget-y w))
+
+(defmethod get-width ((w widget))
+  (widget-width w))
+
+(defmethod get-height ((w widget))
+  (widget-height w))
+
 ;; User code calls these for managing a fixed layout, or top-level window
-(defmethod move ((w widget) x y)
+(defmethod move ((w widget) x y &optional relative)
   ;; anchor current width and height
   (setf (slot-value w 'req-width) (xlib:drawable-width (widget-xwin w))
         (slot-value w 'req-height) (xlib:drawable-height (widget-xwin w)))
   ;; set new origin
-  (set-x w x)
-  (set-y w y))
+  (if relative
+      (let ((cur-x (widget-x w))
+            (cur-y (widget-y w)))
+        (set-x w (+ cur-x x))
+        (set-y w (+ cur-y y)))
+      (progn
+        (set-x w x)
+        (set-y w y))))
 
-(defmethod resize ((w widget) width height)
-  (set-width w width)
-  (set-height w height))
+(defmethod resize ((w widget) width height &optional relative)
+  (if relative
+      (let ((cur-width (widget-width w))
+            (cur-height (widget-height w)))
+        (set-width w (+ cur-width width))
+        (set-height w (+ cur-height height)))
+      (progn
+        (set-width w width)
+        (set-height w height))))
 
 (defmethod set-x ((w widget) x)
   (setf (req-x w) x))
@@ -92,14 +117,15 @@
 
 ;; Perform geometry change (triggered from event loop on queued requests)
 (defmethod set-geometry ((w widget))
-  (when (/= (xlib:drawable-x (widget-xwin w)) (req-x w))
-    (setf (xlib:drawable-x (widget-xwin w)) (max 0 (req-x w))))
-  (when (/= (xlib:drawable-y (widget-xwin w)) (req-y w))
-    (setf (xlib:drawable-y (widget-xwin w)) (max 0 (req-y w))))
-  (when (/= (xlib:drawable-width (widget-xwin w)) (target-width w))
-    (setf (xlib:drawable-width (widget-xwin w)) (max 1 (target-width w))))
-  (when (/= (xlib:drawable-height (widget-xwin w)) (target-height w))
-    (setf (xlib:drawable-height (widget-xwin w)) (max 1 (target-height w)))))
+  (let ((xwid (widget-xwin w)))
+    (when (/= (xlib:drawable-x xwid) (req-x w))
+      (setf (xlib:drawable-x xwid) (max 0 (req-x w))))
+    (when (/= (xlib:drawable-y xwid) (req-y w))
+      (setf (xlib:drawable-y xwid) (max 0 (req-y w))))
+    (when (/= (xlib:drawable-width xwid) (target-width w))
+      (setf (xlib:drawable-width xwid) (max 1 (target-width w))))
+    (when (/= (xlib:drawable-height xwid) (target-height w))
+      (setf (xlib:drawable-height xwid) (max 1 (target-height w))))))
 
 (defmethod (setf base-width) (new-width (w widget))
   (unless (equal (base-width w) new-width)
@@ -144,10 +170,7 @@
   (xlib:unmap-window (widget-xwin w)))
 
 (defmethod destroy ((w widget))
-  (let ((xwid (window-id (widget-xwin w))))
-    (remhash xwid *widget-table*))
-  (xlib:destroy-window (widget-xwin w))
-  (setf (widget-xwin w) nil))
+  (queue-destroy w))
 
 ;; Binding listeners and emitting signals
 (defmethod bind ((w widget) signal fun &optional cb-data)
@@ -189,18 +212,28 @@
             (widget-width w) width
             (widget-height w) height)
       ;; Then, invoke the relocate handler if the location really changed:
-      (if (or (/= x current-x) (/= y current-y))
-          (on-relocate w x y))
+      (when (or (/= x current-x) (/= y current-y))
+        (queue-redraw w)
+        (on-relocate w x y))
       ;; Then, invoke the resize handler if the size really changed:
-      (if (or (/= width current-width) (/= height current-height))
-          (on-resize w width height))))
+      (when (or (/= width current-width) (/= height current-height))
+        (queue-redraw w)
+        (on-resize w width height))))
   ;; Finally, emit as signal for listeners (if any):
   (emit w :configure-notify params))
 
+(defmethod on-destroy-notify ((w widget) params)
+  (let ((xwid (xlib:window-id (widget-xwin w))))
+    (remhash xwid *widget-table*))
+  (setf (widget-xwin w) nil)
+  (emit w :destroy-notify params))
+
 (defmethod on-map-notify ((w widget) params)
+  (setf (widget-mapped w) t)
   (emit w :map-notify params))
 
 (defmethod on-unmap-notify ((w widget) params)
+  (setf (widget-mapped w) nil)
   (emit w :unmap-notify params))
 
 (defmethod on-exposure ((w widget) params)
@@ -209,6 +242,9 @@
 
 ;; On a generic widget, most events are just re-emitted as signals.
 ;; Various widgets will specialize these according to their workings.
+(defmethod on-client-message ((w widget) params)
+  (emit w :client-message params))
+
 (defmethod on-enter-notify ((w widget) params)
   (emit w :enter-notify params))
 

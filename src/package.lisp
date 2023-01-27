@@ -1,6 +1,6 @@
 (defpackage :barium
   (:nicknames #:ba)
-  (:use #:cl #:xlib)
+  (:use #:cl)
   (:export
    ;; Top-level library calls:
    #:with-barium
@@ -9,18 +9,14 @@
    #:event-loop
    #:exit-loop
    ;; Generic actions on widgets:
-   #:show
-   #:hide
+   #:show #:hide
    #:destroy
+   #:get-x #:get-y #:get-width #:get-height
    #:set-text
    #:set-font
    ;; Fixed layout:
-   #:resize
-   #:move
-   #:set-x
-   #:set-y
-   #:set-width
-   #:set-height
+   #:resize #:move
+   #:set-x #:set-y #:set-width #:set-height
    ;; Grid layout manager:
    #:grid-attach
    #:grid-detach
@@ -30,6 +26,4 @@
    ;; Widget classes:
    #:top-window
    #:label
-   #:button
-   ;; Debugging:
-   #:print-hash-table))
+   #:button))

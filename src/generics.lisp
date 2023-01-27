@@ -7,8 +7,13 @@
 (defgeneric bind (widget signal fun &optional cb-data))
 (defgeneric unbind (widget ref))
 
-(defgeneric move (widget x y))
-(defgeneric resize (widget width height))
+(defgeneric get-x (widget))
+(defgeneric get-y (widget))
+(defgeneric get-width (widget))
+(defgeneric get-height (widget))
+
+(defgeneric move (widget x y &optional relative))
+(defgeneric resize (widget width height &optional relative))
 (defgeneric set-x (widget x))
 (defgeneric set-y (widget y))
 (defgeneric set-width (widget width))
@@ -17,7 +22,9 @@
 (defgeneric set-font (widget font-name))
 
 ;; callbacks
+(defgeneric on-client-message (widget args))
 (defgeneric on-configure-notify (widget args))
+(defgeneric on-destroy-notify (widget args))
 (defgeneric on-map-notify (widget args))
 (defgeneric on-unmap-notify (widget args))
 (defgeneric on-exposure (widget args))
@@ -34,6 +41,7 @@
 (defgeneric print-slots (widget stream))
 (defgeneric on-relocate (widget x y))
 (defgeneric on-resize (widget width height))
+(defgeneric on-close (widget)) ; WM_DELETE on top-level window
 (defgeneric draw (widget))
 (defgeneric set-geometry (widget))
-(defgeneric dispatch-user-cb (widget event-type args))
+(defgeneric emit (widget signal params))

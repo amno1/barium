@@ -11,6 +11,7 @@
 ;; Why?
 (defclass top-window (widget)
   ((title :initarg :title :accessor window-title)
+   (exit-on-close-p :initarg :exit-on-close-p :accessor exit-on-close-p)
    (grid :initform nil :accessor grid)))
 
 (defmethod print-slots ((win top-window) stream)
@@ -18,20 +19,42 @@
   (with-slots (title) win
     (format stream " TITLE=~S" title)))
 
+(defun resolve-background (bg)
+  (case bg
+    ((:random) (random #x1000000))
+    (t bg)))
+
+(defun resolve-x (x width)
+  (case x
+    ((:random) (random (- (context-width *context*) width)))
+    ((:left) 0)
+    ((:right) (- (context-width *context*) width))
+    ((:center :middle) (round (/ (- (context-width *context*) width) 2)))
+    (t x)))
+
+(defun resolve-y (y height)
+  (case y
+    ((:random) (random (- (context-height *context*) height)))
+    ((:top) 0)
+    ((:bottom) (- (context-height *context*) height))
+    ((:center :middle) (round (/ (- (context-height *context*) height) 2)))
+    (t y)))
+
 (defmethod initialize-instance :around
     ((win top-window)
-     &key x y width height (title "barium"))
+     &key (x :center) (y :center) width height
+       (background #xd9d9d9) (title "barium")
+       (exit-on-close-p t))
 
   (let* ((base-width (or width 16))
          (base-height (or height 16))
-         (real-x (or x (round (/ (- (context-width *context*) base-width) 2))))
-         (real-y (or y (round (/ (- (context-height *context*) base-height) 2))))
          (root (make-instance 'root-window :xwin (context-root *context*))))
     (call-next-method win :parent root
-                          :x real-x :y real-y
+                          :x (resolve-x x base-width)
+                          :y (resolve-y y base-height)
                           :base-width base-width :base-height base-height
                           :req-width width :req-height height
-                          :background #xd9d9d9
+                          :background (resolve-background background)
                           :event-flags '(:structure-notify
                                          :exposure
                                          :enter-window
@@ -41,10 +64,13 @@
                                          :key-release
                                          :button-press
                                          :button-release))
-    (xlib:change-property (widget-xwin win) :wm_name title :string 8
-                                            :transform #'char-code)
-    (setf (window-title win) title)
-    (setf (grid win) (make-instance 'grid :owner win))))
+
+    (setf (xlib:wm-name (widget-xwin win)) title)
+    (setf (xlib:wm-protocols (widget-xwin win)) (list :WM_DELETE_WINDOW))
+
+    (setf (window-title win) title
+          (exit-on-close-p win) exit-on-close-p
+          (grid win) (make-instance 'grid :owner win))))
 
 (defmethod on-map-notify ((win top-window) params)
   (when (grid-widgets (grid win))
@@ -64,3 +90,8 @@
 
 (defmethod on-resize ((win top-window) width height)
   (on-resize (grid win) width height))
+
+(defmethod on-close ((win top-window))
+  (when (exit-on-close-p win)
+    (exit-loop))
+  (emit win :close nil))

@@ -18,7 +18,7 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defvar *menu*
     '(("Top-level window" . #'test-top-window)
-      ("Two top windows" . #'test-top-window-2)
+      ("Multiple windows" . #'test-top-window-2)
       ("Grid 1" . #'test-grid)
       ("Grid 2" . #'test-grid-2)
       ("Grid 3" . #'test-grid-3)
@@ -38,7 +38,7 @@
                                                           :text ,title)))
                        (grid-attach button ,n 0)
                        (grid-row-configure top-win ,n :weight 1)
-                       (bind button :button-press
+                       (bind button :clicked
                              #'(lambda (win evt params cb-data)
                                  (declare (ignore win evt params cb-data))
                                  (bordeaux-threads:make-thread ,fun))))))))
@@ -52,9 +52,7 @@
                 (exit-loop)))
 
       (show top-win)
-      (event-loop :timeout 0.05)
-      (hide top-win)
-      (destroy top-win))))
+      (event-loop :timeout 0.05))))
 
 (defun test-top-window ()
   (with-barium ()
@@ -72,7 +70,6 @@
                 (destructuring-bind (x y width height) params
                   (declare (ignore x y))
                   (set-text label (format nil "~Ax~A" width height)))))
-      (bind top-win :exposure #'trace-evt)
       (bind top-win :key-press #'trace-evt)
       (bind top-win :key-release #'trace-evt)
       (bind top-win :button-press #'trace-evt)
@@ -85,13 +82,15 @@
       (bind button :leave-notify #'trace-evt)
       (bind button :key-press #'trace-evt)
       (bind button :key-release #'trace-evt)
+      (bind button :clicked
+            #'(lambda (win evt params cb-data)
+                (trace-evt win evt params cb-data)
+                (set-text button "Clicked!")
+                (set-text label2 "Getting there...")))
       (bind button :button-press
             #'(lambda (win evt params cb-data)
                 (trace-evt win evt params cb-data)
-                (cond ((= (second params) 1)
-                       (set-text button "Clicked!")
-                       (set-text label2 "Getting there..."))
-                      ((= (second params) 2)
+                (cond ((= (second params) 2)
                        (set-x label 50)
                        (set-width label2 220))
                       ((= (second params) 3)
@@ -99,56 +98,60 @@
       (bind button :button-release #'trace-evt)
       (format t "Created: ~A~%" top-win)
       (show top-win)
-      (event-loop :timeout 0.05)
-      (hide top-win)
-      (destroy top-win))))
+      (event-loop :timeout 0.05))))
 
 (defun test-top-window-2 ()
   (with-barium ()
-    (let* ((tw1 (make-instance 'top-window :x 100 :y 100 :width 300 :height 300
-                                           :title "Barium test"))
-           (l1 (make-instance 'label :parent tw1 :x 30 :y 50 :width 200
-                                     :background #xffff80))
-           (b1 (make-instance 'button :parent tw1 :x 30 :y 150
-                                      :text "No.1"))
-           (tw2 (make-instance 'top-window :x 500 :y 100 :width 300 :height 300
-                                           :title "Barium test"))
-           (l2 (make-instance 'label :parent tw2 :x 30 :y 50 :width 200
-                                     :background #xffff80))
-           (b2 (make-instance 'button :parent tw2 :x 30 :y 150
-                                      :text "No.2")))
+    (let (tws)
+      (labels
+          ((destroy-win (tw msg)
+             (destroy tw)
+             (setf tws (delete tw tws))
+             (if (> (length tws) 0)
+                 (format t "~A - ~A still open~%" msg (length tws))
+                 (progn
+                   (format t "~A - all closed, exiting!~%" msg)
+                   (exit-loop))))
+           (make-win ()
+             (let* ((tw (make-instance
+                         'top-window
+                         :width 360 :height 240 :title "Barium test"
+                         :exit-on-close-p nil ; N.B.: default is t
+                         :x :random :y :random :background :random))
+                    (l1 (make-instance 'label :parent tw :x 30 :y 50 :width 300
+                                              :text "I haven't made any, yet..."
+                                              :background #xffff80))
+                    (b1 (make-instance 'button :parent tw :x 30 :y 100
+                                               :text "Make one!"))
+                    (cl (make-instance 'button :parent tw :x 30 :y 150
+                                               :text "Close me!")))
+               (bind tw :close
+                     #'(lambda (win evt params cb-data)
+                         (declare (ignore win evt params cb-data))
+                         (destroy-win tw "Window closed")))
+               (bind tw :button-release
+                     #'(lambda (win evt params cb-data)
+                         (declare (ignore win evt params cb-data))
+                         (destroy-win tw "Window clicked")))
+               (bind b1 :clicked
+                     #'(lambda (win evt params cb-data)
+                         (declare (ignore win evt params cb-data))
+                         (set-text b1 "Make another!")
+                         (set-text l1 (format nil "I made one at ~A!"
+                                              (get-universal-time)))
+                         (make-win)))
+               (bind cl :clicked
+                     #'(lambda (win evt params cb-data)
+                         (declare (ignore win evt params cb-data))
+                         (destroy-win tw "Close button clicked")))
 
-      (bind b1 :button-press
-            #'(lambda (win evt params cb-data)
-                (trace-evt win evt params cb-data)
-                (cond ((= (second params) 1)
-                       (set-text b1 "Clicked!")
-                       (set-text l1 "Getting there..."))
-                      ((= (second params) 2)
-                       (set-x l1 50)
-                       (set-width l1 220))
-                      ((= (second params) 3)
-                       (exit-loop)))))
+               (push tw tws)
+               (format t "Open windows: ~A~%" (length tws))
+               (show tw))))
 
-      (bind b2 :button-press
-            #'(lambda (win evt params cb-data)
-                (trace-evt win evt params cb-data)
-                (cond ((= (second params) 1)
-                       (set-text b2 "Clicked!")
-                       (set-text l2 "Getting there..."))
-                      ((= (second params) 2)
-                       (set-x l2 50)
-                       (set-width l2 220))
-                      ((= (second params) 3)
-                       (exit-loop)))))
-
-      (show tw1)
-      (show tw2)
-      (event-loop :timeout 0.05)
-      (hide tw1)
-      (hide tw2)
-      (destroy tw1)
-      (destroy tw2))))
+        (make-win)
+        (event-loop :timeout 0.05)
+        (format t "Returned from event-loop~%")))))
 
 (defun test-grid ()
   (with-barium ()
@@ -166,19 +169,17 @@
       (grid-col-configure top-win 1 :weight 1)
       (grid-row-configure top-win 0 :weight 1)
 
-      (bind no-but :button-press
+      (bind no-but :clicked
             #'(lambda (win evt params cb-data)
                 (trace-evt win evt params cb-data)
                 (set-text label "Oh come on !!!")))
-      (bind yes-but :button-press
+      (bind yes-but :clicked
             #'(lambda (win evt params cb-data)
                 (trace-evt win evt params cb-data)
                 (exit-loop)))
 
       (show top-win)
-      (event-loop :timeout 0.05)
-      (hide top-win)
-      (destroy top-win))))
+      (event-loop :timeout 0.05))))
 
 (defun test-grid-2 ()
   (with-barium ()
@@ -215,25 +216,23 @@
       (bind top-win :unmap-notify #'trace-evt)
       (bind cancel :configure-notify #'trace-evt)
 
-      (bind cb-1 :button-press
+      (bind cb-1 :clicked
             #'(lambda (win evt params cb-data)
                 (declare (ignore win evt params cb-data))
                 (resize top-win 300 150)))
 
-      (bind cb-2 :button-press
+      (bind cb-2 :clicked
             #'(lambda (win evt params cb-data)
                 (declare (ignore win evt params cb-data))
                 (move top-win 200 100)))
 
-      (bind ok :button-press
+      (bind ok :clicked
             #'(lambda (win evt params cb-data)
                 (declare (ignore win evt params cb-data))
                 (exit-loop)))
 
       (show top-win)
-      (event-loop :timeout 0.05)
-      (hide top-win)
-      (destroy top-win))))
+      (event-loop :timeout 0.05))))
 
 (defun test-grid-3 ()
   (with-barium ()
@@ -270,71 +269,33 @@
       (grid-col-configure top-win 3 :weight 1)
       (grid-row-configure top-win 3 :weight 1)
 
-      (bind left :button-press
-            #'(lambda (win evt params cb-data)
-                (declare (ignore win evt params cb-data))
-                (let ((x (slot-value top-win 'ba::x)) ;; FIXME getters for x y width height
-                      (y (slot-value top-win 'ba::y)))
-                  (move top-win (- x 10) y))))
-
-      (bind right :button-press
-            #'(lambda (win evt params cb-data)
-                (declare (ignore win evt params cb-data))
-                (let ((x (slot-value top-win 'ba::x))
-                      (y (slot-value top-win 'ba::y)))
-                  (move top-win (+ x 10) y))))
-
-      (bind up :button-press
-            #'(lambda (win evt params cb-data)
-                (declare (ignore win evt params cb-data))
-                (let ((x (slot-value top-win 'ba::x))
-                      (y (slot-value top-win 'ba::y)))
-                  (move top-win x (- y 10)))))
-
-      (bind down :button-press
-            #'(lambda (win evt params cb-data)
-                (declare (ignore win evt params cb-data))
-                (let ((x (slot-value top-win 'ba::x))
-                      (y (slot-value top-win 'ba::y)))
-                  (move top-win x (+ y 10)))))
-
-      (bind taller :button-press
-            #'(lambda (win evt params cb-data)
-                (declare (ignore win evt params cb-data))
-                (let ((width (slot-value top-win 'ba::width))
-                      (height (slot-value top-win 'ba::height)))
-                  (resize top-win width (+ height 10)))))
-
-      (bind fatter :button-press
-            #'(lambda (win evt params cb-data)
-                (declare (ignore win evt params cb-data))
-                (let ((width (slot-value top-win 'ba::width))
-                      (height (slot-value top-win 'ba::height)))
-                  (resize top-win (+ width 10) height))))
-
-      (bind slimmer :button-press
-            #'(lambda (win evt params cb-data)
-                (declare (ignore win evt params cb-data))
-                (let ((width (slot-value top-win 'ba::width))
-                      (height (slot-value top-win 'ba::height)))
-                  (resize top-win (- width 10) height))))
-
-      (bind shorter :button-press
-            #'(lambda (win evt params cb-data)
-                (declare (ignore win evt params cb-data))
-                (let ((width (slot-value top-win 'ba::width))
-                      (height (slot-value top-win 'ba::height)))
-                  (resize top-win width (- height 10)))))
-
-      (bind close :button-press
-            #'(lambda (win evt params cb-data)
-                (declare (ignore win evt params cb-data))
-                (exit-loop)))
+      (macrolet
+          ((bnd (wt evt &body body)
+             `(bind ,wt ,evt
+                    #'(lambda (win evt params cb-data)
+                        (declare (ignorable win evt params cb-data))
+                        ,@body))))
+        (bnd left :clicked
+             (move top-win -10 0 :relative))
+        (bnd right :clicked
+             (move top-win 10 0 :relative))
+        (bnd up :clicked
+             (move top-win 0 -10 :relative))
+        (bnd down :clicked
+             (move top-win 0 10 :relative))
+        (bnd taller :clicked
+             (resize top-win 0 10 :relative))
+        (bnd fatter :clicked
+               (resize top-win 10 0 :relative))
+        (bnd slimmer :clicked
+             (resize top-win -10 0 :relative))
+        (bnd shorter :clicked
+             (resize top-win 0 -10 :relative))
+        (bnd close :clicked
+             (exit-loop)))
 
       (show top-win)
-      (event-loop :timeout 0.05)
-      (hide top-win)
-      (destroy top-win))))
+      (event-loop :timeout 0.05))))
 
 (defun test-fonts (&optional (pattern "-misc-fixed-medium-*-iso10646-1"))
   (sb-profile:unprofile)
@@ -402,29 +363,27 @@
 
         (update-page)
 
-        (bind prev :button-press
+        (bind prev :clicked
               #'(lambda (win evt params cb-data)
                   (declare (ignore win evt params cb-data))
                   (when (> page 0)
                     (decf page)
                     (update-page))))
 
-        (bind next :button-press
+        (bind next :clicked
               #'(lambda (win evt params cb-data)
                   (declare (ignore win evt params cb-data))
                   (when (< page (1- (ceiling (/ (length fnames) page-size))))
                     (incf page)
                     (update-page))))
 
-        (bind close :button-press
+        (bind close :clicked
               #'(lambda (win evt params cb-data)
                   (declare (ignore win evt params cb-data))
                   (exit-loop))))
 
       (show top-win)
-      (event-loop :timeout 0.05)
-      (hide top-win)
-      (destroy top-win)))
+      (event-loop :timeout 0.05)))
 
   (sb-profile:report)
   (sb-profile:reset))
