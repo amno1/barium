@@ -21,6 +21,9 @@
 (defgeneric set-text (widget text))
 (defgeneric set-font (widget font-name))
 
+(defgeneric gl-swap-buffers (widget)) ; gl-area only
+(defgeneric gl-make-current (widget)) ; gl-area only
+
 ;; callbacks
 (defgeneric on-client-message (widget args))
 (defgeneric on-configure-notify (widget args))
@@ -43,5 +46,6 @@
 (defgeneric on-resize (widget width height))
 (defgeneric on-close (widget)) ; WM_DELETE on top-level window
 (defgeneric draw (widget))
+(defgeneric %destroy (widget))
 (defgeneric set-geometry (widget))
 (defgeneric emit (widget signal params))

@@ -33,7 +33,7 @@
    &key parent
      (x 0) (y 0) req-x req-y
      width height base-width base-height req-width req-height
-     background
+     background (depth 24) visual colormap
      (event-flags '(:structure-notify :exposure)))
   (let* ((real-background (or background #xd9d9d9))
          (xwid (xlib:create-window
@@ -42,6 +42,7 @@
                 :width (or width base-width)
                 :height (or height base-height)
                 :background real-background
+                :depth depth :visual visual :colormap colormap
                 :event-mask (apply #'xlib:make-event-mask event-flags))))
     (setf (widget-xwin w) xwid
           (widget-parent w) parent
@@ -172,6 +173,12 @@
 (defmethod destroy ((w widget))
   (queue-destroy w))
 
+(defmethod %destroy ((w widget))
+  (xlib:unmap-subwindows (widget-xwin w))
+  (xlib:unmap-window (widget-xwin w))
+  (xlib:display-finish-output (context-dpy *context*))
+  (xlib:destroy-window (widget-xwin w)))
+
 ;; Binding listeners and emitting signals
 (defmethod bind ((w widget) signal fun &optional cb-data)
   (let ((ref (gensym "BIND")))
@@ -191,13 +198,13 @@
 ;; These are here to provide a fallback implementation,
 ;; but widgets will want to specialize on them.
 (defmethod on-relocate ((w widget) x y)
-  'no-op)
+  (emit w :relocate (list x y)))
 
 (defmethod on-resize ((w widget) width height)
-  'no-op)
+  (emit w :resize (list width height)))
 
 (defmethod draw ((w widget))
-  'no-op)
+  (emit w :draw nil))
 
 ;; These will probably not need to be specialized for widget classes:
 (defmethod on-configure-notify ((w widget) params)

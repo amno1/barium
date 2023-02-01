@@ -43,9 +43,15 @@ Assuming SBCL on Linux with Quicklisp set up.
 
 1. Clone all repos (deps and this one) to a location of your choice.
    What you need:
+   - https://github.com/tomscii/cl-opengl
    - https://github.com/tomscii/cl-xcb-xlib
    - [[https://github.com/tomscii/cl-xcb-xlib-demos]] (optional)
    - https://github.com/tomscii/barium
+
+Strictly speaking, cl-opengl is optional to barium itself; however,
+one of the main points of using barium is OpenGL mixed with widgets.
+And to do anything useful with barium's GL area widget, you will need
+cl-opengl.
 
 2. Create a symlink to all of these directories from ~/quicklisp/local-projects.
 

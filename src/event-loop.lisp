@@ -1,5 +1,25 @@
 (in-package #:barium)
 
+(defparameter *report-interval* 10)
+(defvar *last-t* nil)
+(defvar *loop-count* 0)
+
+(defun report-rate ()
+  (when *report-interval*
+    (incf *loop-count*)
+    (let ((time (get-internal-real-time)))
+      (unless *last-t*
+        (setf *last-t* time))
+      (when (>= (- time *last-t*)
+                (* *report-interval* internal-time-units-per-second))
+        (let* ((seconds (/ (- time *last-t*) internal-time-units-per-second))
+               (fps (/ *loop-count* seconds)))
+          (format *terminal-io*
+                  "Event loop: ~D iterations in ~3,2F seconds = ~5,2F/s~%"
+                  *loop-count* seconds fps))
+        (setf *last-t* time)
+        (setf *loop-count* 0)))))
+
 (defvar *exit-event-loop*)
 
 (defun exit-loop ()
@@ -30,9 +50,6 @@
 (defun queue-destroy (widget)
   (setf *destroy-list* (nunion (list widget) *destroy-list*)))
 
-(defun get-widget (xwin)
-  (gethash (xlib:window-id xwin) *widget-table*))
-
 (defun do-grid-layout ()
   (when *grid-layout-list*
     (dolist (g *grid-layout-list*)
@@ -57,21 +74,19 @@
       (when (widget-mapped w)
         (handler-case (draw w)
           (xlib:request-error (c)
-            (format t "Condition: ~A~%" c)))))
+            (format t "Caught ~A~%" c)))))
     (setf *redraw-list* nil)))
 
 (defun do-destroy ()
   (when *destroy-list*
     (dolist (w *destroy-list*)
-      (handler-case
-          (progn
-            (xlib:unmap-subwindows (widget-xwin w))
-            (xlib:unmap-window (widget-xwin w))
-            (xlib:display-finish-output (context-dpy *context*))
-            (xlib:destroy-window (widget-xwin w)))
+      (handler-case (%destroy w)
         (xlib:window-error (c)
-          (format t "Condition: ~A~%" c))))
+          (format t "Caught ~A~%" c))))
     (setf *destroy-list* nil)))
+
+(defun get-widget (xwin)
+  (gethash (xlib:window-id xwin) *widget-table*))
 
 (defun process-events (&key timeout)
   (let ((dpy (context-dpy *context*)))
@@ -157,4 +172,6 @@
       (do-redraw)
 
       ;; Destroy queued widgets
-      (do-destroy))))
+      (do-destroy)
+
+      (report-rate))))

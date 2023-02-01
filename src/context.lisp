@@ -20,29 +20,30 @@
               display dpy screen scr width height root font gc))))
 
 (defmacro with-barium ((&key (display "") (screen 0)) &body body)
-  `(let* ((dpy (xlib:open-display ,display))
-          (scr (nth ,screen (xlib:display-roots dpy)))
-          (root (xlib:screen-root scr))
-          (width (xlib:screen-width scr))
-          (height (xlib:screen-height scr))
-          (font (xlib:open-font dpy *font*))
-          (black (xlib:screen-black-pixel scr))
-          (white (xlib:screen-white-pixel scr))
-          (gc (xlib:create-gcontext
-               :drawable root
-               :font (xlib:font-id font)
-               :foreground white
-               :background black))
-          (*widget-table* (make-hash-table))
-          (*context* (make-instance 'context
-                                    :display ,display
-                                    :dpy dpy
-                                    :screen ,screen
-                                    :scr scr
-                                    :root root
-                                    :width width
-                                    :height height
-                                    :font font
-                                    :gc gc)))
-     (unwind-protect (progn ,@body)
-       (xlib:close-display dpy))))
+  `(let ((dpy (xlib:open-display ,display)))
+     (xlib:with-display dpy
+       (let* ((scr (nth ,screen (xlib:display-roots dpy)))
+              (root (xlib:screen-root scr))
+              (width (xlib:screen-width scr))
+              (height (xlib:screen-height scr))
+              (font (xlib:open-font dpy *font*))
+              (black (xlib:screen-black-pixel scr))
+              (white (xlib:screen-white-pixel scr))
+              (gc (xlib:create-gcontext
+                   :drawable root
+                   :font (xlib:font-id font)
+                   :foreground white
+                   :background black))
+              (*widget-table* (make-hash-table))
+              (*context* (make-instance 'context
+                                        :display ,display
+                                        :dpy dpy
+                                        :screen ,screen
+                                        :scr scr
+                                        :root root
+                                        :width width
+                                        :height height
+                                        :font font
+                                        :gc gc)))
+         (unwind-protect (progn ,@body)
+           (xlib:close-display dpy))))))

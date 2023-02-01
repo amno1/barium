@@ -6,11 +6,16 @@
 (defclass root-window ()
   ((xwin :initarg :xwin :accessor widget-xwin)))
 
+;; Default policy for top-level window close behaviour:
+(defvar *destroy-on-close-p* t)
+(defvar *exit-on-close-p* t)
+
 ;; Calling this 'window' results in an error:
 ;;   Cannot CHANGE-CLASS objects into CLASS metaobjects.
 ;; Why?
 (defclass top-window (widget)
   ((title :initarg :title :accessor window-title)
+   (destroy-on-close-p :initarg :destroy-on-close-p :accessor destroy-on-close-p)
    (exit-on-close-p :initarg :exit-on-close-p :accessor exit-on-close-p)
    (grid :initform nil :accessor grid)))
 
@@ -44,7 +49,8 @@
     ((win top-window)
      &key (x :center) (y :center) width height
        (background #xd9d9d9) (title "barium")
-       (exit-on-close-p t))
+       (destroy-on-close-p *destroy-on-close-p*)
+       (exit-on-close-p *exit-on-close-p*))
 
   (let* ((base-width (or width 16))
          (base-height (or height 16))
@@ -69,6 +75,7 @@
     (setf (xlib:wm-protocols (widget-xwin win)) (list :WM_DELETE_WINDOW))
 
     (setf (window-title win) title
+          (destroy-on-close-p win) destroy-on-close-p
           (exit-on-close-p win) exit-on-close-p
           (grid win) (make-instance 'grid :owner win))))
 
@@ -92,6 +99,8 @@
   (on-resize (grid win) width height))
 
 (defmethod on-close ((win top-window))
+  (when (destroy-on-close-p win)
+    (destroy win))
   (when (exit-on-close-p win)
     (exit-loop))
   (emit win :close nil))
