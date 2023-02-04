@@ -1,7 +1,7 @@
 (asdf:defsystem #:barium
   :license "BSD"
   :version "0.1"
-  :description "X toolkit with OpenGL support for Common Lisp"
+  :description "X toolkit with OpenGL support"
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
   :depends-on (:cl-xcb-xlib)
   :components

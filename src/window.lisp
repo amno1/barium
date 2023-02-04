@@ -93,14 +93,16 @@
 ;; Accept whatever position
 (defmethod on-relocate ((win top-window) x y)
   (setf (req-x win) x
-        (req-y win) y))
+        (req-y win) y)
+  (call-next-method))
 
 (defmethod on-resize ((win top-window) width height)
-  (on-resize (grid win) width height))
+  (on-resize (grid win) width height)
+  (call-next-method))
 
 (defmethod on-close ((win top-window))
+  (emit win :close nil)
   (when (destroy-on-close-p win)
     (destroy win))
   (when (exit-on-close-p win)
-    (exit-loop))
-  (emit win :close nil))
+    (exit-loop)))

@@ -4,6 +4,8 @@
 (defvar *last-t* nil)
 (defvar *loop-count* 0)
 
+(defvar *idle-funs* nil)
+
 (defun report-rate ()
   (when *report-interval*
     (incf *loop-count*)
@@ -15,7 +17,8 @@
         (let* ((seconds (/ (- time *last-t*) internal-time-units-per-second))
                (fps (/ *loop-count* seconds)))
           (format *terminal-io*
-                  "Event loop: ~D iterations in ~3,2F seconds = ~5,2F/s~%"
+                  "~A widgets; ~D iterations in ~3,2F seconds = ~5,2F/s~%"
+                  (hash-table-count *widget-table*)
                   *loop-count* seconds fps))
         (setf *last-t* time)
         (setf *loop-count* 0)))))
@@ -169,9 +172,16 @@
       (do-set-geometry)
 
       ;; Redraw widgets queued for redrawing
+      ;; FIXME scheduled to happen no more frequently than vsync
       (do-redraw)
 
       ;; Destroy queued widgets
       (do-destroy)
+
+      ;; FIXME calls should be scheduled to happen with a
+      ;; specified period (vsync).
+      (when *idle-funs*
+          (dolist (fn *idle-funs*)
+            (funcall fn)))
 
       (report-rate))))

@@ -4,7 +4,7 @@
 
 (defclass widget ()
   ((xwin :initarg :xwin :accessor widget-xwin)
-   (mapped :initform t :accessor widget-mapped)
+   (mapped :initform nil :accessor widget-mapped)
    (parent :initarg :parent :accessor widget-parent)
    (x :initarg :x :accessor widget-x)
    (y :initarg :y :accessor widget-y)
@@ -230,10 +230,10 @@
   (emit w :configure-notify params))
 
 (defmethod on-destroy-notify ((w widget) params)
+  (emit w :destroy-notify params)
   (let ((xwid (xlib:window-id (widget-xwin w))))
     (remhash xwid *widget-table*))
-  (setf (widget-xwin w) nil)
-  (emit w :destroy-notify params))
+  (setf (widget-xwin w) nil))
 
 (defmethod on-map-notify ((w widget) params)
   (setf (widget-mapped w) t)
