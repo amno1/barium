@@ -3,7 +3,7 @@
   :version "0.1"
   :description "Test programs for Barium, an X toolkit with OpenGL support"
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
-  :depends-on (:barium :cl-opengl)
+  :depends-on (:barium :cl-opengl :cl-glu)
   :components
   ((:module "test"
             :serial t
@@ -15,4 +15,5 @@
              (:file "gl")
              (:file "gl-array")
              (:file "gl-gears")
+             (:file "gl-shader-vao")
              (:file "test-menu")))))

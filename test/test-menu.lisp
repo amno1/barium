@@ -11,7 +11,8 @@
       ("OpenGL area" . #'test-gl-body)
       ("OpenGL 2 areas" . #'test-gl-2-body)
       ("OpenGL array" . #'test-gl-array-body)
-      ("OpenGL gears" . #'test-gl-gears-body))))
+      ("OpenGL gears" . #'test-gl-gears-body)
+      ("OpenGL shader-vao" . #'test-gl-shader-vao-body))))
 
 (defun test-menu ()
   (sb-profile:unprofile)

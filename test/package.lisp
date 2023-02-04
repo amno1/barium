@@ -8,4 +8,5 @@
    #:test-fonts
    #:test-gl #:test-gl-2
    #:test-gl-array
-   #:test-gl-gears))
+   #:test-gl-gears
+   #:test-gl-shader-vao))
