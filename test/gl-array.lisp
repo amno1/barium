@@ -4,17 +4,59 @@
   (gl:vertex :type :float :components (x y))
   (gl:color :type :unsigned-char :components (r g b)))
 
+(defparameter *max-edges* 100)
+
 (define-barium-test test-gl-array ()
-  (let* ((top-win (make-instance 'top-window :title "Barium test"))
+  (let* ((edges 5)
+         (top-win (make-instance 'top-window :title "Barium test"))
          (gl-area (make-instance 'gl-area :parent top-win))
+         (less (make-instance 'button :parent top-win :text "Less"))
+         (count (make-instance 'label :parent top-win))
+         (more (make-instance 'button :parent top-win :text "More"))
          (close (make-instance 'button :parent top-win :text "Close"))
-         (vertex-array (gl:alloc-gl-array '(:struct position-color) 5))
-         (indices-array (gl:alloc-gl-array :unsigned-short 10)))
+         (vertex-array (gl:alloc-gl-array '(:struct position-color) *max-edges*))
+         (indices-array (gl:alloc-gl-array :unsigned-short (* 2 *max-edges*))))
 
-    (grid-attach gl-area 0 0)
-    (grid-attach close 1 0)
+    (flet
+        ((update ()
+           (set-text count (format nil "~A edges" edges))
+           (gl-make-current gl-area)
+           (dotimes (i edges)
+             (let ((phi (float (+ (/ pi 2) (* 2 pi i (/ edges))) 0.0)))
+               ;; vertices
+               (setf (gl:glaref vertex-array i 'x) (cos phi))
+               (setf (gl:glaref vertex-array i 'y) (sin phi))
+               ;; indices
+               (setf (gl:glaref indices-array (* 2 i)) i)
+               (setf (gl:glaref indices-array (1+ (* 2 i))) (mod (+ i 2) edges))
+               ;; colors
+               (setf (gl:glaref vertex-array i 'r) 255)
+               (setf (gl:glaref vertex-array i 'g) 0)
+               (setf (gl:glaref vertex-array i 'b) 0)))
+           (ba::queue-redraw gl-area)))
 
-    (grid-col-configure top-win 0 :weight 1 :min-size 300)
+      (bnd less :clicked
+        (when (> edges 3)
+          (decf edges)
+          (update)))
+
+      (bnd more :clicked
+        (when (< edges *max-edges*)
+          (incf edges)
+          (update)))
+
+      (bnd gl-area :map-notify
+        (update)))
+
+    (grid-attach gl-area 0 0 :colspan 3)
+    (grid-attach less 1 0)
+    (grid-attach count 1 1)
+    (grid-attach more 1 2)
+    (grid-attach close 2 0 :colspan 3)
+
+    (grid-col-configure top-win 0 :weight 0 :min-size 100)
+    (grid-col-configure top-win 1 :weight 1 :min-size 100)
+    (grid-col-configure top-win 2 :weight 0 :min-size 100)
     (grid-row-configure top-win 0 :weight 1 :min-size 300)
 
     (bnd gl-area :resize
@@ -30,7 +72,7 @@
       (gl:enable-client-state :vertex-array)
       (gl:enable-client-state :color-array)
       (gl:bind-gl-vertex-array vertex-array)
-      (gl:draw-elements :lines indices-array)
+      (gl:draw-elements :lines indices-array :count (* 2 edges))
       (gl-swap-buffers gl-area))
 
     (bnd close :clicked (on-close top-win))
@@ -39,20 +81,5 @@
       (gl-make-current gl-area)
       (gl:free-gl-array vertex-array)
       (gl:free-gl-array indices-array))
-
-    (bnd gl-area :map-notify
-      (gl-make-current gl-area)
-      (dotimes (i 5)
-        (let ((phi (float (+ (/ pi 2) (* (/ i 5) (* 2 pi))) 0.0)))
-          ;; vertices
-          (setf (gl:glaref vertex-array i 'x) (cos phi))
-          (setf (gl:glaref vertex-array i 'y) (sin phi))
-          ;; indices
-          (setf (gl:glaref indices-array (* 2 i)) i)
-          (setf (gl:glaref indices-array (1+ (* 2 i))) (mod (+ i 2) 5))
-          ;; colors
-          (setf (gl:glaref vertex-array i 'r) 255)
-          (setf (gl:glaref vertex-array i 'g) 0)
-          (setf (gl:glaref vertex-array i 'b) 0))))
 
     (show top-win)))
