@@ -44,6 +44,6 @@
                                         :width width
                                         :height height
                                         :font font
-                                        :gc gc)))
-         (unwind-protect (progn ,@body)
-           (xlib:close-display dpy))))))
+                                        :gc gc))
+              (*idle-funs* nil))
+         ,@body))))

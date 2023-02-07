@@ -21,6 +21,6 @@
          (macrolet ((exit-the-loop () `(exit-loop)))
            (with-barium ()
              ,@body
-             (event-loop :timeout 0.015)))))))
+             (event-loop)))))))
 
 (setf *print-circle* t)

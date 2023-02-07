@@ -220,11 +220,9 @@
             (widget-height w) height)
       ;; Then, invoke the relocate handler if the location really changed:
       (when (or (/= x current-x) (/= y current-y))
-        (queue-redraw w)
         (on-relocate w x y))
       ;; Then, invoke the resize handler if the size really changed:
       (when (or (/= width current-width) (/= height current-height))
-        (queue-redraw w)
         (on-resize w width height))))
   ;; Finally, emit as signal for listeners (if any):
   (emit w :configure-notify params))

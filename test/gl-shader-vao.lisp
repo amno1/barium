@@ -150,7 +150,7 @@ void main()
   (when (slot-boundp w 'program)
     (let ((seconds-per-revolution 6))
       (incf (angle w)
-            (/ (* 2 pi) (* 60 seconds-per-revolution))))
+            (/ (* 2 pi) (* 30 seconds-per-revolution))))
     (gl:uniformf (gl:get-uniform-location (program w) "angle") (angle w))))
 
 (defmethod display ((w shader-vao))
@@ -217,7 +217,7 @@ void main()
   (let* ((top-win (make-instance 'top-window :title "Barium test"))
          (gl-area (make-instance 'gl-area :parent top-win))
          (close (make-instance 'button :parent top-win :text "Close"))
-         (svw (make-instance 'shader-vao)))
+         (sv (make-instance 'shader-vao)))
 
     (grid-attach gl-area 0 0)
     (grid-attach close 1 0)
@@ -228,32 +228,27 @@ void main()
     (bnd gl-area :resize
       (gl-make-current gl-area)
       (destructuring-bind (width height) params
-        (format t "gl resize: ~Ax~A~%" width height)
-        (reshape svw width height)))
+        (reshape sv width height)))
 
     (bnd gl-area :draw
       (gl-make-current gl-area)
-      (display svw)
+      (display sv)
       (gl-swap-buffers gl-area))
 
     (bnd gl-area :map-notify
       (gl-make-current gl-area)
-      (init svw))
+      (init sv))
 
     (bnd close :clicked
       (on-close top-win))
 
     (bnd top-win :close
-      ;; FIXME we have some non-deterministic lock-up situation here!
-      ;; If the event-loop delay is ~0, it will always freeze
-      ;; if another gl-area is in use; if the delay is large (> 1/f_vsync)
-      ;; then we will last several occasions before a freeze ...
       (gl-make-current gl-area)
-      (fini svw))
+      (fini sv))
 
     (push #'(lambda ()
               (gl-make-current gl-area)
-              (tick svw)
+              (tick sv)
               (ba::queue-redraw gl-area))
           ba::*idle-funs*)
 

@@ -1,7 +1,16 @@
 (in-package #:barium)
 
 (defparameter *report-interval* 10)
+(defparameter *frames-per-second* 30)
+
+(defparameter *report-period*
+  (* *report-interval* internal-time-units-per-second))
+(defparameter *frame-period*
+  (/ internal-time-units-per-second *frames-per-second*))
+
 (defvar *last-t* nil)
+(defvar *last-frame* nil)
+(defvar *frame-count* 0)
 (defvar *loop-count* 0)
 
 (defvar *idle-funs* nil)
@@ -9,19 +18,16 @@
 (defun report-rate ()
   (when *report-interval*
     (incf *loop-count*)
-    (let ((time (get-internal-real-time)))
-      (unless *last-t*
-        (setf *last-t* time))
-      (when (>= (- time *last-t*)
-                (* *report-interval* internal-time-units-per-second))
-        (let* ((seconds (/ (- time *last-t*) internal-time-units-per-second))
-               (fps (/ *loop-count* seconds)))
-          (format *terminal-io*
-                  "~A widgets; ~D iterations in ~3,2F seconds = ~5,2F/s~%"
-                  (hash-table-count *widget-table*)
-                  *loop-count* seconds fps))
-        (setf *last-t* time)
-        (setf *loop-count* 0)))))
+    (loop while (>= (- (get-internal-real-time) *last-t*) *report-period*) do
+      (let* ((fps (/ *loop-count* *report-interval*))
+             (draw-fps (/ *frame-count* *report-interval*)))
+        (format *terminal-io*
+                "~A widgets; ~D iters; ~D redraws in ~3,2F s = ~4,1F/s (~4,1F FPS)~%"
+                (hash-table-count *widget-table*)
+                *loop-count* *frame-count* *report-interval* fps draw-fps))
+      (incf *last-t* *report-period*)
+      (setf *loop-count* 0
+            *frame-count* 0))))
 
 (defvar *exit-event-loop*)
 
@@ -71,6 +77,11 @@
       (set-geometry w))
     (setf *set-geometry-list* nil)))
 
+(defun do-idle-funs ()
+  (when *idle-funs*
+    (dolist (fn *idle-funs*)
+      (funcall fn))))
+
 (defun do-redraw ()
   (when *redraw-list*
     (dolist (w *redraw-list*)
@@ -79,6 +90,18 @@
           (xlib:request-error (c)
             (format t "Caught ~A~%" c)))))
     (setf *redraw-list* nil)))
+
+(defun do-frame ()
+  (loop while (>= (- (get-internal-real-time) *last-frame*) *frame-period*) do
+    (incf *frame-count*)
+    (incf *last-frame* *frame-period*)
+
+    ;; Set geometry on queued widgets
+    (do-set-geometry)
+
+    ;; Run updates and redraw queued widgets
+    (do-idle-funs)
+    (do-redraw)))
 
 (defun do-destroy ()
   (when *destroy-list*
@@ -91,11 +114,16 @@
 (defun get-widget (xwin)
   (gethash (xlib:window-id xwin) *widget-table*))
 
-(defun process-events (&key timeout)
-  (let ((dpy (context-dpy *context*)))
+;; Wait for and process events from X,
+;; but do not wait longer than until next redraw
+(defun process-events ()
+  (let* ((dpy (context-dpy *context*))
+         (start-time (get-internal-real-time))
+         (timeout (/ (- (+ *last-frame*  *frame-period*) start-time)
+                     internal-time-units-per-second)))
     (xlib:event-case (dpy
                       :force-output-p t :discard-p t
-                      :timeout timeout)
+                      :timeout (max 0.001 timeout))
       (:client-message
        (event-window type format data)
        (if (and (eq type :WM_PROTOCOLS)
@@ -106,12 +134,11 @@
       (:configure-notify
        (event-window x y width height)
        (on-configure-notify (get-widget event-window) (list x y width height))
-       nil)
+       t)
       (:exposure
        (event-window x y width height count)
-       (do-redraw)
        (on-exposure (get-widget event-window) (list x y width height count))
-       nil)
+       t)
       (:destroy-notify
        (event-window)
        (on-destroy-notify (get-widget event-window) nil)
@@ -157,31 +184,32 @@
        (on-key-release (get-widget event-window) (list state code x y))
        t))))
 
-(defun event-loop (&key timeout)
+(defun event-loop ()
   (let ((*exit-event-loop* nil))
+
+    (let ((time (get-internal-real-time)))
+      (setf *last-t* time
+            *last-frame* time))
+
     (loop while (not *exit-event-loop*) do
 
-      ;; Process inbound X events
-      (process-events :timeout timeout)
+      (report-rate)
 
       ;; Perform pending grid operations
       (do-grid-layout)
       (do-grid-resize)
 
-      ;; Set geometry on queued widgets
-      (do-set-geometry)
-
-      ;; Redraw widgets queued for redrawing
-      ;; FIXME scheduled to happen no more frequently than vsync
-      (do-redraw)
+      (do-frame)
 
       ;; Destroy queued widgets
       (do-destroy)
 
-      ;; FIXME calls should be scheduled to happen with a
-      ;; specified period (vsync).
-      (when *idle-funs*
-          (dolist (fn *idle-funs*)
-            (funcall fn)))
+      (process-events))
 
-      (report-rate))))
+    ;; Destroy all top-level windows
+    (loop for w being the hash-values of *widget-table* do
+      (when (eq (class-name (class-of w)) 'ba:top-window)
+        (%destroy w)))
+
+    ;; Final round of processing events
+    (process-events)))

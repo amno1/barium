@@ -8,11 +8,11 @@
       ("Grid 2" . #'test-grid-2-body)
       ("Grid 3" . #'test-grid-3-body)
       ("Fonts" . #'test-fonts-body)
-      ("OpenGL area" . #'test-gl-body)
-      ("OpenGL 2 areas" . #'test-gl-2-body)
-      ("OpenGL array" . #'test-gl-array-body)
-      ("OpenGL gears" . #'test-gl-gears-body)
-      ("OpenGL shader-vao" . #'test-gl-shader-vao-body))))
+      ("GL area" . #'test-gl-body)
+      ("GL two areas" . #'test-gl-2-body)
+      ("GL array" . #'test-gl-array-body)
+      ("GL gears" . #'test-gl-gears-body)
+      ("GL shader-vao" . #'test-gl-shader-vao-body))))
 
 (defun test-menu ()
   (sb-profile:unprofile)
@@ -53,7 +53,7 @@
                 (on-close top-win)))
 
       (show top-win)
-      (event-loop :timeout 0.015)))
+      (event-loop)))
 
   (sb-profile:report)
   (sb-profile:reset))

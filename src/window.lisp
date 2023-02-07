@@ -88,7 +88,8 @@
       (set-x win x)
       (set-y win y)
       (setf (base-width win) width
-            (base-height win) height))))
+            (base-height win) height)
+      (set-geometry win))))
 
 ;; Accept whatever position
 (defmethod on-relocate ((win top-window) x y)

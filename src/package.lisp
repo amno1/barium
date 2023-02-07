@@ -4,6 +4,7 @@
   (:export
    ;; Top-level symbols and library calls:
    #:*report-interval*
+   #:*frames-per-second*
    #:with-barium
    #:bind
    #:unbind

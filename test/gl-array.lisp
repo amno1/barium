@@ -20,7 +20,6 @@
     (bnd gl-area :resize
       (let ((width (first params))
             (height (second params)))
-        (format t "gl resize: ~Ax~A~%" width height)
         (gl-make-current gl-area)
         (gl:viewport 0 0 width height)))
 
@@ -32,27 +31,28 @@
       (gl:enable-client-state :color-array)
       (gl:bind-gl-vertex-array vertex-array)
       (gl:draw-elements :lines indices-array)
-      (gl:flush)
       (gl-swap-buffers gl-area))
 
     (bnd close :clicked (on-close top-win))
 
     (bnd top-win :close
+      (gl-make-current gl-area)
       (gl:free-gl-array vertex-array)
       (gl:free-gl-array indices-array))
 
-    (gl-make-current gl-area)
-    (dotimes (i 5)
-      (let ((phi (float (+ (/ pi 2) (* (/ i 5) (* 2 pi))) 0.0)))
-        ;; vertices
-        (setf (gl:glaref vertex-array i 'x) (cos phi))
-        (setf (gl:glaref vertex-array i 'y) (sin phi))
-        ;; indices
-        (setf (gl:glaref indices-array (* 2 i)) i)
-        (setf (gl:glaref indices-array (1+ (* 2 i))) (mod (+ i 2) 5))
-        ;; colors
-        (setf (gl:glaref vertex-array i 'r) 255)
-        (setf (gl:glaref vertex-array i 'g) 0)
-        (setf (gl:glaref vertex-array i 'b) 0)))
+    (bnd gl-area :map-notify
+      (gl-make-current gl-area)
+      (dotimes (i 5)
+        (let ((phi (float (+ (/ pi 2) (* (/ i 5) (* 2 pi))) 0.0)))
+          ;; vertices
+          (setf (gl:glaref vertex-array i 'x) (cos phi))
+          (setf (gl:glaref vertex-array i 'y) (sin phi))
+          ;; indices
+          (setf (gl:glaref indices-array (* 2 i)) i)
+          (setf (gl:glaref indices-array (1+ (* 2 i))) (mod (+ i 2) 5))
+          ;; colors
+          (setf (gl:glaref vertex-array i 'r) 255)
+          (setf (gl:glaref vertex-array i 'g) 0)
+          (setf (gl:glaref vertex-array i 'b) 0))))
 
     (show top-win)))

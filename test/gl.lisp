@@ -11,6 +11,18 @@
     (grid-col-configure top-win 0 :weight 1 :min-size 300)
     (grid-row-configure top-win 0 :weight 1 :min-size 300)
 
+    (bnd gl-area :map-notify
+      (gl-make-current gl-area)
+      (flet ((get* (x &optional (j 0 jp))
+               (multiple-value-bind (r e) (ignore-errors (if jp
+                                                             (gl:get* x j)
+                                                             (gl:get* x)))
+                 (or e r))))
+        (format t "GL version: ~a~%" (get* :version))
+        (format t "GLSL version: ~a~%" (get* :shading-language-version))
+        (format t "GL vendor: ~a~%" (get* :vendor))
+        (format t "GL renderer: ~a~%" (get* :renderer))))
+
     (bnd gl-area :resize
       (format t "gl resize: ~Ax~A~%" (first params) (second params)))
 
@@ -22,16 +34,6 @@
 
     (bnd close :clicked
       (on-close top-win))
-
-    (flet ((get* (x &optional (j 0 jp))
-             (multiple-value-bind (r e) (ignore-errors (if jp
-                                                           (gl:get* x j)
-                                                           (gl:get* x)))
-               (or e r))))
-      (format t "GL version: ~a~%" (get* :version))
-      (format t "GLSL version: ~a~%" (get* :shading-language-version))
-      (format t "GL vendor: ~a~%" (get* :vendor))
-      (format t "GL renderer: ~a~%" (get* :renderer)))
 
     (show top-win)))
 
@@ -65,6 +67,18 @@
     (grid-row-configure tw3 0 :weight 1 :min-size 200)
     (grid-attach label 0 0)
 
+    (bnd gl1 :map-notify
+      (gl-make-current gl1)
+      (flet ((get* (x &optional (j 0 jp))
+               (multiple-value-bind (r e) (ignore-errors (if jp
+                                                             (gl:get* x j)
+                                                             (gl:get* x)))
+                 (or e r))))
+        (format t "GL version: ~a~%" (get* :version))
+        (format t "GLSL version: ~a~%" (get* :shading-language-version))
+        (format t "GL vendor: ~a~%" (get* :vendor))
+        (format t "GL renderer: ~a~%" (get* :renderer))))
+
     (bnd gl1 :resize
       (format t "gl1 resize: ~Ax~A~%" (first params) (second params)))
 
@@ -91,16 +105,6 @@
 
     (bnd cl3 :clicked
       (on-close tw3))
-
-    (flet ((get* (x &optional (j 0 jp))
-             (multiple-value-bind (r e) (ignore-errors (if jp
-                                                           (gl:get* x j)
-                                                           (gl:get* x)))
-               (or e r))))
-      (format t "GL version: ~a~%" (get* :version))
-      (format t "GLSL version: ~a~%" (get* :shading-language-version))
-      (format t "GL vendor: ~a~%" (get* :vendor))
-      (format t "GL renderer: ~a~%" (get* :renderer)))
 
     (show tw1)
     (show tw2)

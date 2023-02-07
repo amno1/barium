@@ -128,7 +128,6 @@
          (yn (make-instance 'button :parent top-win :text "Y-"))
          (zp (make-instance 'button :parent top-win :text "Z+"))
          (zn (make-instance 'button :parent top-win :text "Z-"))
-         (step (make-instance 'button :parent top-win :text "Step"))
          (close (make-instance 'button :parent top-win :text "Close"))
 
          (view-rotx 20.0)
@@ -144,8 +143,7 @@
     (grid-attach yn 1 3)
     (grid-attach zp 1 4)
     (grid-attach zn 1 5)
-    (grid-attach step 2 0 :colspan 3)
-    (grid-attach close 2 3 :colspan 3)
+    (grid-attach close 2 0 :colspan 6)
 
     (loop for i below 6 do
       (grid-col-configure top-win i :weight 1 :min-size (/ 300 6)))
@@ -154,7 +152,6 @@
     (bnd gl-area :resize
       (gl-make-current gl-area)
       (destructuring-bind (width height) params
-        (format t "gl resize: ~Ax~A~%" width height)
         (gl:viewport 0 0 width height)
         (gl:matrix-mode :projection)
         (gl:load-identity)
@@ -227,12 +224,9 @@
     (bnd zn :clicked
       (decf view-rotz 5.0)
       (ba::queue-redraw gl-area))
-    (bnd step :clicked
-      (incf angle 2.0)
-      (ba::queue-redraw gl-area))
 
     (push #'(lambda ()
-              (incf angle 2.0)
+              (incf angle (/ 70 *frames-per-second*)) ;; 70 degrees per second
               (ba::queue-redraw gl-area))
           ba::*idle-funs*)
 
