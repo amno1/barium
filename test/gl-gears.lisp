@@ -107,7 +107,7 @@
           (gl:vertex (* r0 (cos angle)) (* r0 (sin angle)) (* (- width) 0.5))
           (gl:vertex (* r0 (cos angle)) (* r0 (sin angle)) (* width 0.5)))))))
 
-(define-barium-test test-gl-gears
+(define-barium-test test-gl-gears ()
   (let* ((top-win (make-instance 'top-window :title "Barium test"))
          (visual-attrs '(:x-renderable t
                          :drawable-type :window-bit

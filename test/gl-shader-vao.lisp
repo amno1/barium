@@ -213,7 +213,7 @@ void main()
     (gl:delete-vertex-arrays (list (vertex-array w)))
     (slot-makunbound w 'va)))
 
-(define-barium-test test-gl-shader-vao
+(define-barium-test test-gl-shader-vao ()
   (let* ((top-win (make-instance 'top-window :title "Barium test"))
          (gl-area (make-instance 'gl-area :parent top-win))
          (close (make-instance 'button :parent top-win :text "Close"))

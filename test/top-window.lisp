@@ -1,6 +1,6 @@
 (in-package #:barium-test)
 
-(define-barium-test test-top-window
+(define-barium-test test-top-window ()
   (let* ((top-win (make-instance 'top-window :width 300 :height 300
                                              :title "Barium test"))
          (label (make-instance 'label :parent top-win :x 30 :y 50
@@ -44,7 +44,7 @@
     (format t "Created: ~A~%" top-win)
     (show top-win)))
 
-(define-barium-test test-top-window-2
+(define-barium-test test-top-window-2 ()
   (let (tws)
     (labels
         ((destroy-win (tw msg)
@@ -88,7 +88,7 @@
 
       (make-win))))
 
-(define-barium-test test-grid
+(define-barium-test test-grid ()
   (let* ((top-win (make-instance 'top-window :title "Barium test"))
          (label (make-instance 'label :parent top-win
                                       :text "Do you like ice-cream?"))
@@ -110,7 +110,7 @@
 
     (show top-win)))
 
-(define-barium-test test-grid-2
+(define-barium-test test-grid-2 ()
   (let* ((top-win (make-instance 'top-window :title "Barium test"))
          (frame (make-instance 'label :parent top-win :text "Frame"))
          (name-label (make-instance 'label :parent top-win :text "Name"))
@@ -153,7 +153,7 @@
 
     (show top-win)))
 
-(define-barium-test test-grid-3
+(define-barium-test test-grid-3 ()
   (let* ((top-win (make-instance 'top-window :title "Barium test"))
          (left (make-instance 'button :parent top-win :text "Left"
                                       :background #x88ff66))

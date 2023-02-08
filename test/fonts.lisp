@@ -1,8 +1,7 @@
 (in-package #:barium-test)
 
-(define-barium-test test-fonts
-  (let* ((pattern "-misc-fixed-medium-*-iso10646-1")
-         (fnames (xlib:list-font-names (ba::context-dpy ba::*context*) pattern))
+(define-barium-test test-fonts (&key (pattern "-misc-fixed-medium-*-iso10646-1"))
+  (let* ((fnames (xlib:list-font-names (ba::context-dpy ba::*context*) pattern))
          (page-size 25)
          (page 0)
          nrs

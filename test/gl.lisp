@@ -1,6 +1,6 @@
 (in-package #:barium-test)
 
-(define-barium-test test-gl
+(define-barium-test test-gl ()
   (let* ((top-win (make-instance 'top-window :title "Barium test"))
          (gl-area (make-instance 'gl-area :parent top-win))
          (close (make-instance 'button :parent top-win :text "Close")))
@@ -37,7 +37,7 @@
 
     (show top-win)))
 
-(define-barium-test test-gl-2
+(define-barium-test test-gl-2 ()
   (let* ((tw1 (make-instance 'top-window :title "Barium test"
                                          :x :random :y :random))
          (gl1 (make-instance 'gl-area :parent tw1))

@@ -10,14 +10,14 @@
              (declare (ignorable win evt params cb-data))
              ,@body)))
 
-(defmacro define-barium-test (name &body body)
+(defmacro define-barium-test (name (&rest args) &body body)
   (let ((body-name (intern (format nil "~s-BODY" name))))
     `(progn
-       (defun ,body-name ()
+       (defun ,body-name (,@args)
          (macrolet ((exit-the-loop () nil))
            (let ((*exit-on-close-p* nil))
              ,@body)))
-       (defun ,name ()
+       (defun ,name (,@args)
          (macrolet ((exit-the-loop () `(exit-loop)))
            (with-barium ()
              ,@body
