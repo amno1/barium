@@ -8,6 +8,7 @@
       ("Grid 2" . #'test-grid-2-body)
       ("Grid 3" . #'test-grid-3-body)
       ("Fonts" . #'test-fonts-body)
+      ("Xft" . #'test-xft-body)
       ("GL area" . #'test-gl-body)
       ("GL two areas" . #'test-gl-2-body)
       ("GL array" . #'test-gl-array-body)
