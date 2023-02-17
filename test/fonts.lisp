@@ -1,7 +1,52 @@
 (in-package #:barium-test)
 
-(define-barium-test test-fonts (&key (pattern "-misc-fixed-medium-*-iso10646-1"))
-  (let* ((fnames (xlib:list-font-names (ba::context-dpy ba::*context*) pattern))
+(define-barium-test test-xft ()
+  (let* ((top-win (make-instance 'top-window :width 370 :height 230
+                                             :title "Barium test"))
+         (label (make-instance 'label :parent top-win :x 30 :y 50
+                                      :text "Xft-drawn text and rect:"
+                                      :background #xffff80))
+         (button (make-instance 'button :parent top-win :x 30 :y 150
+                                        :text "Draw!")))
+    (declare (ignore label))
+    (format t "Created: ~A~%" top-win)
+    (let ((smallfont (ba:xft-font-open-name
+                      (ba::context-dpy ba::*context*)
+                      (ba::context-screen ba::*context*)
+                      "dejavusansmono-12"))
+          (bigfont (ba:xft-font-open-name
+                    (ba::context-dpy ba::*context*)
+                    (ba::context-screen ba::*context*)
+                    "times-24:italic"))
+          (xftdraw (ba:xft-draw-create (ba::widget-xwin top-win))))
+
+      (format t "~A~%" (ba:xft-list-fonts))
+
+      (show top-win)
+
+      (bnd button :clicked
+        (ba:set-font button "liberation sans-14:bold")
+        (ba:xft-draw-rect xftdraw #xff6622 150 150 40 40)
+        (ba:xft-draw-string xftdraw bigfont #x6699cc 30 130
+                             "Árvíztűrő tükörfúrógép")
+        (format t "tex: ~A~%"
+                (ba:xft-text-extents bigfont "Árvíztűrő tükörfúrógép")))
+
+      (bind top-win :button-press
+            #'(lambda (win evt params cb-data)
+                (declare (ignore win evt cb-data))
+                (destructuring-bind (code btn x y) params
+                  (declare (ignore code btn))
+                  (let* ((txt (format nil "(~A,~A)" x y))
+                         (extents (ba::xft-text-extents smallfont txt)))
+                    (format t "txt: ~A~%exts: ~A~%" txt extents)
+                    (ba:xft-draw-string xftdraw smallfont #x333333
+                                        (- x (getf extents :x-off))
+                                        (- y (getf extents :y-off))
+                                        txt))))))))
+
+(define-barium-test test-fonts ()
+  (let* ((fnames (ba:xft-list-font-names))
          (page-size 25)
          (page 0)
          nrs
@@ -18,8 +63,7 @@
              (let* ((font-ix (+ (* page page-size) ix))
                     (font (nth font-ix fnames)))
                (set-text caption
-                         (format nil "Fonts matching ~S: Total ~A  Page ~A/~A"
-                                 pattern
+                         (format nil "Fonts: Total ~A  Page ~A/~A"
                                  (length fnames)
                                  (1+ page)
                                  (ceiling (/ (length fnames) page-size))))
@@ -45,7 +89,8 @@
 
       (loop for ix from 0 below page-size do
         (let ((nr (make-instance 'label :parent top-win :text " "))
-              (label (make-instance 'label :parent top-win))
+              (label (make-instance 'label :parent top-win
+                                           :background #xffffff))
               (row (+ ix 2)))
           (setf nrs (append nrs (list nr)))
           (setf labels (append labels (list label)))
@@ -69,40 +114,3 @@
         (on-close top-win)))
 
     (show top-win)))
-
-(define-barium-test test-xft ()
-  (let* ((top-win (make-instance 'top-window :width 370 :height 230
-                                             :title "Barium test"))
-         (label (make-instance 'label :parent top-win :x 30 :y 50
-                                      :text "Xft-drawn text and rect:"
-                                      :background #xffff80))
-         (button (make-instance 'button :parent top-win :x 30 :y 150
-                                        :text "Draw!")))
-    (declare (ignore label))
-    (format t "Created: ~A~%" top-win)
-    (let ((smallfont (ba::xft-font-open-name "dejavusansmono-12"))
-          (bigfont (ba::xft-font-open-name "times-24:italic"))
-          (xftdraw (ba::xft-draw-create (ba::widget-xwin top-win))))
-
-      (format t "~A~%" (ba::xft-list-fonts))
-
-      (show top-win)
-
-      (bnd button :clicked
-        (ba::xft-draw-rect xftdraw 150 150 40 40)
-        (ba::xft-draw-string xftdraw bigfont 30 130 "Árvíztűrő tükörfúrógép")
-        (format t "tex: ~A~%"
-                (ba::xft-text-extents bigfont "Árvíztűrő tükörfúrógép")))
-
-      (bind top-win :button-press
-            #'(lambda (win evt params cb-data)
-                (declare (ignore win evt cb-data))
-                (destructuring-bind (code btn x y) params
-                  (declare (ignore code btn))
-                  (let* ((txt (format nil "(~A,~A)" x y))
-                         (extents (ba::xft-text-extents smallfont txt)))
-                    (format t "txt: ~A~%exts: ~A~%" txt extents)
-                    (ba::xft-draw-string xftdraw smallfont
-                                         (- x (getf extents :x-off))
-                                         (- y (getf extents :y-off))
-                                         txt))))))))

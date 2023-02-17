@@ -41,4 +41,14 @@
    #:*destroy-on-close-p* #:*exit-on-close-p*
    ;; gl-area:
    #:gl-make-current #:gl-swap-buffers
+
+   ;; Xft
+   #:xft-list-fonts
+   #:xft-list-font-names
+   #:xft-font-open-name
+   #:xft-font-open-xfld
+   #:xft-text-extents
+   #:xft-draw-create
+   #:xft-draw-string
+   #:xft-draw-rect
    ))

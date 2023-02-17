@@ -116,9 +116,8 @@
 
 ;; Wait for and process events from X,
 ;; but do not wait longer than until next redraw
-(defun process-events ()
-  (let* ((dpy (context-dpy *context*))
-         (start-time (get-internal-real-time))
+(defun process-events (dpy)
+  (let* ((start-time (get-internal-real-time))
          (timeout (/ (- (+ *last-frame*  *frame-period*) start-time)
                      internal-time-units-per-second)))
     (xlib:event-case (dpy
@@ -185,7 +184,8 @@
        t))))
 
 (defun event-loop ()
-  (let ((*exit-event-loop* nil))
+  (let ((dpy (context-dpy *context*))
+        (*exit-event-loop* nil))
 
     (let ((time (get-internal-real-time)))
       (setf *last-t* time
@@ -204,7 +204,11 @@
       ;; Destroy queued widgets
       (do-destroy)
 
-      (process-events))
+      ;; This is most ugly, but we mix Xlib and XCB (the former due to Xft)
+      ;; and this is the only way I found to make it work ...
+      (xlib::xflush (xlib:display-ptr-xlib dpy))
+
+      (process-events dpy))
 
     ;; Destroy all top-level windows
     (loop for w being the hash-values of *widget-table* do
@@ -212,4 +216,4 @@
         (%destroy w)))
 
     ;; Final round of processing events
-    (process-events)))
+    (process-events dpy)))

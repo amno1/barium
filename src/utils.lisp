@@ -9,15 +9,40 @@
     for k being the hash-keys in tab using (hash-value v)
     do (format t "~&~A -> ~A~%" k v)))
 
-;;(defvar *font* "-*-lucida-medium-r-*-*-12-*-*-*-*-*-*")
-;;(defvar *font* "-adobe-helvetica-medium-r-normal--0-0-75-75-p-0-iso10646-1")
-;;(defvar *font* "-misc-fixed-medium-r-normal--18-120-100-100-c-90-iso10646-1")
-(defvar *font* "-misc-fixed-medium-r-normal--20-200-75-75-c-100-iso10646-1")
+(defun color-red (color)
+  (ldb (byte 8 16) color))
 
-(defun text-width (string)
-  (* 10 (length string)))
+(defun color-green (color)
+  (ldb (byte 8 8) color))
 
-(defun text-height (string)
-  22)
+(defun color-blue (color)
+  (ldb (byte 8 0) color))
 
-(defvar +text-baseline+ 17)
+(defvar *font* "liberation sans-12")
+
+(defun get-xft-font (font)
+  (if font
+      (xft-font-open-name (context-dpy *context*)
+                          (context-screen *context*)
+                          font)
+      (context-font *context*)))
+
+(defun text-x (avail-width text-extents x-align)
+  (case x-align
+    (:left
+     (getf text-extents :x))
+    (:right
+     (- avail-width (getf text-extents :width)))
+    ((:center :middle)
+     (truncate (/ (- avail-width (getf text-extents :width)) 2)))))
+
+(defun text-y (avail-height text-extents y-align)
+  (case y-align
+    (:top
+     (getf text-extents :y))
+    (:bottom
+     (+ avail-height (getf text-extents :y)
+        (- (getf text-extents :height))))
+    ((:center :middle)
+     (truncate (+ (getf text-extents :y)
+                  (/ (- avail-height (getf text-extents :height)) 2))))))

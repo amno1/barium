@@ -14,23 +14,10 @@
   (sfont :int)
   (fonts :pointer))
 
-;; FIXME varargs
 (cffi:defcfun ("XftListFonts" %xft-list-fonts) :pointer
   (dpy :pointer)
   (screen :int)
-  (null :pointer)
-  (file :string)
-  (index :string)
-  (foundry :string)
-  (family :string)
-  (slant :string)
-  (style :string)
-  (weight :string)
-  (size :string)
-  (pixelsize :string)
-  (encoding :string)
-  (spacing :string)
-  (null2 :pointer))
+  &rest)
 
 (defun convert-key-value (kv)
   (let* ((sep (position #\= kv))
@@ -58,12 +45,15 @@
          result-list)
     (cffi:with-foreign-object (xfs '(:struct xft-font-set))
       (setf xfs (%xft-list-fonts dpy-ptr screen
-                                 (cffi:null-pointer)
+                                 :pointer (cffi:null-pointer)
                                  ;; FIXME constants from freetype:
-                                 "file" "index"
-                                 "foundry" "family" "slant" "style" "weight"
-                                 "size" "pixelsize" "encoding" "spacing"
-                                 (cffi:null-pointer)))
+                                 :string "file" :string "index"
+                                 :string "foundry" :string "family"
+                                 :string "slant" :string "style"
+                                 :string "weight" :string "size"
+                                 :string "pixelsize" :string "encoding"
+                                 :string "spacing"
+                                 :pointer (cffi:null-pointer)))
       (cffi:with-foreign-slots ((nfont fonts) xfs (:struct xft-font-set))
         (loop for i from 0 below nfont do
           (let* ((pattern (cffi:mem-aref fonts :pointer i))
@@ -71,6 +61,18 @@
                            (%xft-name-unparse pattern m 4095))))
             (push (convert-font-descr result) result-list))))
       (sort result-list #'string< :key #'car))))
+
+(defun xft-list-font-names ()
+  (labels
+      ((split-on-comma (str)
+         (loop for start = 0 then (1+ finish)
+               for finish = (position #\, str :start start)
+               collecting (subseq str start finish)
+               until (null finish))))
+    (let ((fonts (mapcar #'car (xft-list-fonts))))
+      (remove-duplicates
+       (sort (mapcan #'split-on-comma fonts) #'string<)
+       :test #'string=))))
 
 (cffi:defcstruct x-glyph-info
   (width :unsigned-short)
@@ -85,22 +87,16 @@
   (screen :int)
   (name :string))
 
-(defun xft-font-open-name (name)
-  (let* ((dpy (context-dpy *context*))
-         (dpy-ptr (xlib:display-ptr-xlib dpy))
-         (screen (context-screen *context*)))
-    (%xft-font-open-name dpy-ptr screen name)))
+(defun xft-font-open-name (dpy screen name)
+  (%xft-font-open-name (xlib:display-ptr-xlib dpy) screen name))
 
 (cffi:defcfun ("XftFontOpenXlfd" %xft-font-open-xlfd) :pointer
   (dpy :pointer)
   (screen :int)
   (name :string))
 
-(defun xft-font-open-xlfd (name)
-  (let* ((dpy (context-dpy *context*))
-         (dpy-ptr (xlib:display-ptr-xlib dpy))
-         (screen (context-screen *context*)))
-    (%xft-font-open-xlfd dpy-ptr screen name)))
+(defun xft-font-open-xlfd (dpy screen name)
+  (%xft-font-open-xlfd (xlib:display-ptr-xlib dpy) screen name))
 
 ;; FIXME TODO use this in a tg:finalize ?
 (cffi:defcfun ("XftFontClose" %xft-font-close) :void
@@ -163,17 +159,17 @@
   (string :string)
   (len :int))
 
-(defun xft-draw-string (draw font x y string)
+(defun xft-draw-string (draw font clr x y string)
   (cffi:with-foreign-object (xc '(:struct xft-color))
     (cffi:with-foreign-slots ((pixel color) xc (:struct xft-color))
       (cffi:with-foreign-object (xrc '(:struct x-render-color))
         (cffi:with-foreign-slots ((red green blue alpha) xrc (:struct x-render-color))
-          (setf red #x0000
-                green #x0000
-                blue #x6666
+          (setf red (* #x0101 (color-red clr))
+                green (* #x0101 (color-green clr))
+                blue (* #x0101 (color-blue clr))
                 alpha #xffff))
         (setf color xrc
-              pixel 0)))
+              pixel clr)))
     (%xft-draw-string-utf8 draw xc font x y string
                            (trivial-utf-8:utf-8-byte-length string))))
 
@@ -185,15 +181,16 @@
   (width :unsigned-int)
   (height :unsigned-int))
 
-(defun xft-draw-rect (draw x y width height)
+(defun xft-draw-rect (draw clr x y width height)
   (cffi:with-foreign-object (xc '(:struct xft-color))
     (cffi:with-foreign-slots ((pixel color) xc (:struct xft-color))
       (cffi:with-foreign-object (xrc '(:struct x-render-color))
         (cffi:with-foreign-slots ((red green blue alpha) xrc (:struct x-render-color))
-          (setf red #x0000
-                green #x0000
-                blue #x4444
+          (setf red (* #x0101 (color-red clr))
+                green (* #x0101 (color-green clr))
+                blue (* #x0101 (color-blue clr))
                 alpha #xffff))
         (setf color xrc
-              pixel 0)))
-    (%xft-draw-rect draw xc x y width height)))
+              pixel clr)))
+    (when (and (> width 0) (> height 0)) ; FIXME this should not be needed, fix grid instead!
+      (%xft-draw-rect draw xc x y width height))))

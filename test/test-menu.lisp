@@ -7,8 +7,8 @@
       ("Grid 1" . #'test-grid-body)
       ("Grid 2" . #'test-grid-2-body)
       ("Grid 3" . #'test-grid-3-body)
-      ("Fonts" . #'test-fonts-body)
       ("Xft" . #'test-xft-body)
+      ("Fonts" . #'test-fonts-body)
       ("GL area" . #'test-gl-body)
       ("GL two areas" . #'test-gl-2-body)
       ("GL array" . #'test-gl-array-body)
@@ -18,11 +18,11 @@
 (defun test-menu ()
   (sb-profile:unprofile)
   (sb-profile:profile
-   xlib:open-font xlib:create-gcontext xlib:draw-rectangle xlib:draw-lines
-   xlib:draw-glyphs
+   xlib:create-gcontext xlib:draw-lines
    ba::process-events ba::bind ba::unbind ba::emit
    ba::layout ba::on-resize ba::draw ba::get-widget ba::set-geometry
    ba::gl-make-current ba::gl-swap-buffers
+   ba::xft-font-open-name ba::xft-draw-string ba::xft-draw-rect
    ba::on-configure-notify ba::on-map-notify ba::on-unmap-notify ba::on-exposure
    ba::on-enter-notify ba::on-leave-notify ba::on-focus-in ba::on-focus-out
    ba::on-button-press ba::on-button-release ba::on-key-press ba::on-key-release)

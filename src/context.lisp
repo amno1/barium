@@ -26,12 +26,11 @@
               (root (xlib:screen-root scr))
               (width (xlib:screen-width scr))
               (height (xlib:screen-height scr))
-              (font (xlib:open-font dpy *font*))
+              (font (xft-font-open-name dpy ,screen *font*))
               (black (xlib:screen-black-pixel scr))
               (white (xlib:screen-white-pixel scr))
               (gc (xlib:create-gcontext
                    :drawable root
-                   :font (xlib:font-id font)
                    :foreground white
                    :background black))
               (*widget-table* (make-hash-table))
