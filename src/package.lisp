@@ -47,8 +47,10 @@
    #:xft-list-font-names
    #:xft-font-open-name
    #:xft-font-open-xfld
+   #:xft-font-close
    #:xft-text-extents
    #:xft-draw-create
+   #:xft-draw-destroy
    #:xft-draw-string
    #:xft-draw-rect
    ))

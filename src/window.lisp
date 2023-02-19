@@ -47,37 +47,47 @@
 
 (defmethod initialize-instance :around
     ((win top-window)
+     &rest args
      &key (x :center) (y :center) width height
        (background #xd9d9d9) (title "barium")
        (destroy-on-close-p *destroy-on-close-p*)
-       (exit-on-close-p *exit-on-close-p*))
+       (exit-on-close-p *exit-on-close-p*)
+       (event-flags '(:structure-notify
+                      :exposure
+                      :enter-window
+                      :leave-window
+                      :focus-change
+                      :key-press
+                      :key-release
+                      :button-press
+                      :button-release)))
 
   (let* ((base-width (or width 16))
          (base-height (or height 16))
          (root (make-instance 'root-window :xwin (context-root *context*))))
-    (call-next-method win :parent root
-                          :x (resolve-x x base-width)
-                          :y (resolve-y y base-height)
-                          :base-width base-width :base-height base-height
-                          :req-width width :req-height height
-                          :background (resolve-background background)
-                          :event-flags '(:structure-notify
-                                         :exposure
-                                         :enter-window
-                                         :leave-window
-                                         :focus-change
-                                         :key-press
-                                         :key-release
-                                         :button-press
-                                         :button-release))
 
-    (setf (xlib:wm-name (widget-xwin win)) title)
-    (setf (xlib:wm-protocols (widget-xwin win)) (list :WM_DELETE_WINDOW))
+    (setf (getf args :parent) root
+          (getf args :x) (resolve-x x base-width)
+          (getf args :y) (resolve-y y base-height)
+          (getf args :base-width) base-width
+          (getf args :base-height) base-height
+          (getf args :req-width) width
+          (getf args :req-height) height
+          (getf args :background) (resolve-background background)
+          (getf args :title) title
+          (getf args :event-flags) event-flags
+          (getf args :destroy-on-close-p) destroy-on-close-p
+          (getf args :exit-on-close-p) exit-on-close-p)
+    (apply #'call-next-method (cons win args))))
 
-    (setf (window-title win) title
-          (destroy-on-close-p win) destroy-on-close-p
-          (exit-on-close-p win) exit-on-close-p
-          (grid win) (make-instance 'grid :owner win))))
+(defmethod initialize-instance :after
+    ((win top-window)
+     &key title)
+
+  (setf (xlib:wm-name (widget-xwin win)) title)
+  (setf (xlib:wm-protocols (widget-xwin win)) (list :WM_DELETE_WINDOW))
+
+  (setf (grid win) (make-instance 'grid :owner win)))
 
 (defmethod on-map-notify ((win top-window) params)
   (when (grid-widgets (grid win))

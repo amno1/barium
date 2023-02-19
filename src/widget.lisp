@@ -8,14 +8,14 @@
    (parent :initarg :parent :accessor widget-parent)
    (x :initarg :x :accessor widget-x)
    (y :initarg :y :accessor widget-y)
-   (req-x :initform nil :accessor req-x)
-   (req-y :initform nil :accessor req-y)
+   (req-x :initform nil :initarg :req-x :accessor req-x)
+   (req-y :initform nil :initarg :req-y :accessor req-y)
    (width :initarg :width :accessor widget-width)
    (height :initarg :height :accessor widget-height)
-   (base-width :initform nil :accessor base-width)
-   (base-height :initform nil :accessor base-height)
-   (req-width :initform nil :accessor req-width)
-   (req-height :initform nil :accessor req-height)
+   (base-width :initform nil :initarg :base-width :accessor base-width)
+   (base-height :initform nil :initarg :base-height :accessor base-height)
+   (req-width :initform nil :initarg :req-width :accessor req-width)
+   (req-height :initform nil :initarg :req-height :accessor req-height)
    (background :initarg :background :accessor widget-background)
    (listeners :initform (make-hash-table :test 'eq) :accessor listeners)))
 
@@ -28,35 +28,40 @@
   (print-unreadable-object (w stream :type t :identity t)
     (print-slots w stream)))
 
+(defmethod initialize-instance :around
+    ((w widget)
+     &rest args
+     &key (x 0) (y 0) req-x req-y width height base-width base-height
+       background (depth 24)
+       (event-flags '(:structure-notify
+                      :exposure)))
+
+  (setf (getf args :x) x
+        (getf args :y) y
+        (getf args :req-x) (or req-x x)
+        (getf args :req-y) (or req-y y)
+        (getf args :width) (or width base-width)
+        (getf args :height) (or height base-height)
+        (getf args :base-width) (or base-width width)
+        (getf args :base-height) (or base-height height)
+        (getf args :background) (or background #xd9d9d9)
+        (getf args :depth) depth
+        (getf args :event-flags) event-flags)
+  (apply #'call-next-method (cons w args)))
+
 (defmethod initialize-instance :after
-  ((w widget)
-   &key parent
-     (x 0) (y 0) req-x req-y
-     width height base-width base-height req-width req-height
-     background (depth 24) visual colormap
-     (event-flags '(:structure-notify :exposure)))
-  (let* ((real-background (or background #xd9d9d9))
-         (xwid (xlib:create-window
-                :parent (widget-xwin parent)
-                :x x :y y
-                :width (or width base-width)
-                :height (or height base-height)
-                :background real-background
-                :depth depth :visual visual :colormap colormap
-                :event-mask (apply #'xlib:make-event-mask event-flags))))
+    ((w widget)
+     &key parent x y width height base-width base-height
+       background depth visual colormap event-flags)
+  (let ((xwid (xlib:create-window
+               :parent (widget-xwin parent)
+               :x x :y y
+               :width (or width base-width)
+               :height (or height base-height)
+               :background background
+               :depth depth :visual visual :colormap colormap
+               :event-mask (apply #'xlib:make-event-mask event-flags))))
     (setf (widget-xwin w) xwid
-          (widget-parent w) parent
-          (widget-x w) x
-          (widget-y w) y
-          (req-x w) (or req-x x)
-          (req-y w) (or req-y y)
-          (widget-width w) (or width base-width)
-          (widget-height w) (or height base-height)
-          (base-width w) (or base-width width)
-          (base-height w) (or base-height height)
-          (req-width w) req-width
-          (req-height w) req-height
-          (widget-background w) real-background
           (gethash (xlib:window-id xwid) *widget-table*) w)))
 
 ;; Getters for user code for insulation from setf-able slots

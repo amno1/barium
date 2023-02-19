@@ -9,10 +9,10 @@
             :serial t
             :components
             ((:file "package")
-             (:file "xft")
              (:file "utils")
              (:file "generics")
              (:file "context")
+             (:file "xft")
              (:file "widget")
              (:file "event-loop")
              (:file "grid")

@@ -1,8 +1,9 @@
 (in-package #:barium)
 
 (defclass gl-area (widget)
-  ((ctx :accessor gl-ctx)
-   (drawable :accessor gl-drawable)))
+  ((fb :initarg :fb :accessor gl-fb)
+   (ctx :initarg :ctx :accessor gl-ctx)
+   (drawable :initarg :drawable :accessor gl-drawable)))
 
 (defvar *visual-attrs*
   '(:x-renderable t
@@ -16,8 +17,17 @@
 
 (defmethod initialize-instance :around
     ((gl gl-area)
-     &key parent (x 0) (y 0) width height background
-       (visual-attrs *visual-attrs*))
+     &rest args
+     &key (x 0) (y 0) width height (visual-attrs *visual-attrs*)
+       (event-flags '(:structure-notify
+                      :exposure
+                      :enter-window
+                      :leave-window
+                      :focus-change
+                      :key-press
+                      :key-release
+                      :button-press
+                      :button-release)))
 
   (let* ((base-width (or width 16))
          (base-height (or height 16))
@@ -26,24 +36,27 @@
          (visual (glx:get-visualid-from-fbconfig dpy fb))
          (cmap (xlib:create-colormap visual (context-root *context*)))
          (ctx (glx::create-new-context dpy fb nil t)))
-    (call-next-method gl :parent parent
-                         :x x :y y
-                         :base-width base-width :base-height base-height
-                         :req-width width :req-height height
-                         :background background
-                         :depth 24 :visual visual :colormap cmap
-                         :event-flags '(:structure-notify
-                                        :exposure
-                                        :enter-window
-                                        :leave-window
-                                        :focus-change
-                                        :key-press
-                                        :key-release
-                                        :button-press
-                                        :button-release))
-    (let* ((drawable (glx:create-glx-window dpy fb (widget-xwin gl))))
-      (setf (gl-ctx gl) ctx
-            (gl-drawable gl) drawable))))
+
+    (setf (getf args :x) (resolve-x x base-width)
+          (getf args :y) (resolve-y y base-height)
+          (getf args :base-width) base-width
+          (getf args :base-height) base-height
+          (getf args :req-width) width
+          (getf args :req-height) height
+          (getf args :event-flags) event-flags
+          (getf args :fb) fb
+          (getf args :depth) 24
+          (getf args :visual) visual
+          (getf args :colormap) cmap
+          (getf args :ctx) ctx)
+    (apply #'call-next-method (cons gl args))))
+
+(defmethod initialize-instance :after
+    ((gl gl-area)
+     &key fb)
+
+  (let ((dpy (context-dpy *context*)))
+    (setf (gl-drawable gl) (glx:create-glx-window dpy fb (widget-xwin gl)))))
 
 (defmethod gl-make-current ((gl gl-area))
   (when (widget-mapped gl)

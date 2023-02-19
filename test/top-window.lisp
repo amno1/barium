@@ -65,7 +65,7 @@
                        :destroy-on-close-p nil)) ; N.B.: default is t
                   (l1 (make-instance 'label :parent tw :x 30 :y 50 :width 300
                                             :text "I haven't made any, yet..."
-                                            :background #xffff80))
+                                            :padding 5 :background #xffff80))
                   (b1 (make-instance 'button :parent tw :x 30 :y 100
                                              :text "Make one!"))
                   (cl (make-instance 'button :parent tw :x 30 :y 150
@@ -76,6 +76,7 @@
                (destroy-win tw "Window clicked"))
              (bnd b1 :clicked
                (set-text b1 "Make another!")
+               (set-font l1 "liberation serif-14:bold:italic")
                (set-text l1 (format nil "I made one at ~A!"
                                     (get-universal-time)))
                (make-win))

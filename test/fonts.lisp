@@ -5,7 +5,7 @@
                                              :title "Barium test"))
          (label (make-instance 'label :parent top-win :x 30 :y 50
                                       :text "Xft-drawn text and rect:"
-                                      :background #xffff80))
+                                      :padding 6 :background #xffff80))
          (button (make-instance 'button :parent top-win :x 30 :y 150
                                         :text "Draw!")))
     (declare (ignore label))
@@ -52,7 +52,7 @@
          nrs
          labels
          (top-win (make-instance 'top-window :title "Barium test"))
-         (caption (make-instance 'label :parent top-win))
+         (caption (make-instance 'label :parent top-win :padding 1))
          (prev (make-instance 'button :parent top-win :text "Prev"))
          (next (make-instance 'button :parent top-win :text "Next"))
          (close (make-instance 'button :parent top-win :text "Close")))
@@ -88,9 +88,9 @@
       (grid-col-configure top-win 3 :weight 1)
 
       (loop for ix from 0 below page-size do
-        (let ((nr (make-instance 'label :parent top-win :text " "))
+        (let ((nr (make-instance 'label :parent top-win :text " " :padding 1))
               (label (make-instance 'label :parent top-win
-                                           :background #xffffff))
+                                           :background #xffffff :padding 1))
               (row (+ ix 2)))
           (setf nrs (append nrs (list nr)))
           (setf labels (append labels (list label)))

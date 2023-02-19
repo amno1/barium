@@ -98,8 +98,7 @@
 (defun xft-font-open-xlfd (dpy screen name)
   (%xft-font-open-xlfd (xlib:display-ptr-xlib dpy) screen name))
 
-;; FIXME TODO use this in a tg:finalize ?
-(cffi:defcfun ("XftFontClose" %xft-font-close) :void
+(cffi:defcfun ("XftFontClose" xft-font-close) :void
   (xft-font :pointer))
 
 (cffi:defcfun ("XftTextExtentsUtf8" %xft-text-extents-utf8) :void
@@ -136,8 +135,7 @@
          (cmap (xlib::xdefault-colormap dpy-ptr screen)))
     (%xft-draw-create dpy-ptr xwid visual cmap)))
 
-;; FIXME TODO use this in a tg:finalize ?
-(cffi:defcfun ("XftDrawDestroy" %xft-draw-destroy) :void
+(cffi:defcfun ("XftDrawDestroy" xft-draw-destroy) :void
   (xft-draw :pointer))
 
 (cffi:defcstruct x-render-color
