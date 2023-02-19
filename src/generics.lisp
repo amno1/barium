@@ -12,6 +12,9 @@
 (defgeneric get-width (widget))
 (defgeneric get-height (widget))
 
+(defgeneric set-background (widget background))
+(defgeneric set-color (widget color))
+
 (defgeneric move (widget x y &optional relative))
 (defgeneric resize (widget width height &optional relative))
 (defgeneric set-x (widget x))

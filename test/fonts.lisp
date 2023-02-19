@@ -6,8 +6,10 @@
          (label (make-instance 'label :parent top-win :x 30 :y 50
                                       :text "Xft-drawn text and rect:"
                                       :padding 6 :background #xffff80))
-         (button (make-instance 'button :parent top-win :x 30 :y 150
-                                        :text "Draw!")))
+         (button (make-instance 'button :parent top-win :x 30 :y 180
+                                        :text "Draw!"))
+         (close (make-instance 'button :parent top-win :x 280 :y 180
+                                       :text "Close")))
     (declare (ignore label))
     (format t "Created: ~A~%" top-win)
     (let ((smallfont (ba:xft-font-open-name
@@ -43,7 +45,9 @@
                     (ba:xft-draw-string xftdraw smallfont #x333333
                                         (- x (getf extents :x-off))
                                         (- y (getf extents :y-off))
-                                        txt))))))))
+                                        txt)))))
+      (bnd close :clicked
+        (on-close top-win)))))
 
 (define-barium-test test-fonts ()
   (let* ((fnames (ba:xft-list-font-names))
@@ -52,7 +56,10 @@
          nrs
          labels
          (top-win (make-instance 'top-window :title "Barium test"))
-         (caption (make-instance 'label :parent top-win :padding 1))
+         (caption (make-instance 'label :parent top-win :padding 8
+                                        :font "liberation mono-14"
+                                        :x-align :center :color #x2020a0
+                                        :background #xf0e0d0))
          (prev (make-instance 'button :parent top-win :text "Prev"))
          (next (make-instance 'button :parent top-win :text "Next"))
          (close (make-instance 'button :parent top-win :text "Close")))
@@ -88,9 +95,11 @@
       (grid-col-configure top-win 3 :weight 1)
 
       (loop for ix from 0 below page-size do
-        (let ((nr (make-instance 'label :parent top-win :text " " :padding 1))
+        (let ((nr (make-instance 'label :parent top-win :text " " :padding 1
+                                        :x-align :right :y-align :bottom))
               (label (make-instance 'label :parent top-win
-                                           :background #xffffff :padding 1))
+                                           :background #xffffff :padding 1
+                                           :y-align :bottom))
               (row (+ ix 2)))
           (setf nrs (append nrs (list nr)))
           (setf labels (append labels (list label)))

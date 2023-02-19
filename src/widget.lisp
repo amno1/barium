@@ -167,6 +167,10 @@
   (when (/= new-y (widget-y w))
     (queue-set-geometry w)))
 
+(defmethod set-background ((w widget) background)
+  (setf (widget-background w) background)
+  (queue-redraw w))
+
 (defmethod show ((w widget))
   (xlib:map-subwindows (widget-xwin w))
   (xlib:map-window (widget-xwin w)))

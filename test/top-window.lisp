@@ -68,8 +68,21 @@
                                             :padding 5 :background #xffff80))
                   (b1 (make-instance 'button :parent tw :x 30 :y 100
                                              :text "Make one!"))
+                  (b2 (make-instance 'button :parent tw :x 160 :y 100
+                                             :width 180 :height 40
+                                             :x-align :left :y-align :top
+                                             :text "Window background!"))
+                  (b3 (make-instance 'button :parent tw :x 160 :y 140
+                                             :width 180 :height 40
+                                             :x-align :center :y-align :center
+                                             :text "Label background!"))
+                  (b4 (make-instance 'button :parent tw :x 160 :y 180
+                                             :width 180 :height 40
+                                             :x-align :right :y-align :bottom
+                                             :text "Label color!"))
                   (cl (make-instance 'button :parent tw :x 30 :y 150
-                                             :text "Close me!")))
+                                             :font "times-15:bold:italic"
+                                             :padding 10 :text "Close me!")))
              (bnd tw :close
                (destroy-win tw "Window closed"))
              (bnd tw :button-release
@@ -80,6 +93,12 @@
                (set-text l1 (format nil "I made one at ~A!"
                                     (get-universal-time)))
                (make-win))
+             (bnd b2 :clicked
+               (ba:set-background tw (random #x1000000)))
+             (bnd b3 :clicked
+               (ba:set-background l1 (random #x1000000)))
+             (bnd b4 :clicked
+               (ba:set-color l1 (random #x1000000)))
              (bnd cl :clicked
                (destroy-win tw "Close button clicked"))
 

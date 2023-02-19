@@ -12,6 +12,7 @@
          (gl-area (make-instance 'gl-area :parent top-win))
          (less (make-instance 'button :parent top-win :text "Less"))
          (count (make-instance 'label :parent top-win :padding 1
+                                      :x-align :center
                                       :background #xffffff))
          (more (make-instance 'button :parent top-win :text "More"))
          (close (make-instance 'button :parent top-win :text "Close"))

@@ -2,10 +2,13 @@
 
 (defclass label (widget)
   ((font :initarg :font :accessor label-font)
+   (color :initarg :color :accessor label-color)
    (xft-draw :initarg :xft-draw :accessor label-draw)
    (text :initarg :text :accessor label-text)
    (text-extents :initarg :text-extents :accessor label-extents)
-   (padding :initarg :padding :accessor label-padding)))
+   (padding :initarg :padding :accessor label-padding)
+   (x-align :initarg :x-align :accessor x-align)
+   (y-align :initarg :y-align :accessor y-align)))
 
 (defmethod print-slots ((l label) stream)
   (call-next-method)
@@ -21,7 +24,8 @@
 (defmethod initialize-instance :around
     ((l label)
      &rest args
-     &key (x 0) (y 0) font (text "label") (padding 0)
+     &key (x 0) (y 0) font (color #x000000) (text "label") (padding 0)
+       (x-align :left) (y-align :middle)
        (event-flags '(:structure-notify
                       :exposure
                       :enter-window
@@ -36,9 +40,12 @@
           (getf args :base-height) (label-height tex padding)
           (getf args :event-flags) event-flags
           (getf args :font) xft-font
+          (getf args :color) color
           (getf args :text) text
           (getf args :text-extents) tex
-          (getf args :padding) padding)
+          (getf args :padding) padding
+          (getf args :x-align) x-align
+          (getf args :y-align) y-align)
     (apply #'call-next-method (cons l args))))
 
 (defmethod initialize-instance :after
@@ -67,15 +74,22 @@
 (defmethod set-font ((l label) font)
   (setf (label-font l) font))
 
+(defmethod (setf label-color) (new-color (l label))
+  (setf (slot-value l 'color) new-color)
+  (queue-redraw l))
+
+(defmethod set-color ((l label) color)
+  (setf (label-color l) color))
+
 (defmethod draw ((l label))
-  (let* ((area-color (widget-background l))
-         (text (label-text l))
-         (text-x (+ (text-x (widget-width l) (label-extents l) :left)
-                    (label-padding l)))
-         (text-y (text-y (widget-height l) (label-extents l) :center)))
-    (xft-draw-rect (label-draw l) area-color
+  (let* ((text (label-text l))
+         (text-x (text-x (widget-width l) (label-extents l) (x-align l)
+                         (label-padding l)))
+         (text-y (text-y (widget-height l) (label-extents l) (y-align l)
+                         (label-padding l))))
+    (xft-draw-rect (label-draw l) (widget-background l)
                    0 0 (widget-width l) (widget-height l))
-    (xft-draw-string (label-draw l) (label-font l) #x000000
+    (xft-draw-string (label-draw l) (label-font l) (label-color l)
                      text-x text-y text)))
 
 (defmethod %destroy ((l label))

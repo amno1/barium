@@ -89,6 +89,12 @@
 
   (setf (grid win) (make-instance 'grid :owner win)))
 
+(defmethod set-background :after ((win top-window) background)
+  (with-slots (xwin) win
+    (xlib:unmap-window xwin)
+    (setf (xlib::window-background xwin) background)
+    (xlib:map-window xwin)))
+
 (defmethod on-map-notify ((win top-window) params)
   (when (grid-widgets (grid win))
     (let* ((width (base-width (grid win)))

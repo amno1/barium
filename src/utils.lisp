@@ -27,22 +27,23 @@
                           font)
       (context-font *context*)))
 
-(defun text-x (avail-width text-extents x-align)
+(defun text-x (avail-width text-extents x-align padding)
   (case x-align
     (:left
-     (getf text-extents :x))
+     (+ padding (getf text-extents :x)))
     (:right
-     (- avail-width (getf text-extents :width)))
+     (- avail-width (getf text-extents :width) padding))
     ((:center :middle)
      (truncate (/ (- avail-width (getf text-extents :width)) 2)))))
 
-(defun text-y (avail-height text-extents y-align)
+(defun text-y (avail-height text-extents y-align padding)
   (case y-align
     (:top
-     (getf text-extents :y))
+     (+ padding (getf text-extents :y)))
     (:bottom
      (+ avail-height (getf text-extents :y)
-        (- (getf text-extents :height))))
+        (- (getf text-extents :height))
+        (- padding)))
     ((:center :middle)
      (truncate (+ (getf text-extents :y)
                   (/ (- avail-height (getf text-extents :height)) 2))))))

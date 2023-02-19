@@ -12,7 +12,7 @@
 (defmethod initialize-instance :around
     ((b button)
      &rest args
-     &key (text "button") (padding 7)
+     &key (text "button") (padding 7) (x-align :center) (y-align :center)
        (event-flags '(:structure-notify
                       :exposure
                       :enter-window
@@ -24,6 +24,8 @@
 
   (setf (getf args :text) text
         (getf args :padding) padding
+        (getf args :x-align) x-align
+        (getf args :y-align) y-align
         (getf args :event-flags) event-flags)
   (apply #'call-next-method (cons b args)))
 
@@ -41,9 +43,11 @@
                         :drawable (context-root *context*)
                         :foreground border-rb-color))
          (text (label-text b))
-         (text-x (+ (text-x (widget-width b) (label-extents b) :center)
+         (text-x (+ (text-x (widget-width b) (label-extents b) (x-align b)
+                            (label-padding b))
                     (if draw-depressed 1 0)))
-         (text-y (+ (text-y (widget-height b) (label-extents b) :center)
+         (text-y (+ (text-y (widget-height b) (label-extents b) (y-align b)
+                            (label-padding b))
                     (if draw-depressed 1 0))))
     (xlib:draw-lines xwid border-rb-gc
                      (list 0 (1- (widget-height b))
