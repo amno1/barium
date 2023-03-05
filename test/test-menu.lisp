@@ -9,6 +9,7 @@
       ("Grid 3" . #'test-grid-3-body)
       ("Xft" . #'test-xft-body)
       ("Fonts" . #'test-fonts-body)
+      ("Chessboard" . #'test-chessboard-body)
       ("GL area" . #'test-gl-body)
       ("GL two areas" . #'test-gl-2-body)
       ("GL array" . #'test-gl-array-body)

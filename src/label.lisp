@@ -94,5 +94,4 @@
 
 (defmethod %destroy ((l label))
   (xft-draw-destroy (label-draw l))
-  (xft-font-close (label-font l))
   (call-next-method))

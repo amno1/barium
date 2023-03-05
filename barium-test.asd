@@ -12,6 +12,7 @@
              (:file "test-utils")
              (:file "top-window")
              (:file "fonts")
+             (:file "chessboard")
              (:file "gl")
              (:file "gl-array")
              (:file "gl-gears")

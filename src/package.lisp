@@ -32,6 +32,7 @@
    #:grid-row-configure
 
    ;; Widget classes:
+   #:widget
    #:top-window
    #:label
    #:button

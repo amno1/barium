@@ -34,7 +34,8 @@
     (:right
      (- avail-width (getf text-extents :width) padding))
     ((:center :middle)
-     (truncate (/ (- avail-width (getf text-extents :width)) 2)))))
+     (truncate (+ (getf text-extents :x)
+                  (/ (- avail-width (getf text-extents :width)) 2))))))
 
 (defun text-y (avail-height text-extents y-align padding)
   (case y-align
