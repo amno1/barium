@@ -39,6 +39,8 @@
    #:gl-area
 
    ;; Special widget methods & vars
+   ;; widget:
+   #:widget-xwin
    ;; top-window:
    #:on-close
    #:*destroy-on-close-p* #:*exit-on-close-p*
@@ -56,4 +58,21 @@
    #:xft-draw-destroy
    #:xft-draw-string
    #:xft-draw-rect
+
+   ;; Callbacks (for specializing on derived classes)
+   #:on-client-message #:on-destroy-notify
+   #:on-configure-notify #:on-exposure
+   #:on-map-notify #:on-unmap-notify
+   #:on-enter-notify #:on-leave-notify
+   #:on-focus-in #:on-focus-out
+   #:on-button-press #:on-button-release
+   #:on-key-press #:on-key-release
+   #:on-relocate #:on-resize #:on-close
+   #:draw
+   #:%destroy
+
+   ;; Utils
+   #:get-xft-font
+   #:text-x
+   #:text-y
    ))

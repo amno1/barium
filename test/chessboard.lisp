@@ -78,7 +78,7 @@
     (apply #'call-next-method (cons b args))))
 
 (defun get-figure-font (pixelsize)
-  (ba::get-xft-font (format nil "DejaVu Sans:pixelsize=~A" pixelsize)))
+  (get-xft-font (format nil "DejaVu Sans:pixelsize=~A" pixelsize)))
 
 (defmethod initialize-instance :after
     ((b chessboard)
@@ -86,9 +86,9 @@
 
   (setf (slot-value b 'label-font) (get-figure-font 12)
         (slot-value b 'figure-font) (get-figure-font (slot-value b 'sq-len))
-        (slot-value b 'xft-draw) (xft-draw-create (ba::widget-xwin b))))
+        (slot-value b 'xft-draw) (xft-draw-create (widget-xwin b))))
 
-(defmethod ba::on-resize ((b chessboard) width height)
+(defmethod on-resize ((b chessboard) width height)
   (with-slots (label-font figure-font sq-len frame-width) b
     (let ((board-side (- (min width height) (* 2 +frame-width+))))
       (setf sq-len (truncate (/ board-side 8))
@@ -109,20 +109,20 @@
     (loop for (legend col) in +files-legend+ do
       (let* ((tex (xft-text-extents label-font legend))
              (text-x (+ frame-width (* (1- col) sq-len)
-                        (ba::text-x sq-len tex :center 0)))
-             (text-y1 (ba::text-y frame-width tex :bottom +legend-padding+))
+                        (text-x sq-len tex :center 0)))
+             (text-y1 (text-y frame-width tex :bottom +legend-padding+))
              (text-y2 (+ frame-width (* 8 sq-len)
-                         (ba::text-y frame-width tex :top +legend-padding+))))
+                         (text-y frame-width tex :top +legend-padding+))))
         (xft-draw-string dw label-font #x000000 text-x text-y1 legend)
         (xft-draw-string dw label-font #x000000 text-x text-y2 legend)))
 
     (loop for (legend row) in +ranks-legend+ do
       (let* ((tex (xft-text-extents label-font legend))
-             (text-x1 (ba::text-x frame-width tex :right +legend-padding+))
+             (text-x1 (text-x frame-width tex :right +legend-padding+))
              (text-x2 (+ frame-width (* 8 sq-len)
-                         (ba::text-x frame-width tex :left +legend-padding+)))
+                         (text-x frame-width tex :left +legend-padding+)))
              (text-y (+ frame-width (* (- 8 row) sq-len)
-                        (ba::text-y sq-len tex :center 0))))
+                        (text-y sq-len tex :center 0))))
         (xft-draw-string dw label-font #x000000 text-x1 text-y legend)
         (xft-draw-string dw label-font #x000000 text-x2 text-y legend)))))
 
@@ -130,14 +130,14 @@
   (with-slots ((dw xft-draw) figure-font sq-len frame-width pieces) b
     (loop for (piece c r) in pieces do
       (let* ((tex (xft-text-extents figure-font piece))
-             (text-x (ba::text-x sq-len tex :center 0))
-             (text-y (ba::text-y sq-len tex :center 0)))
+             (text-x (text-x sq-len tex :center 0))
+             (text-y (text-y sq-len tex :center 0)))
         (xft-draw-string dw figure-font #x000000
                        (+ frame-width (* (1- c) sq-len) text-x)
                        (+ frame-width (* (- 8 r) sq-len) text-y)
                        piece)))))
 
-(defmethod ba::draw ((b chessboard))
+(defmethod draw ((b chessboard))
   (with-slots ((dw xft-draw)) b
     (xft-draw-rect dw #xffffff 0 0 (get-width b) (get-height b))
     (draw-board b)

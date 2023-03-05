@@ -42,13 +42,13 @@
 (defgeneric on-button-release (widget args))
 (defgeneric on-key-press (widget args))
 (defgeneric on-key-release (widget args))
-
-;; internal
-(defgeneric print-slots (widget stream))
 (defgeneric on-relocate (widget x y))
 (defgeneric on-resize (widget width height))
 (defgeneric on-close (widget)) ; WM_DELETE on top-level window
 (defgeneric draw (widget))
+
+;; internal
+(defgeneric print-slots (widget stream))
 (defgeneric %destroy (widget))
 (defgeneric set-geometry (widget))
 (defgeneric emit (widget signal params))
