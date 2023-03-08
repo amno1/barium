@@ -10,8 +10,7 @@
    (x-align :initarg :x-align :accessor x-align)
    (y-align :initarg :y-align :accessor y-align)))
 
-(defmethod print-slots ((l label) stream)
-  (call-next-method)
+(defmethod print-slots :after ((l label) stream)
   (with-slots (text text-extents) l
       (format stream " TEXT=~S EXTENTS=~A" text text-extents)))
 

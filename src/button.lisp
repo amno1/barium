@@ -1,13 +1,15 @@
 (in-package #:barium)
 
 (defclass button (label)
-  ((focused :initform nil :initarg :focused :accessor button-focused)
-   (depressed :initform nil :initarg :depressed :accessor button-depressed)))
+  ((focus-mouse :initform nil :accessor button-focus-mouse)
+   (focus-key :initform nil :accessor button-focus-key)
+   (depressed :initform nil :accessor button-depressed)
+   (key-depressed :initform nil :accessor button-key-depressed)))
 
-(defmethod print-slots ((b button) stream)
-  (call-next-method)
-  (with-slots (focused depressed text) b
-    (format stream " FOCUSED=~A DEPRESSED=~A" focused depressed)))
+(defmethod print-slots :after ((b button) stream)
+  (with-slots (focus-mouse focus-key depressed key-depressed) b
+    (format stream " FOCUS-MOUSE=~A FOCUS-KEY=~A DEPRESSED=~A KEY-DEPRESSED=~A"
+            focus-mouse focus-key depressed key-depressed)))
 
 (defmethod initialize-instance :around
     ((b button)
@@ -17,6 +19,7 @@
                       :exposure
                       :enter-window
                       :leave-window
+                      :focus-change
                       :key-press
                       :key-release
                       :button-press
@@ -30,56 +33,71 @@
   (apply #'call-next-method (cons b args)))
 
 (defmethod draw ((b button))
-  (let* ((xwid (widget-xwin b))
-         (draw-focused (or (button-focused b) (button-depressed b)))
-         (draw-depressed (and (button-focused b) (button-depressed b)))
-         (area-color (if draw-focused #xececec (widget-background b)))
-         (border-lt-color (if draw-depressed #x8e8e8e #xffffff))
-         (border-rb-color (if draw-depressed #xffffff #x828282))
-         (border-lt-gc (xlib:create-gcontext
-                        :drawable (context-root *context*)
-                        :foreground border-lt-color))
-         (border-rb-gc (xlib:create-gcontext
-                        :drawable (context-root *context*)
-                        :foreground border-rb-color))
-         (text (label-text b))
-         (text-x (+ (text-x (widget-width b) (label-extents b) (x-align b)
-                            (label-padding b))
-                    (if draw-depressed 1 0)))
-         (text-y (+ (text-y (widget-height b) (label-extents b) (y-align b)
-                            (label-padding b))
-                    (if draw-depressed 1 0))))
-    (xlib:draw-lines xwid border-rb-gc
-                     (list 0 (1- (widget-height b))
-                           (1- (widget-width b)) (1- (widget-height b))
-                           (1- (widget-width b)) 0))
-    (xlib:draw-lines xwid border-lt-gc
-                     (list 0 (1- (widget-height b))
-                           0 0
-                           (1- (widget-width b)) 0))
-    (xft-draw-rect (label-draw b) area-color
-                   1 1 (- (widget-width b) 2) (- (widget-height b) 2))
-    (xft-draw-string (label-draw b) (label-font b) #x000000
-                     text-x text-y text)))
+  (with-slots (xwin width height font text
+               (dw xft-draw) (exts text-extents) x-align y-align padding
+               focus-mouse focus-key depressed key-depressed) b
+    (let* ((highlight (or focus-mouse depressed))
+           (impressed (or (and focus-mouse depressed) key-depressed))
+           (area-color (if highlight #xececec (widget-background b)))
+           (border-lt-color (if impressed #x8e8e8e #xffffff))
+           (border-rb-color (if impressed #xffffff #x828282))
+           (border-lt-gc (make-gc :foreground border-lt-color))
+           (border-rb-gc (make-gc :foreground border-rb-color))
+           (key-focus-gc (make-gc :foreground #x000000
+                                  :background area-color
+                                  :line-style :on-off-dash :dashes 1
+                                  :line-width 1))
+           (text-x (+ (text-x width exts x-align padding)
+                      (if impressed 1 0)))
+           (text-y (+ (text-y height exts y-align padding)
+                      (if impressed 1 0))))
+      (xlib:draw-lines xwin border-rb-gc
+                       (list 0 (1- height) (1- width) (1- height) (1- width) 0))
+      (xlib:draw-lines xwin border-lt-gc (list 0 (1- height) 0 0 (1- width) 0))
+      (xft-draw-rect dw area-color 1 1 (- width 2) (- height 2))
+      (xft-draw-string dw font #x000000 text-x text-y text)
+      (when focus-key
+        (xlib:draw-rectangle xwin key-focus-gc 1 1 (- width 3) (- height 3))))))
 
-(defmethod on-enter-notify ((b button) params)
-  (setf (button-focused b) t)
+(defmethod on-enter-notify :before ((b button) params)
+  (setf (button-focus-mouse b) t)
   (queue-redraw b))
 
-(defmethod on-leave-notify ((b button) params)
-  (setf (button-focused b) nil)
+(defmethod on-leave-notify :before ((b button) params)
+  (setf (button-focus-mouse b) nil)
   (queue-redraw b))
 
-(defmethod on-button-press ((b button) params)
+(defmethod on-focus-in :before ((b button) params)
+  (setf (button-focus-key b) t)
+  (queue-redraw b))
+
+(defmethod on-focus-out :before ((b button) params)
+  (setf (button-focus-key b) nil)
+  (queue-redraw b))
+
+(defmethod on-button-press :before ((b button) params)
+  (setf (button-focus-key b) t)
+  (xlib:set-input-focus (context-dpy *context*) (widget-xwin b) :parent)
   (when (= 1 (second params))
     (setf (button-depressed b) t)
-    (queue-redraw b))
-  (emit b :button-press params))
+    (queue-redraw b)))
 
-(defmethod on-button-release ((b button) params)
+(defmethod on-button-release :before ((b button) params)
   (when (= 1 (second params))
     (setf (button-depressed b) nil)
     (queue-redraw b)
-    (when (button-focused b)
-      (emit b :clicked nil)))
-  (emit b :button-release params))
+    (when (button-focus-mouse b)
+      (emit b :clicked nil))))
+
+(defmethod on-key-press :before ((b button) params)
+  (when (and (= 0 (first params))
+             (= 65 (second params))) ;; TODO keycode to XK_space?
+    (setf (button-key-depressed b) t)
+    (queue-redraw b)))
+
+(defmethod on-key-release :before ((b button) params)
+  (when (and (= 0 (first params))
+             (= 65 (second params))) ;; TODO keycode to XK_space?
+    (setf (button-key-depressed b) nil)
+    (queue-redraw b)
+    (emit b :clicked nil)))

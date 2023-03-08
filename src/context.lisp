@@ -18,6 +18,9 @@
       (format stream "DPY:~S=~A SCR:~A=~A ~Ax~A ROOT=~A FONT=~A GC=~A"
               display dpy screen scr width height root font gc))))
 
+(defun make-gc (&rest args)
+  (apply #'xlib:create-gcontext :drawable (context-root *context*) args))
+
 (defmacro with-barium ((&key (display "") (screen 0)) &body body)
   `(let ((dpy (xlib:open-display ,display)))
      (xlib:with-display dpy

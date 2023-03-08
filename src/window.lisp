@@ -19,8 +19,7 @@
    (exit-on-close-p :initarg :exit-on-close-p :accessor exit-on-close-p)
    (grid :initform nil :accessor grid)))
 
-(defmethod print-slots ((win top-window) stream)
-  (call-next-method)
+(defmethod print-slots :after ((win top-window) stream)
   (with-slots (title) win
     (format stream " TITLE=~S" title)))
 
