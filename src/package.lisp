@@ -15,6 +15,7 @@
    #:show #:hide
    #:destroy
    #:get-x #:get-y #:get-width #:get-height
+   #:set-cursor
    #:set-background
    #:set-color
    #:set-text

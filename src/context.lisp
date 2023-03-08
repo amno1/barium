@@ -10,8 +10,7 @@
    (root :initarg :root :accessor context-root)
    (width :initarg :width :accessor context-width)
    (height :initarg :height :accessor context-height)
-   (font :initarg :font :accessor context-font)
-   (gc :initarg :gc :accessor context-gc)))
+   (cursor-font :initarg :cursor-font :accessor context-cursor-font)))
 
 (defmethod print-object ((ctx context) stream)
   (print-unreadable-object (ctx stream :type t)
@@ -26,13 +25,7 @@
               (root (xlib:screen-root scr))
               (width (xlib:screen-width scr))
               (height (xlib:screen-height scr))
-              (font (xft-font-open-name dpy ,screen *font*))
-              (black (xlib:screen-black-pixel scr))
-              (white (xlib:screen-white-pixel scr))
-              (gc (xlib:create-gcontext
-                   :drawable root
-                   :foreground white
-                   :background black))
+              (cursor-font (xlib:open-font dpy "cursor"))
               (*widget-table* (make-hash-table))
               (*context* (make-instance 'context
                                         :display ,display
@@ -42,7 +35,6 @@
                                         :root root
                                         :width width
                                         :height height
-                                        :font font
-                                        :gc gc))
+                                        :cursor-font cursor-font))
               (*idle-funs* nil))
          ,@body))))

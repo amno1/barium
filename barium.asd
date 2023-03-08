@@ -12,6 +12,7 @@
              (:file "utils")
              (:file "generics")
              (:file "context")
+             (:file "cursor")
              (:file "xft")
              (:file "widget")
              (:file "event-loop")

@@ -18,10 +18,10 @@
 (defvar +black-pawn+   "♟")
 
 (defvar +files-legend+
-  '(("A" 1) ("B" 2) ("C" 3) ("D" 4) ("E" 5) ("F" 6) ("G" 7) ("H" 8)))
+  '((1 "A") (2 "B") (3 "C") (4 "D") (5 "E") (6 "F") (7 "G") (8 "H")))
 
 (defvar +ranks-legend+
-  '(("1" 1) ("2" 2) ("3" 3) ("4" 4) ("5" 5) ("6" 6) ("7" 7) ("8" 8)))
+  '((1 "1") (2 "2") (3 "3") (4 "4") (5 "5") (6 "6") (7 "7") (8 "8")))
 
 (defvar +starting-pieces+
   `(,@(loop for i from 1 to 8 collect (list +white-pawn+ i 2))
@@ -106,7 +106,7 @@
 
 (defun draw-legend (b)
   (with-slots ((dw xft-draw) label-font sq-len frame-width) b
-    (loop for (legend col) in +files-legend+ do
+    (loop for (col legend) in +files-legend+ do
       (let* ((tex (xft-text-extents label-font legend))
              (text-x (+ frame-width (* (1- col) sq-len)
                         (text-x sq-len tex :center 0)))
@@ -116,7 +116,7 @@
         (xft-draw-string dw label-font #x000000 text-x text-y1 legend)
         (xft-draw-string dw label-font #x000000 text-x text-y2 legend)))
 
-    (loop for (legend row) in +ranks-legend+ do
+    (loop for (row legend) in +ranks-legend+ do
       (let* ((tex (xft-text-extents label-font legend))
              (text-x1 (text-x frame-width tex :right +legend-padding+))
              (text-x2 (+ frame-width (* 8 sq-len)
@@ -162,5 +162,8 @@
 
     (bnd close :clicked
       (on-close top-win))
+
+    ;; Trivial example to set cursor
+    (set-cursor board :xc-question-arrow #x000000 #xffffff)
 
     (show top-win)))

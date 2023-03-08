@@ -9,6 +9,8 @@
     for k being the hash-keys in tab using (hash-value v)
     do (format t "~&~A -> ~A~%" k v)))
 
+;; Colors
+
 (defun color-red (color)
   (ldb (byte 8 16) color))
 
@@ -18,14 +20,19 @@
 (defun color-blue (color)
   (ldb (byte 8 0) color))
 
+(defun make-xlib-color (c)
+  (xlib::make-color-from-ints :red (* 255 (color-red c))
+                              :green (* 255 (color-green c))
+                              :blue (* 255 (color-blue c))))
+
+;; Fonts and text handling
+
 (defvar *font* "liberation sans-12")
 
 (defun get-xft-font (font)
-  (if font
-      (xft-font-open-name (context-dpy *context*)
-                          (context-screen *context*)
-                          font)
-      (context-font *context*)))
+  (xft-font-open-name (context-dpy *context*)
+                      (context-screen *context*)
+                      (or font *font*)))
 
 (defun text-x (avail-width text-extents x-align padding)
   (case x-align
