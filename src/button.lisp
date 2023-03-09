@@ -1,6 +1,6 @@
 (in-package #:barium)
 
-(defclass button (label)
+(defclass button (label kbd-receiver)
   ((focus-mouse :initform nil :accessor button-focus-mouse)
    (focus-key :initform nil :accessor button-focus-key)
    (depressed :initform nil :accessor button-depressed)
@@ -76,8 +76,6 @@
   (queue-redraw b))
 
 (defmethod on-button-press :before ((b button) params)
-  (setf (button-focus-key b) t)
-  (xlib:set-input-focus (context-dpy *context*) (widget-xwin b) :parent)
   (when (= 1 (second params))
     (setf (button-depressed b) t)
     (queue-redraw b)))

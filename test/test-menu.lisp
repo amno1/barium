@@ -30,7 +30,8 @@
 
   (with-barium ()
     (let* ((top-win (make-instance 'top-window :title "Barium test"))
-           (close (make-instance 'button :parent top-win :text "Close")))
+           (close (make-instance 'button :parent top-win :text "Close"
+                                         :focus-id (1+ (length *menu*)))))
       (macrolet
           ((gen-buttons ()
              `(progn

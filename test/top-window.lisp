@@ -25,6 +25,8 @@
     (bind top-win :focus-out #'trace-evt)
     (bind button :enter-notify #'trace-evt)
     (bind button :leave-notify #'trace-evt)
+    (bind button :focus-in #'trace-evt)
+    (bind button :focus-out #'trace-evt)
     (bind button :key-press #'trace-evt)
     (bind button :key-release #'trace-evt)
     (bind button :clicked

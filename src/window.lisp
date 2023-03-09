@@ -13,7 +13,7 @@
 ;; Calling this 'window' results in an error:
 ;;   Cannot CHANGE-CLASS objects into CLASS metaobjects.
 ;; Why?
-(defclass top-window (widget)
+(defclass top-window (widget kbd-arbiter)
   ((title :initarg :title :accessor window-title)
    (destroy-on-close-p :initarg :destroy-on-close-p :accessor destroy-on-close-p)
    (exit-on-close-p :initarg :exit-on-close-p :accessor exit-on-close-p)
@@ -90,11 +90,11 @@
 
 (defmethod set-background :after ((win top-window) background)
   (with-slots (xwin) win
-    (xlib:unmap-window xwin)
+    (hide win)
     (setf (xlib::window-background xwin) background)
-    (xlib:map-window xwin)))
+    (show win)))
 
-(defmethod on-map-notify ((win top-window) params)
+(defmethod on-map-notify :before ((win top-window) params)
   (when (grid-widgets (grid win))
     (let* ((width (base-width (grid win)))
            (height (base-height (grid win)))
@@ -107,14 +107,12 @@
       (set-geometry win))))
 
 ;; Accept whatever position
-(defmethod on-relocate ((win top-window) x y)
+(defmethod on-relocate :before ((win top-window) x y)
   (setf (req-x win) x
-        (req-y win) y)
-  (call-next-method))
+        (req-y win) y))
 
-(defmethod on-resize ((win top-window) width height)
-  (on-resize (grid win) width height)
-  (call-next-method))
+(defmethod on-resize :before ((win top-window) width height)
+  (on-resize (grid win) width height))
 
 (defmethod on-close ((win top-window))
   (emit win :close nil)

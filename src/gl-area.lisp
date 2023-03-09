@@ -66,11 +66,9 @@
   (when (widget-mapped gl)
     (glx:swap-buffers (context-dpy *context*) (gl-drawable gl))))
 
-(defmethod on-map-notify ((gl gl-area) params)
-  (call-next-method)
+(defmethod on-map-notify :after ((gl gl-area) params)
   (gl-make-current gl))
 
-(defmethod %destroy ((gl gl-area))
+(defmethod %destroy :before ((gl gl-area))
   (glx:destroy-glx-window (gl-drawable gl))
-  (glx:destroy-context (gl-ctx gl) (context-dpy *context*))
-  (call-next-method))
+  (glx:destroy-context (gl-ctx gl) (context-dpy *context*)))

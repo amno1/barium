@@ -13,6 +13,7 @@
              (:file "generics")
              (:file "context")
              (:file "cursor")
+             (:file "kbd")
              (:file "xft")
              (:file "widget")
              (:file "event-loop")

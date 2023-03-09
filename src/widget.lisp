@@ -182,6 +182,10 @@
   (xlib:unmap-subwindows (widget-xwin w))
   (xlib:unmap-window (widget-xwin w)))
 
+(defmethod focus ((w widget))
+  (when (widget-mapped w)
+    (xlib:set-input-focus (context-dpy *context*) (widget-xwin w) :parent)))
+
 (defmethod destroy ((w widget))
   (queue-destroy w))
 

@@ -53,3 +53,4 @@
 (defgeneric %destroy (widget))
 (defgeneric set-geometry (widget))
 (defgeneric emit (widget signal params))
+(defgeneric focus (widget))
