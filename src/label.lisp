@@ -24,7 +24,7 @@
     ((l label)
      &rest args
      &key (x 0) (y 0) font (color #x000000) (text "label") (padding 0)
-       (x-align :left) (y-align :middle)
+       base-width base-height (x-align :left) (y-align :middle)
        (event-flags '(:structure-notify
                       :exposure
                       :enter-window
@@ -35,8 +35,8 @@
 
     (setf (getf args :x) x
           (getf args :y) y
-          (getf args :base-width) (label-width tex padding)
-          (getf args :base-height) (label-height tex padding)
+          (getf args :base-width) (or base-width (label-width tex padding))
+          (getf args :base-height) (or base-height (label-height tex padding))
           (getf args :event-flags) event-flags
           (getf args :font) xft-font
           (getf args :color) color
@@ -58,6 +58,9 @@
         (base-width l) (label-width (label-extents l) (label-padding l))
         (base-height l) (label-height (label-extents l) (label-padding l)))
   (queue-redraw l))
+
+(defmethod get-text ((l label))
+  (slot-value l 'text))
 
 (defmethod (setf label-text) (new-text (l label))
   (setf (slot-value l 'text) new-text)

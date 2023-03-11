@@ -21,4 +21,5 @@
              (:file "window")
              (:file "label")
              (:file "button")
+             (:file "entry")
              (:file "gl-area")))))

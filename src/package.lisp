@@ -18,7 +18,7 @@
    #:set-cursor
    #:set-background
    #:set-color
-   #:set-text
+   #:get-text #:set-text
    #:set-font
 
    ;; Fixed layout:
@@ -37,6 +37,7 @@
    #:top-window
    #:label
    #:button
+   #:entry
    #:gl-area
 
    ;; Special widget methods & vars

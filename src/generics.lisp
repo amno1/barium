@@ -11,6 +11,7 @@
 (defgeneric get-y (widget))
 (defgeneric get-width (widget))
 (defgeneric get-height (widget))
+(defgeneric get-text (widget))
 
 (defgeneric set-background (widget background))
 (defgeneric set-color (widget color))

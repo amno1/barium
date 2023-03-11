@@ -8,7 +8,8 @@
          (label2 (make-instance 'label :parent top-win :x 60 :y 100 :width 200
                                        :text "Are we there yet?"))
          (button (make-instance 'button :parent top-win :x 30 :y 150
-                                        :text "Click me!")))
+                                        :text "Click me!"))
+         (entry (make-instance 'entry :parent top-win :x 30 :y 200)))
     (bind top-win :configure-notify
           #'(lambda (win evt params cb-data)
               (trace-evt win evt params cb-data)
@@ -32,6 +33,7 @@
     (bind button :clicked
           #'(lambda (win evt params cb-data)
               (trace-evt win evt params cb-data)
+              (format t "Text entry contains ~A~%" (get-text entry))
               (set-text button "Clicked!")
               (set-text label2 "Getting there...")))
     (bind button :button-press
