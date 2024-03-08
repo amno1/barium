@@ -9,6 +9,12 @@
     for k being the hash-keys in tab using (hash-value v)
     do (format t "~&~A -> ~A~%" k v)))
 
+(defun strtok (str delim)
+  (loop for start = 0 then (1+ finish)
+        for finish = (position delim str :start start)
+                     collecting (subseq str start finish)
+                     until (null finish)))
+
 ;; Colors
 
 (defun color-red (color)

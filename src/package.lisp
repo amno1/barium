@@ -6,17 +6,18 @@
    #:*report-interval*
    #:*frames-per-second*
    #:with-barium
-   #:bind
-   #:unbind
+   #:bind #:unbind
+   #:emit
    #:event-loop
    #:exit-loop
+   #:make-gc
 
    ;; Generic actions on widgets:
    #:show #:hide
    #:destroy
    #:get-x #:get-y #:get-width #:get-height
    #:set-cursor
-   #:set-background
+   #:get-background #:set-background
    #:set-color
    #:get-text #:set-text
    #:set-font
@@ -34,6 +35,7 @@
 
    ;; Widget classes:
    #:widget
+   #:kbd-arbiter #:kbd-receiver
    #:top-window
    #:label
    #:button

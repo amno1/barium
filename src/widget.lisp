@@ -170,6 +170,9 @@
 (defmethod set-cursor ((w widget) cursor foreground background)
   (set-widget-cursor w cursor foreground background))
 
+(defmethod get-background ((w widget))
+  (widget-background w))
+
 (defmethod set-background ((w widget) background)
   (setf (widget-background w) background)
   (queue-redraw w))

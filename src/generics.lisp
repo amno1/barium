@@ -13,6 +13,7 @@
 (defgeneric get-height (widget))
 (defgeneric get-text (widget))
 
+(defgeneric get-background (widget))
 (defgeneric set-background (widget background))
 (defgeneric set-color (widget color))
 (defgeneric set-cursor (widget cursor foreground background))

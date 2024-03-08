@@ -17,32 +17,53 @@
 (defvar +black-knight+ "♞")
 (defvar +black-pawn+   "♟")
 
+(defun unicode-figure (ch)
+  (cdr (assoc ch `((#\K . ,+white-king+)
+                   (#\Q . ,+white-queen+)
+                   (#\R . ,+white-rook+)
+                   (#\B . ,+white-bishop+)
+                   (#\N . ,+white-knight+)
+                   (#\P . ,+white-pawn+)
+
+                   (#\k . ,+black-king+)
+                   (#\q . ,+black-queen+)
+                   (#\r . ,+black-rook+)
+                   (#\b . ,+black-bishop+)
+                   (#\n . ,+black-knight+)
+                   (#\p . ,+black-pawn+)))))
+
+;; https://en.wikipedia.org/wiki/Forsyth%E2%80%93Edwards_Notation
+;(defvar +board+ "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+;(defvar +board+ "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1")
+;(defvar +board+ "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq c6 0 2")
+(defvar +board+ "rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2")
+
+(defun fen-file-increment (ch)
+  (if (char< #\0 ch #\9)
+      (- (char-code ch) (char-code #\0))
+      1))
+
+(defun fen-rank-to-pieces (r fen-rank)
+  (loop for ch across fen-rank
+        for f = (fen-file-increment ch) then (+ f (fen-file-increment ch))
+        unless (char< #\0 ch #\9)
+          collect (list ch f r)))
+
+(defun fen-to-pieces (fen)
+  (let* ((placement (first (ba::strtok fen #\Space)))
+         (ranks (ba::strtok placement #\/)))
+    (mapcan #'fen-rank-to-pieces '(8 7 6 5 4 3 2 1) ranks)))
+
+(defun other-color (ch)
+  (if (find ch "KQRBNP")
+      (char-downcase ch)
+      (char-upcase ch)))
+
 (defvar +files-legend+
   '((1 "A") (2 "B") (3 "C") (4 "D") (5 "E") (6 "F") (7 "G") (8 "H")))
 
 (defvar +ranks-legend+
   '((1 "1") (2 "2") (3 "3") (4 "4") (5 "5") (6 "6") (7 "7") (8 "8")))
-
-(defvar +starting-pieces+
-  `(,@(loop for i from 1 to 8 collect (list +white-pawn+ i 2))
-    (,+white-rook+ 1 1)
-    (,+white-knight+ 2 1)
-    (,+white-bishop+ 3 1)
-    (,+white-queen+ 4 1)
-    (,+white-king+ 5 1)
-    (,+white-bishop+ 6 1)
-    (,+white-knight+ 7 1)
-    (,+white-rook+ 8 1)
-
-    ,@(loop for i from 1 to 8 collect (list +black-pawn+ i 7))
-    (,+black-rook+ 1 8)
-    (,+black-knight+ 2 8)
-    (,+black-bishop+ 3 8)
-    (,+black-queen+ 4 8)
-    (,+black-king+ 5 8)
-    (,+black-bishop+ 6 8)
-    (,+black-knight+ 7 8)
-    (,+black-rook+ 8 8)))
 
 (defvar +frame-width+ 20)
 (defvar +min-square-len+ 40)
@@ -56,7 +77,7 @@
    label-font
    figure-font
    xft-draw
-   (pieces :initform +starting-pieces+)))
+   (pieces :initform (fen-to-pieces +board+))))
 
 (defmethod initialize-instance :around
     ((b chessboard)
@@ -129,13 +150,18 @@
 (defun draw-pieces (b)
   (with-slots ((dw xft-draw) figure-font sq-len frame-width pieces) b
     (loop for (piece c r) in pieces do
-      (let* ((tex (xft-text-extents figure-font piece))
+      (let* ((up (unicode-figure piece))
+             (tex (xft-text-extents figure-font up))
              (text-x (text-x sq-len tex :center 0))
              (text-y (text-y sq-len tex :center 0)))
+        (xft-draw-string dw figure-font #xffffff
+                         (+ frame-width (* (1- c) sq-len) text-x)
+                         (+ frame-width (* (- 8 r) sq-len) text-y)
+                         (unicode-figure (other-color piece)))
         (xft-draw-string dw figure-font #x000000
-                       (+ frame-width (* (1- c) sq-len) text-x)
-                       (+ frame-width (* (- 8 r) sq-len) text-y)
-                       piece)))))
+                         (+ frame-width (* (1- c) sq-len) text-x)
+                         (+ frame-width (* (- 8 r) sq-len) text-y)
+                         up)))))
 
 (defmethod draw ((b chessboard))
   (with-slots ((dw xft-draw)) b
