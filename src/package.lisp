@@ -51,18 +51,6 @@
    ;; gl-area:
    #:gl-make-current #:gl-swap-buffers
 
-   ;; Xft
-   #:xft-list-fonts
-   #:xft-list-font-names
-   #:xft-font-open-name
-   #:xft-font-open-xfld
-   #:xft-font-close
-   #:xft-text-extents
-   #:xft-draw-create
-   #:xft-draw-destroy
-   #:xft-draw-string
-   #:xft-draw-rect
-
    ;; Callbacks (for specializing on derived classes)
    #:on-client-message #:on-destroy-notify
    #:on-configure-notify #:on-exposure

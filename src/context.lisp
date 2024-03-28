@@ -9,35 +9,39 @@
    (scr :initarg :scr :accessor context-scr)
    (root :initarg :root :accessor context-root)
    (width :initarg :width :accessor context-width)
-   (height :initarg :height :accessor context-height)
-   (cursor-font :initarg :cursor-font :accessor context-cursor-font)))
+   (height :initarg :height :accessor context-height)))
 
 (defmethod print-object ((ctx context) stream)
   (print-unreadable-object (ctx stream :type t)
-    (with-slots (display dpy screen scr width height root font gc) ctx
-      (format stream "DPY:~S=~A SCR:~A=~A ~Ax~A ROOT=~A FONT=~A GC=~A"
-              display dpy screen scr width height root font gc))))
+    (with-slots (display dpy screen scr width height root) ctx
+      (format stream "DPY:~S=~A SCR:~A=~A ~Ax~A ROOT=~A"
+              display dpy screen scr width height root))))
 
+;; FIXME: cache and free GCs as appropriate
 (defun make-gc (&rest args)
-  (apply #'xlib:create-gcontext :drawable (context-root *context*) args))
+  (apply #'xlib:create-gc (context-dpy *context*) (context-root *context*) args))
 
-(defmacro with-barium ((&key (display "") (screen 0)) &body body)
-  `(let ((dpy (xlib:open-display ,display)))
-     (xlib:with-display dpy
-       (let* ((scr (nth ,screen (xlib:display-roots dpy)))
-              (root (xlib:screen-root scr))
-              (width (xlib:screen-width scr))
-              (height (xlib:screen-height scr))
-              (cursor-font (xlib:open-font dpy "cursor"))
-              (*widget-table* (make-hash-table))
-              (*context* (make-instance 'context
-                                        :display ,display
-                                        :dpy dpy
-                                        :screen ,screen
-                                        :scr scr
-                                        :root root
-                                        :width width
-                                        :height height
-                                        :cursor-font cursor-font))
-              (*idle-funs* nil))
-         ,@body))))
+(defmacro with-barium (() &body body)
+  `(xlib:with-current-display dpy
+     (let* ((screen (xlib:default-screen dpy))
+            (root (xlib:default-root-window dpy))
+            (width (xlib:display-width dpy screen))
+            (height (xlib:display-height dpy screen))
+            (*widget-table* (make-hash-table))
+            (*context* (make-instance 'context
+                                      :display nil
+                                      :dpy dpy
+                                      :screen screen
+                                      :scr nil
+                                      :root root
+                                      :width width
+                                      :height height))
+            ;; FIXME: these are defvar'd in event-loop.
+            ;; Perhaps they should be part of the context?
+            (*idle-funs* nil)
+            (*grid-layout-list* nil)
+            (*grid-resize-list* nil)
+            (*set-geometry-list* nil)
+            (*redraw-list* nil)
+            (*destroy-list* nil))
+       ,@body)))

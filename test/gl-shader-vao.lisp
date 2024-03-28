@@ -247,9 +247,10 @@ void main()
       (fini sv))
 
     (push #'(lambda ()
-              (gl-make-current gl-area)
-              (tick sv)
-              (ba::queue-redraw gl-area))
+              (when (and (ba::widget-xwin gl-area) (ba::widget-mapped gl-area))
+                (gl-make-current gl-area)
+                (tick sv)
+                (ba::queue-redraw gl-area)))
           ba::*idle-funs*)
 
     (show top-win)))

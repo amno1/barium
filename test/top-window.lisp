@@ -48,7 +48,7 @@
     (format t "Created: ~A~%" top-win)
     (show top-win)))
 
-(define-barium-test test-top-window-2 ()
+(define-barium-test test-multiple-top-windows ()
   (let (tws)
     (labels
         ((destroy-win (tw msg)
@@ -62,7 +62,7 @@
          (make-win ()
            (let* ((tw (make-instance
                        'top-window
-                       :width 360 :height 240 :title "Barium test"
+                       :width 400 :height 240 :title "Barium test"
                        :x :random :y :random :background :random
                        ;; Note: override window close policy for manual handling
                        :exit-on-close-p nil      ; N.B.: default is t
@@ -72,16 +72,16 @@
                                             :padding 5 :background #xffff80))
                   (b1 (make-instance 'button :parent tw :x 30 :y 100
                                              :text "Make one!"))
-                  (b2 (make-instance 'button :parent tw :x 160 :y 100
-                                             :width 180 :height 40
+                  (b2 (make-instance 'button :parent tw :x 180 :y 100
+                                             :width 200 :height 40
                                              :x-align :left :y-align :top
                                              :text "Window background!"))
-                  (b3 (make-instance 'button :parent tw :x 160 :y 140
-                                             :width 180 :height 40
+                  (b3 (make-instance 'button :parent tw :x 180 :y 140
+                                             :width 200 :height 40
                                              :x-align :center :y-align :center
                                              :text "Label background!"))
-                  (b4 (make-instance 'button :parent tw :x 160 :y 180
-                                             :width 180 :height 40
+                  (b4 (make-instance 'button :parent tw :x 180 :y 180
+                                             :width 200 :height 40
                                              :x-align :right :y-align :bottom
                                              :text "Label color!"))
                   (cl (make-instance 'button :parent tw :x 30 :y 150

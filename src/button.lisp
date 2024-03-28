@@ -15,15 +15,15 @@
     ((b button)
      &rest args
      &key (text "button") (padding 7) (x-align :center) (y-align :center)
-       (event-flags '(:structure-notify
-                      :exposure
-                      :enter-window
-                      :leave-window
-                      :focus-change
-                      :key-press
-                      :key-release
-                      :button-press
-                      :button-release)))
+       (event-flags '(:structure-notify-mask
+                      :exposure-mask
+                      :enter-window-mask
+                      :leave-window-mask
+                      :focus-change-mask
+                      :key-press-mask
+                      :key-release-mask
+                      :button-press-mask
+                      :button-release-mask)))
 
   (setf (getf args :text) text
         (getf args :padding) padding
@@ -51,13 +51,15 @@
                       (if impressed 1 0)))
            (text-y (+ (text-y height exts y-align padding)
                       (if impressed 1 0))))
-      (xlib:draw-lines xwin border-rb-gc
+      (xlib:draw-lines (context-dpy *context*) xwin border-rb-gc
                        (list 0 (1- height) (1- width) (1- height) (1- width) 0))
-      (xlib:draw-lines xwin border-lt-gc (list 0 (1- height) 0 0 (1- width) 0))
-      (xft-draw-rect dw area-color 1 1 (- width 2) (- height 2))
-      (xft-draw-string dw font #x000000 text-x text-y text)
+      (xlib:draw-lines (context-dpy *context*) xwin border-lt-gc
+                       (list 0 (1- height) 0 0 (1- width) 0))
+      (xft:draw-rect dw area-color 1 1 (- width 2) (- height 2))
+      (xft:draw-string dw font #x000000 text-x text-y text)
       (when focus-key
-        (xlib:draw-rectangle xwin key-focus-gc 1 1 (- width 3) (- height 3))))))
+        (xlib:draw-rectangle (context-dpy *context*) xwin key-focus-gc
+                             1 1 (- width 3) (- height 3))))))
 
 (defmethod on-enter-notify :before ((b button) params)
   (setf (button-focus-mouse b) t)

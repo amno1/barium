@@ -21,18 +21,19 @@
      &rest args
      &key font (text "") (chars 20) (padding 2)
        (x-align :left) (y-align :bottom) (background #xffffff)
-       (event-flags '(:structure-notify
-                      :exposure
-                      :enter-window
-                      :leave-window
-                      :focus-change
-                      :key-press
-                      :key-release
-                      :button-press
-                      :button-release)))
+       (event-flags '(:structure-notify-mask
+                      :exposure-mask
+                      :enter-window-mask
+                      :leave-window-mask
+                      :focus-change-mask
+                      :key-press-mask
+                      :key-release-mask
+                      :button-press-mask
+                      :button-release-mask)))
 
   (let* ((xft-font (get-xft-font font))
-         (tex (xft-text-extents xft-font "Z"))
+         (dpy (context-dpy *context*))
+         (tex (xft:text-extents dpy xft-font "Z"))
          (width (max 1 (+ (* 2 padding) (* chars (getf tex :width)))))
          (height (max 1 (+ 7 (* 2 padding) (getf tex :height)))))
 
@@ -50,7 +51,7 @@
     ((e entry)
      &key)
 
-  (set-cursor e :xc-xterm #x000000 #xffffff))
+  (set-cursor e :xc-xterm))
 
 (defmethod draw ((e entry))
   (with-slots (xwin width height font text
@@ -62,15 +63,17 @@
            (cursor-gc (make-gc :foreground #x000000))
            (text-x (text-x width exts x-align padding))
            (text-y (- (text-y height exts y-align padding) 4)))
-      (xlib:draw-lines xwin border-rb-gc
+      (xlib:draw-lines (context-dpy *context*) xwin border-rb-gc
                        (list 0 (1- height) (1- width) (1- height) (1- width) 0))
-      (xlib:draw-lines xwin border-lt-gc (list 0 (1- height) 0 0 (1- width) 0))
-      (xft-draw-rect dw area-color 1 1 (- width 2) (- height 2))
-      (xft-draw-string dw font #x000000 text-x text-y text)
+      (xlib:draw-lines (context-dpy *context*) xwin border-lt-gc
+                       (list 0 (1- height) 0 0 (1- width) 0))
+      (xft:draw-rect dw area-color 1 1 (- width 2) (- height 2))
+      (xft:draw-string dw font #x000000 text-x text-y text)
       (when focus-key
-        (let* ((tx (xft-text-extents font (subseq text 0 cursor-pos)))
+        (let* ((dpy (context-dpy *context*))
+               (tx (xft:text-extents dpy font (subseq text 0 cursor-pos)))
                (cx (+ padding (getf tx :x-off))))
-          (xlib:draw-line xwin cursor-gc
+          (xlib:draw-line (context-dpy *context*) xwin cursor-gc
                           cx padding cx (- height padding 1)))))))
 
 (defmethod on-focus-in :before ((e entry) params)
@@ -84,9 +87,10 @@
 (defmethod on-button-press :before ((e entry) params)
   (format t "entry: button-press ~A~%" params)
   (with-slots (font text cursor-pos padding) e
-    (let* ((click-x (- (third params) padding))
+    (let* ((dpy (context-dpy *context*))
+           (click-x (- (third params) padding))
            (char-xs (loop for i from 0 to (length text)
-                          collect (getf (xft-text-extents font (subseq text 0 i))
+                          collect (getf (xft:text-extents dpy font (subseq text 0 i))
                                         :x-off)))
            (bounds (cdr (mapcar #'(lambda (x y) (truncate (/ (+ x y) 2)))
                                 char-xs (cons 0 char-xs)))))
@@ -134,23 +138,22 @@
 
 (defmethod on-key-press :before ((e entry) params)
   (format t "entry: key-press ~A~%" params)
-  (let* ((dpy (context-dpy *context*))
-         (state (first params))
+  (let* ((state (first params))
          (kc (second params))
-         (ks (xlib:keycode->keysym dpy kc (logand state 1)))
-         (value (xlib:keysym->value ks)))
-    (cond ((and (characterp value)
-                (zerop (logand state (logior 4 8))))
-           (insert-character e value))
-          ((eq value :|BackSpace|)
+         (ks (third params))
+         (text (fourth params)))
+    (cond ((eq ks :backspace)
            (backspace-character e))
-          ((eq value :|Delete|)
+          ((eq ks :delete)
            (delete-character e))
-          ((eq value :|Left|)
+          ((eq ks :left)
            (cursor-left e))
-          ((eq value :|Right|)
+          ((eq ks :right)
            (cursor-right e))
+          ((and (stringp text)
+                (zerop (logand state (logior 4 8))))
+           (insert-character e (char text 0)))
           (t
-           (format t "kc=~A -> ks=0x~X value=~A~%" kc ks value)))))
+           (format t "kc=~A -> ks=~A text=~A~%" kc ks text)))))
 
 (defmethod on-key-release :before ((e entry) params))

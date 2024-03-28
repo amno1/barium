@@ -83,10 +83,10 @@
     ((b chessboard)
      &rest args
      &key (x 0) (y 0)
-       (event-flags '(:structure-notify
-                      :exposure
-                      :enter-window
-                      :leave-window)))
+       (event-flags '(:structure-notify-mask
+                      :exposure-mask
+                      :enter-window-mask
+                      :leave-window-mask)))
 
   (let ((min-size (+ (* 2 +frame-width+)
                      (* 8 +min-square-len+))))
@@ -107,7 +107,8 @@
 
   (setf (slot-value b 'label-font) (get-figure-font 12)
         (slot-value b 'figure-font) (get-figure-font (slot-value b 'sq-len))
-        (slot-value b 'xft-draw) (xft-draw-create (widget-xwin b))))
+        (slot-value b 'xft-draw) (xft:draw-create (ba::context-dpy ba::*context*)
+                                                  (widget-xwin b))))
 
 (defmethod on-resize ((b chessboard) width height)
   (with-slots (label-font figure-font sq-len frame-width) b
@@ -123,56 +124,59 @@
         (let ((color (if (= (mod n 2) (mod row 2)) +light-bg+ +dark-bg+))
               (x (+ frame-width (* col sq-len)))
               (y (+ frame-width (* row sq-len))))
-          (xft-draw-rect dw color x y sq-len sq-len))))))
+          (xft:draw-rect dw color x y sq-len sq-len))))))
 
 (defun draw-legend (b)
   (with-slots ((dw xft-draw) label-font sq-len frame-width) b
     (loop for (col legend) in +files-legend+ do
-      (let* ((tex (xft-text-extents label-font legend))
+      (let* ((dpy (ba::context-dpy ba::*context*))
+             (tex (xft:text-extents dpy label-font legend))
              (text-x (+ frame-width (* (1- col) sq-len)
                         (text-x sq-len tex :center 0)))
              (text-y1 (text-y frame-width tex :bottom +legend-padding+))
              (text-y2 (+ frame-width (* 8 sq-len)
                          (text-y frame-width tex :top +legend-padding+))))
-        (xft-draw-string dw label-font #x000000 text-x text-y1 legend)
-        (xft-draw-string dw label-font #x000000 text-x text-y2 legend)))
+        (xft:draw-string dw label-font #x000000 text-x text-y1 legend)
+        (xft:draw-string dw label-font #x000000 text-x text-y2 legend)))
 
     (loop for (row legend) in +ranks-legend+ do
-      (let* ((tex (xft-text-extents label-font legend))
+      (let* ((dpy (ba::context-dpy ba::*context*))
+             (tex (xft:text-extents dpy label-font legend))
              (text-x1 (text-x frame-width tex :right +legend-padding+))
              (text-x2 (+ frame-width (* 8 sq-len)
                          (text-x frame-width tex :left +legend-padding+)))
              (text-y (+ frame-width (* (- 8 row) sq-len)
                         (text-y sq-len tex :center 0))))
-        (xft-draw-string dw label-font #x000000 text-x1 text-y legend)
-        (xft-draw-string dw label-font #x000000 text-x2 text-y legend)))))
+        (xft:draw-string dw label-font #x000000 text-x1 text-y legend)
+        (xft:draw-string dw label-font #x000000 text-x2 text-y legend)))))
 
 (defun draw-pieces (b)
   (with-slots ((dw xft-draw) figure-font sq-len frame-width pieces) b
     (loop for (piece c r) in pieces do
       (let* ((up (unicode-figure piece))
-             (tex (xft-text-extents figure-font up))
+             (dpy (ba::context-dpy ba::*context*))
+             (tex (xft:text-extents dpy figure-font up))
              (text-x (text-x sq-len tex :center 0))
              (text-y (text-y sq-len tex :center 0)))
-        (xft-draw-string dw figure-font #xffffff
+        (xft:draw-string dw figure-font #xffffff
                          (+ frame-width (* (1- c) sq-len) text-x)
                          (+ frame-width (* (- 8 r) sq-len) text-y)
                          (unicode-figure (other-color piece)))
-        (xft-draw-string dw figure-font #x000000
+        (xft:draw-string dw figure-font #x000000
                          (+ frame-width (* (1- c) sq-len) text-x)
                          (+ frame-width (* (- 8 r) sq-len) text-y)
                          up)))))
 
 (defmethod draw ((b chessboard))
   (with-slots ((dw xft-draw)) b
-    (xft-draw-rect dw #xffffff 0 0 (get-width b) (get-height b))
+    (xft:draw-rect dw #xffffff 0 0 (get-width b) (get-height b))
     (draw-board b)
     (draw-legend b)
     (draw-pieces b)))
 
 (defmethod %destroy ((b chessboard))
   (with-slots ((dw xft-draw)) b
-    (xft-draw-destroy dw))
+    (xft:draw-destroy dw))
   (call-next-method))
 
 (define-barium-test test-chessboard ()
@@ -190,6 +194,6 @@
       (on-close top-win))
 
     ;; Trivial example to set cursor
-    (set-cursor board :xc-question-arrow #x000000 #xffffff)
+    (set-cursor board :xc-question-arrow)
 
     (show top-win)))

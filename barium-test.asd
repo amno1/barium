@@ -1,7 +1,7 @@
 (asdf:defsystem #:barium-test
   :license "BSD"
   :version "0.1"
-  :description "Test programs for Barium, a Common Lisp toolkit for X and OpenGL"
+  :description "Test programs for Barium, an X toolkit with OpenGL for Common Lisp"
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
   :depends-on (:barium :cl-opengl :cl-glu)
   :components
@@ -10,6 +10,7 @@
             :components
             ((:file "package")
              (:file "test-utils")
+             (:file "x11-tests")
              (:file "top-window")
              (:file "fonts")
              (:file "chessboard")

@@ -109,19 +109,7 @@
 
 (define-barium-test test-gl-gears ()
   (let* ((top-win (make-instance 'top-window :title "Barium test"))
-         (visual-attrs '(:x-renderable t
-                         :drawable-type :window-bit
-                         :render-type :rgba-bit
-                         :x-visual-type :true-color
-                         :double-buffer t
-                         :red-size 8
-                         :green-size 8
-                         :blue-size 8
-                         :depth-size 24))
-         ;; N.B.: specify visual-attrs to secure a depth buffer
-         ;; needed for depth testing to work
-         (gl-area (make-instance 'gl-area :parent top-win
-                                          :visual-attrs visual-attrs))
+         (gl-area (make-instance 'gl-area :parent top-win))
          (xp (make-instance 'button :parent top-win :text "X+"))
          (xn (make-instance 'button :parent top-win :text "X-"))
          (yp (make-instance 'button :parent top-win :text "Y+"))
@@ -227,7 +215,8 @@
 
     (push #'(lambda ()
               (incf angle (/ 70 *frames-per-second*)) ;; 70 degrees per second
-              (ba::queue-redraw gl-area))
+              (when (and (ba::widget-xwin gl-area) (ba::widget-mapped gl-area))
+                (ba::queue-redraw gl-area)))
           ba::*idle-funs*)
 
     (show top-win)))

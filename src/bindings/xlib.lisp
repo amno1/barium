@@ -1,0 +1,1731 @@
+;;;; -*- Mode: Lisp; Syntax: ANSI-Common-Lisp; Base: 10; indent-tabs-mode: nil -*-
+
+;;; Xlib bindings
+(in-package #:xlib)
+
+(defun our-symbol (sym)
+  (find-symbol (format nil "~s" sym) 'xlib))
+
+;;;; Functions prefixed with '%' (e.g., %query-tree) have a wrapping
+;;;; counterpart without the prefix.  The prefixed symbols should
+;;;; never be used externally to this package!
+
+(define-foreign-library xlib
+  (t (:default "libX11")))
+(use-foreign-library xlib)
+
+;;;; Ordering according to the libX11 documentation:
+;;;; https://x.org/releases/current/doc/libX11/libX11/libX11.html
+
+;;;; Chapter 1. Introduction to Xlib
+;;;; ===============================
+
+;;;; Generic Values and Types
+;;;; ------------------------
+
+(defctype xid :unsigned-long)
+(defctype window xid)
+(defctype font xid)
+(defctype drawable xid)
+(defctype colormap xid)
+(defctype pixmap xid)
+(defctype cursor xid)
+(defctype gcontext xid)
+
+(defctype x-status :int)
+
+(defcstruct _xdisplay)
+(defctype display (:struct _xdisplay))
+
+(defctype visualid :unsigned-long)
+
+(defcstruct visual
+  (ext-data :pointer)
+  (visual-id visualid)
+  (class :int)
+  (red-mask :unsigned-long)
+  (green-mask :unsigned-long)
+  (blue-mask :unsigned-long)
+  (bits-per-rgb :int)
+  (map-entries :int))
+
+(defcstruct visual-info
+  (visual (:pointer (:struct visual)))
+  (visual-id visualid)
+  (screen :int)
+  (depth :int)
+  (class :int)
+  (red-mask :ulong)
+  (green-mask :ulong)
+  (blue-mask :ulong)
+  (colormap-size :int)
+  (bpp :int))
+
+(defun visual-info-decompose (vi)
+  (with-foreign-slots ((visual depth) vi (:struct visual-info))
+    (values visual depth)))
+
+
+;;;; Chapter 2. Display Functions
+;;;; ============================
+
+;;;; Opening the Display
+;;;; -------------------
+
+(defcfun ("XOpenDisplay" %open-display) :pointer
+  (display-name :string))
+
+(defun open-display (&optional (display-name (null-pointer)))
+  ;; FIXME: only do this once (but at least once per image load, so not at toplevel)
+  (set-error-handler (callback x-error-handler))
+  (let ((display (%open-display display-name)))
+    (when (null-pointer-p display)
+      (error "Unable to open display"))
+    display))
+
+(defmacro with-current-display (dpy-sym &body body)
+  `(let ((,dpy-sym (open-display)))
+     (unwind-protect
+          (progn ,@body)
+       (close-display ,dpy-sym))))
+
+(defcfun ("XBlackPixel" black-pixel) :unsigned-long
+  (display-ptr :pointer)
+  (screen :int))
+
+(defcfun ("XWhitePixel" white-pixel) :unsigned-long
+  (display-ptr :pointer)
+  (screen :int))
+
+(defcfun ("XConnectionNumber" connection-number) :int
+  (display-ptr :pointer))
+
+(defcfun ("XDefaultColormap" default-colormap) colormap
+  (display-ptr :pointer)
+  (screen :int))
+
+(defcfun ("XDefaultDepth" default-depth) :int
+  (display-ptr :pointer)
+  (screen :int))
+
+;; XListDepths
+
+(defcfun ("XDefaultGC" default-gc) gcontext
+  (display-ptr :pointer)
+  (screen :int))
+
+(defcfun ("XDefaultRootWindow" default-root-window) window
+  (display-ptr :pointer))
+
+;; XDefaultScreenOfDisplay
+;; XScreenOfDisplay
+
+(defcfun ("XDefaultScreen" default-screen) :int
+  (display-ptr :pointer))
+
+(defcfun ("XDefaultVisual" default-visual) (:pointer (:struct visual))
+  (display-ptr :pointer)
+  (screen :int))
+
+(defcfun ("XDisplayCells" display-cells) :int
+  (display-ptr :pointer)
+  (screen :int))
+
+(defcfun ("XDisplayPlanes" display-planes) :int
+  (display-ptr :pointer)
+  (screen :int))
+
+;; XDisplayString
+;; XExtendedMaxRequestSize
+;; XMaxRequestSize
+;; XLastKnownRequestProcessed
+;; XNextRequest
+;; XProtocolVersion
+;; XProtocolRevision
+;; XQLength
+
+(defcfun ("XRootWindow" root-window) :int
+  (display-ptr :pointer)
+  (screen :int))
+
+(defcfun ("XScreenCount" screen-count) :int
+  (display-ptr :pointer))
+
+;; XServerVendor
+;; XVendorRelease
+
+;;;; Image Format Functions and Macros
+;;;; ---------------------------------
+
+(defcstruct x-pixmap-format-values
+  (depth :int)
+  (bits-per-pixel :int)
+  (scanline-pad :int))
+
+;; XListPixmapFormats
+
+(defcfun ("XImageByteOrder" image-byte-order) :int
+  (display-ptr :pointer))
+
+(defcfun ("XBitmapUnit" bitmap-unit) :int
+  (display-ptr :pointer))
+
+(defcfun ("XBitmapBitOrder" bitmap-bit-order) :int
+  (display-ptr :pointer))
+
+(defcfun ("XBitmapPad" bitmap-pad) :int
+  (display-ptr :pointer))
+
+(defcfun ("XDisplayHeight" display-height) :int
+  (display-ptr :pointer)
+  (screen :int))
+
+(defcfun ("XDisplayHeightMM" display-height-mm) :int
+  (display-ptr :pointer)
+  (screen :int))
+
+(defcfun ("XDisplayWidth" display-width) :int
+  (display-ptr :pointer)
+  (screen :int))
+
+(defcfun ("XDisplayWidthMM" display-width-mm) :int
+  (display-ptr :pointer)
+  (screen :int))
+
+;;;; Screen Information Macros
+;;;; -------------------------
+
+;; TODO none of these are implemented for now,
+;; as they seem to be redundant with those above.
+
+;;;; Generating a NoOperation Protocol Request
+;;;; -----------------------------------------
+
+(defcfun ("XNoOp" no-op) :int
+  (display-ptr :pointer))
+
+;;;; Freeing Client-Created Data
+;;;; ---------------------------
+
+(defcfun ("XFree" free) :int
+  (data :pointer))
+
+;;;; Closing the Display
+;;;; -------------------
+
+(defcfun ("XCloseDisplay" close-display) :int
+  (display-ptr :pointer))
+
+(defcfun ("XSetCloseDownMode" set-close-down-mode) :int
+  (display-ptr :pointer)
+  (close-mode :int))
+
+;;;; Using Xlib with Threads
+;;;; -----------------------
+
+(defcfun ("XInitThreads" init-threads) x-status)
+
+(defcfun ("XLockDisplay" lock-display) :void
+  (display-ptr :pointer))
+
+(defcfun ("XUnlockDisplay" unlock-display) :void
+  (display-ptr :pointer))
+
+;;;; Using Internal Connections
+;;;; --------------------------
+
+(defctype watch-proc :pointer)
+
+(defcfun ("XAddConnectionWatch" add-connection-watch) x-status
+  (display :pointer)
+  (procedure watch-proc)
+  (client-data :pointer))
+
+(defcfun ("XRemoveConnectionWatch" remove-connection-watch) x-status
+  (display :pointer)
+  (procedure watch-proc)
+  (client-data :pointer))
+
+(defcfun ("XProcessInternalConnection" process-internal-connection) :void
+  (display :pointer)
+  (fd :int))
+
+;; XInternalConnectionNumbers
+
+;;;; Chapter 3. Window Functions
+;;;; ===========================
+
+;;;; Visual Types
+;;;; ------------
+
+(defcfun ("XVisualIDFromVisual" visual-id-from-visual) visualid
+  (visual (:pointer (:struct visual))))
+
+;;;; Window Attributes
+;;;; -----------------
+
+(defcenum (x-window-class :int)
+  (:copy-from-parent 0)
+  (:input-output 1)
+  (:input-only 2))
+
+(defcstruct x-window-attributes
+  ;; FIXME: figure out better types for fields that are enums/bits
+  (x :int) (y :int)
+  (width :int) (height :int)
+  (depth :int)
+  (visual (:pointer (:struct visual)))
+  (root window)
+  (class :int)
+  (bit-gravity :int)
+  (win-gravity :int)
+  (backing-store :int)
+  (backing-planes :unsigned-long)
+  (backing-pixel :unsigned-long)
+  (save-under :boolean)
+  (colormap colormap)
+  (map-installed :boolean)
+  (map-state :int)
+  (all-event-masks :long)
+  (your-event-mask :long)
+  (override-redirect :boolean)
+  (screen :pointer))
+
+(defbitfield x-window-attributes-flags
+  (:cw-back-pixmap       #x0001)
+  :cw-back-pixel
+  :cw-border-pixmap
+  :cw-border-pixel
+  :cw-bit-gravity
+  :cw-win-gravity
+  :cw-backing-store
+  :cw-backing-planes
+  :cw-backing-pixel
+  :cw-override-redirect
+  :cw-save-under
+  :cw-event-mask
+  :cw-dont-propagate
+  :cw-colormap
+  :cw-cursor)
+
+(defcstruct set-window-attributes
+  (bg-pixmap pixmap)
+  (bg-pixel :unsigned-long)
+  (border-pixmap pixmap)
+  (border-pixel :unsigned-long)
+  (bit-gravity :int)
+  (win-gravity :int)
+  (backing-store :int)
+  (backing-planes :unsigned-long)
+  (backing-pixel :unsigned-long)
+  (save-under :boolean)
+  (event-mask :long)
+  (do-not-propagate-mask :long)
+  (override-redirect :boolean)
+  (cmap colormap)
+  (curs cursor))
+
+;;;; Creating Windows
+;;;; ----------------
+
+(defcfun ("XCreateWindow" %create-window) window
+  (display-ptr :pointer)
+  (parent window)
+  (x :int) (y :int)
+  (width :int) (height :int)
+  (border-width :int)
+  (depth :int)
+  (win-class x-window-class)
+  (visual :pointer)
+  (value-mask x-window-attributes-flags)
+  (attributes (:pointer (:struct set-window-attributes))))
+
+(defun create-window (dpy parent x y width height
+                      background depth visual colormap
+                      event-flags)
+  (with-foreign-object (win-attrs '(:struct set-window-attributes))
+    (with-foreign-slots ((cmap event-mask bg-pixel border-pixel)
+                         win-attrs (:struct set-window-attributes))
+      (setf cmap colormap
+            event-mask (foreign-bitfield-value 'x-event-mask-flags event-flags)
+            bg-pixel background
+            border-pixel 0)
+      (%create-window
+       dpy parent x y width height 0 ; border-width
+       depth :input-output visual
+       '(:cw-colormap :cw-event-mask :cw-border-pixel :cw-back-pixel)
+       win-attrs))))
+
+(defcfun ("XCreateSimpleWindow" create-simple-window) window
+  (display-ptr :pointer)
+  (parent window)
+  (x :int) (y :int)
+  (width :int) (height :int)
+  (border-width :int)
+  (background :int))
+
+;;;; Destroying Windows
+;;;; ------------------
+
+(defcfun ("XDestroyWindow" destroy-window) :int
+  (display-ptr :pointer)
+  (win window))
+
+(defcfun ("XDestroySubwindows" destroy-subwindows) :int
+  (display-ptr :pointer)
+  (win window))
+
+;;;; Mapping Windows
+;;;; ---------------
+
+(defcfun ("XMapWindow" map-window) :int
+  (display-ptr :pointer)
+  (win window))
+
+(defcfun ("XMapRaised" map-raised) :int
+  (display-ptr :pointer)
+  (win window))
+
+(defcfun ("XMapSubwindows" map-subwindows) :int
+  (display-ptr :pointer)
+  (win window))
+
+;;;; Unmapping Windows
+;;;; -----------------
+
+(defcfun ("XUnmapWindow" unmap-window) :int
+  (display-ptr :pointer)
+  (win window))
+
+(defcfun ("XUnmapSubwindows" unmap-subwindows) :int
+  (display-ptr :pointer)
+  (win window))
+
+;;;; Configuring Windows
+;;;; -------------------
+
+(defbitfield x-window-configure-flags
+  :cw-x
+  :cw-y
+  :cw-width
+  :cw-height
+  :cw-border-width
+  :cw-sibling
+  :cw-stack-mode)
+
+(defcstruct x-window-changes
+  (x :int)
+  (y :int)
+  (width :int)
+  (height :int)
+  (border-width :int)
+  (sibling window)
+  (stack-mode :int))
+
+(defcfun ("XConfigureWindow" %configure-window) :int
+  (display-ptr :pointer)
+  (win window)
+  (value-mask x-window-configure-flags)
+  (values (:pointer (:struct x-window-changes))))
+
+(defun set-geometry (dpy win x y width height)
+  (with-foreign-object (changes '(:struct x-window-changes))
+    (setf (foreign-slot-value changes '(:struct x-window-changes) 'x) x
+          (foreign-slot-value changes '(:struct x-window-changes) 'y) y
+          (foreign-slot-value changes '(:struct x-window-changes) 'width) width
+          (foreign-slot-value changes '(:struct x-window-changes) 'height) height)
+    (%configure-window dpy win
+                       (foreign-bitfield-value
+                        'x-window-configure-flags
+                        '(:cw-x :cw-y :cw-width :cw-height))
+                       changes)))
+
+(defcfun ("XMoveWindow" move-window) :int
+  (display-ptr :pointer)
+  (win window)
+  (x :int)
+  (y :int))
+
+(defcfun ("XResizeWindow" resize-window) :int
+  (display-ptr :pointer)
+  (win window)
+  (width :int)
+  (height :int))
+
+(defcfun ("XMoveResizeWindow" move-resize-window) :int
+  (display-ptr :pointer)
+  (win window)
+  (x :int)
+  (y :int)
+  (width :int)
+  (height :int))
+
+(defcfun ("XSetWindowBorderWidth" set-window-border-width) :int
+  (display-ptr :pointer)
+  (win window)
+  (width :int))
+
+;;;; Changing Window Stacking Order
+;;;; ------------------------------
+
+(defcfun ("XRaiseWindow" raise-window) :int
+  (display-ptr :pointer)
+  (win window))
+
+(defcfun ("XLowerWindow" lower-window) :int
+  (display-ptr :pointer)
+  (win window))
+
+(defcfun ("XCirculateSubwindows" circulate-subwindows) :int
+  (display-ptr :pointer)
+  (win window)
+  (direction :int))
+
+(defcfun ("XCirculateSubwindowsUp" circulate-subwindows-up) :int
+  (display-ptr :pointer)
+  (win window))
+
+(defcfun ("XCirculateSubwindowsDown" circulate-subwindows-down) :int
+  (display-ptr :pointer)
+  (win window))
+
+;; XRestackWindows
+
+;;;; Changing Window Attributes
+;;;; --------------------------
+
+(defcfun ("XChangeWindowAttributes" change-window-attributes) :int
+  (display-ptr :pointer)
+  (win window)
+  (value-mask x-window-attributes-flags)
+  (values (:pointer (:struct set-window-attributes))))
+
+(defcfun ("XSetWindowBorder" set-window-border) :int
+  (display-ptr :pointer)
+  (win window)
+  (border-pixel :unsigned-long))
+
+(defcfun ("XSetWindowBorderPixmap" set-window-border-pixmap) :int
+  (display-ptr :pointer)
+  (win window)
+  (border-pixmap pixmap))
+
+(defcfun ("XSetWindowColormap" set-window-colormap) :int
+  (display-ptr :pointer)
+  (win window)
+  (cmap colormap))
+
+(defcfun ("XDefineCursor" define-cursor) :int
+  (display-ptr :pointer)
+  (win window)
+  (cursor cursor))
+
+(defcfun ("XUndefineCursor" undefine-cursor) :int
+  (display-ptr :pointer)
+  (win window))
+
+;;;; Chapter 4. Window Information Functions
+;;;; =======================================
+
+;;;; Obtaining Window Information
+;;;; ----------------------------
+
+(defcfun ("XQueryTree" %query-tree) x-status
+  (display-ptr :pointer)
+  (window window)
+  (root-return (:pointer window))
+  (parent-return (:pointer window))
+  (children-return (:pointer (:pointer window)))
+  (n-children-return (:pointer :unsigned-int)))
+
+(defun query-tree (dpy win)
+  (with-foreign-objects ((root 'window)
+                         (parent 'window)
+                         (children :pointer)
+                         (n-children :unsigned-int))
+    (%query-tree dpy win root parent children n-children)
+    (let* ((n (mem-ref n-children :unsigned-int))
+           (cp (mem-aref children '(:pointer window))))
+      (prog1
+        (list :root (mem-ref root 'window)
+              :parent (mem-ref parent 'window)
+              :children (loop for i from 0 to (1- n)
+                              collect (mem-ref
+                                       (mem-aref children '(:pointer window) i)
+                                       'window))
+              :n-children n)
+        (unless (null-pointer-p cp)
+          (free cp))))))
+
+(defcfun ("XGetWindowAttributes" %get-window-attributes) x-status
+  (display :pointer)
+  (window window)
+  (window-attributes-return (:pointer (:struct x-window-attributes))))
+
+(defun get-window-attributes (display win)
+  (with-foreign-object (attr '(:struct x-window-attributes))
+    (%x-get-window-attributes display win attr)
+    (mem-aref attr '(:struct x-window-attributes))))
+
+(defcfun ("XGetGeometry" %get-geometry) x-status
+  (display-ptr :pointer)
+  (d drawable)
+  (root-return :pointer)
+  (x-return :pointer)
+  (y-return :pointer)
+  (width-return :pointer)
+  (height-return :pointer)
+  (border-width-return :pointer)
+  (depth-return :pointer))
+
+(defun get-geometry (dpy win)
+  (with-foreign-objects ((root 'window) (x :int) (y :int)
+                         (width :unsigned-int) (height :unsigned-int)
+                         (border-width :unsigned-int) (depth :unsigned-int))
+    (%get-geometry dpy win root x y width height border-width depth)
+    (list :root (mem-ref root 'window)
+          :x (mem-ref x :int) :y (mem-ref y :int)
+          :width (mem-ref width :unsigned-int)
+          :height (mem-ref height :unsigned-int)
+          :border-width (mem-ref border-width :unsigned-int)
+          :depth (mem-ref depth :unsigned-int))))
+
+
+;;;; Translating Screen Coordinates
+;;;; ------------------------------
+
+(defcfun ("XTranslateCoordinates" translate-coordinates) :int
+  (display-ptr :pointer)
+  (src-w window)
+  (dest-w window)
+  (src-x :int)
+  (src-y :int)
+  (dest-x-return (:pointer :int))
+  (dest-y-return (:pointer :int))
+  (child-return (:pointer window)))
+
+(defcfun ("XQueryPointer" query-pointer) :int
+  (display-ptr :pointer)
+  (win window)
+  (dest-w window)
+  (root-return (:pointer window))
+  (child-return (:pointer window))
+  (root-x-return (:pointer :int))
+  (root-y-return (:pointer :int))
+  (win-x-return (:pointer :int))
+  (win-y-return (:pointer :int))
+  (mask-return (:pointer :unsigned-int)))
+
+;;;; Properties and Atoms
+;;;; --------------------
+
+(defctype x-atom :unsigned-long)
+
+(defcfun ("XInternAtom" intern-atom) x-atom
+  (display-ptr :pointer)
+  (atom-name :string)
+  (only-if-exists :boolean))
+
+;; XInternAtoms
+
+(defcfun ("XGetAtomName" %get-atom-name) :pointer
+  (display-ptr :pointer)
+  (atom x-atom))
+
+(defun get-atom-name (display-ptr atom)
+  (let ((p (%get-atom-name display-ptr atom)))
+    (prog1 (foreign-string-to-lisp p)
+      (free p))))
+
+;; XGetAtomNames
+
+;;;; Obtaining and Changing Window Properties
+;;;; ----------------------------------------
+
+;; XGetWindowProperty
+;; XListProperties
+;; XChangeProperty
+;; XRotateWindowProperties
+;; XDeleteProperty
+
+;;;; Selections
+;;;; ----------
+
+;; XSetSelectionOwner
+;; XGetSelectionOwner
+;; XConvertSelection
+
+;;;; Chapter 5. Pixmap and Cursor Functions
+;;;; ======================================
+
+;;;; Creating and Freeing Pixmaps
+;;;; ----------------------------
+
+(defcfun ("XCreatePixmap" create-pixmap) pixmap
+  (display-ptr :pointer)
+  (d drawable)
+  (width :uint)
+  (height :uint)
+  (depth :uint))
+
+(defcfun ("XFreePixmap" free-pixmap) :int
+  (display-ptr :pointer)
+  (p pixmap))
+
+
+;;;; Creating, Recoloring, and Freeing Cursors
+;;;; -----------------------------------------
+
+(defcstruct xcolor
+  (pixel :ulong)
+  (red :ushort)
+  (green :ushort)
+  (blue :ushort)
+  (flags :char)
+  (pad :char))
+
+(defcfun ("XCreateFontCursor" create-font-cursor) cursor
+  (display-ptr :pointer)
+  (shape x-cursor-shape))
+
+(defcfun ("XCreatePixmapCursor" create-pixmap-cursor) cursor
+  (display-ptr :pointer)
+  (src pixmap) (mask pixmap)
+  (foreground-color (:pointer (:struct xcolor)))
+  (background-color (:pointer (:struct xcolor)))
+  (x :uint)
+  (y :uint))
+
+(defcfun ("XFreeCursor" free-cursor) :int
+  (display-ptr :pointer) (cursor cursor))
+
+
+;;;; Chapter 6. Color Management Functions
+;;;; =====================================
+
+;; For now, we just treat colors as 24-bit unsigned integers.
+
+(defun color-red (color)
+  (ldb (byte 8 16) color))
+
+(defun color-green (color)
+  (ldb (byte 8 8) color))
+
+(defun color-blue (color)
+  (ldb (byte 8 0) color))
+
+;;;; Creating, Copying and Destroying Colormaps
+;;;; ------------------------------------------
+
+(defcenum (x-alloc :int)
+  (:alloc-none)
+  (:alloc-all))
+
+(defcfun ("XCreateColormap" create-colormap) colormap
+  (display-ptr :pointer)
+  (win window)
+  (visual-ptr :pointer)
+  (alloc x-alloc))
+
+
+;;;; Chapter 7. Graphics Context Functions
+;;;; =====================================
+
+;;;; Manipulating Graphics Context/State
+;;;; -----------------------------------
+
+(defcenum xgcvalues-function
+  (:GXclear #x0)
+  :GXand
+  :GXandReverse
+  :GXcopy
+  :GXandInverted
+  :GXnoop
+  :GXxor
+  :GXor
+  :GXnor
+  :GXequiv
+  :GXinvert
+  :GXorReverse
+  :GXcopyInverted
+  :GXorInverted
+  :GXnand
+  :GXset)
+
+(defcenum x-line-style
+  (:solid 0) :on-off-dash :double-dash)
+
+(defcstruct xgcvalues
+  (:function xgcvalues-function)
+  (:plane-mask :ulong)
+  (:foreground :ulong)
+  (:background :ulong)
+  (:line-width :int)
+  (:line-style x-line-style)
+  (:cap-style :int)
+  (:join-style :int)
+  (:fill-style :int)
+  (:fill-rule :int)
+  (:arc-mode :int)
+  (:tile pixmap)
+  (:stipple pixmap)
+  (:ts-x-origin :int)
+  (:ts-y-origin :int)
+  (:font font)
+  (:subwindow-mode :int)
+  (:graphics-exposures :boolean)
+  (:clip-x-origin :int)
+  (:clip-y-origin :int)
+  (:clip-mask pixmap)
+  (:dash-offset :int)
+  (:dashes :char))
+
+;; N.B.: we depend on the field names below being identical
+;; keyword-symbols as the struct fields of xgcvalues above!
+(defbitfield xgcvalues-flags
+  (:function #x0001) :plane-mask :foreground :background
+  :line-width :line-style :cap-style :join-style :fill-style :fill-rule
+  :tile :stipple :ts-x-origin :ts-y-origin :font :subwindow-mode
+  :graphics-exposures :clip-x-origin :clip-y-origin :clip-mask
+  :dash-offset :dashes :arc-mode)
+
+(defcfun ("XCreateGC" %create-gc) gcontext
+  (display-ptr :pointer)
+  (d drawable)
+  (value-mask xgcvalues-flags)
+  (xgc-values-ptr (:pointer (:struct xgcvalues))))
+
+(defun create-gc (display drawable &rest attrs)
+  (let ((names))
+    (with-foreign-object (xgc '(:struct xgcvalues))
+      (loop for a in attrs by #'cddr
+            for v in (cdr attrs) by #'cddr
+            do (progn
+                 (push a names)
+                 (setf (foreign-slot-value xgc '(:struct xgcvalues) a)
+                       v))) ;; FIXME conversion for non-numeric fields
+      (%create-gc display drawable
+                  (foreign-bitfield-value 'xgcvalues-flags names)
+                  xgc))))
+
+(defcfun ("XFreeGC" free-gc) :int
+  (display-ptr :pointer)
+  (gc gcontext))
+
+
+;;;; Chapter 8. Graphics Functions
+;;;; =============================
+
+;;;; Drawing Points, Lines, Rectangles, and Arcs
+;;;; -------------------------------------------
+
+(defcstruct x-point
+  (x :short)
+  (y :short))
+
+(defcenum x-coord-mode
+  (:origin 0) :previous)
+
+(defcfun ("XDrawLine" draw-line) :int
+  (display-ptr :pointer)
+  (d drawable)
+  (gc gcontext)
+  (x1 :int)
+  (y1 :int)
+  (x2 :int)
+  (y2 :int))
+
+(defcfun ("XDrawLines" %draw-lines) :int
+  (display-ptr :pointer)
+  (d drawable)
+  (gc gcontext)
+  (points (:pointer (:struct x-point)))
+  (n-points :int)
+  (mode x-coord-mode))
+
+(defun draw-lines (display drawable gc coords)
+  (let ((n-pts (/ (length coords) 2)))
+    (with-foreign-object (xpt '(:struct x-point) n-pts)
+      (loop for px in coords by #'cddr
+            for py in (cdr coords) by #'cddr
+            for i = 0 then (1+ i)
+            do (let ((pt (mem-aptr xpt '(:struct x-point) i)))
+                 (with-foreign-slots ((x y) pt (:struct x-point))
+                   (setf x px y py))))
+      (%draw-lines display drawable gc xpt n-pts :origin))))
+
+(defcfun ("XDrawRectangle" draw-rectangle) :int
+  (display-ptr :pointer)
+  (d drawable)
+  (gc gcontext)
+  (x :int)
+  (y :int)
+  (width :int)
+  (height :int))
+
+;;;; Filling Areas
+;;;; -------------
+
+(defcfun ("XFillRectangle" fill-rectangle) :int
+  (display-ptr :pointer)
+  (d drawable)
+  (gc gcontext)
+  (x :int)
+  (y :int)
+  (width :uint)
+  (height :uint))
+
+
+;;;; Chapter 9. Window and Session Manager Functions
+;;;; ===============================================
+
+;;;; Changing the Parent of a Window
+;;;; -------------------------------
+
+(defcfun ("XReparentWindow" reparent-window) :void
+  (display :pointer)
+  (window window)
+  (parent window)
+  (x :int)
+  (y :int))
+
+
+;;;; Chapter 10. Events
+;;;; ==================
+
+(defbitfield x-event-mask-flags
+  (:no-event-mask       #x0000)
+  (:key-press-mask      #x0001)
+  :key-release-mask
+  :button-press-mask
+  :button-release-mask
+  :enter-window-mask
+  :leave-window-mask
+  :pointer-motion-mask
+  :pointer-motion-hint-mask
+  :button1-motion-mask
+  :button2-motion-mask
+  :button3-motion-mask
+  :button4-motion-mask
+  :button5-motion-mask
+  :button-motion-mask
+  :keymap-state-mask
+  :exposure-mask
+  :visibility-change-mask
+  :structure-notify-mask
+  :resize-redirect-mask
+  :substructure-notify-mask
+  :substructure-redirect-mask
+  :focus-change-mask
+  :property-change-mask
+  :colormap-change-mask
+  :owner-grab-buttons-mask)
+
+(defcenum x-event-name
+  (:key-press 2)
+  :key-release
+  :button-press
+  :button-release
+  :motion-notify
+  :enter-notify
+  :leave-notify
+  :focus-in
+  :focus-out
+  :keymap-notify
+  :expose
+  :graphics-expose
+  :no-expose
+  :visibility-notify
+  :create-notify
+  :destroy-notify
+  :unmap-notify
+  :map-notify
+  :map-request
+  :reparent-notify
+  :configure-notify
+  :configure-request
+  :gravity-notify
+  :resize-request
+  :circulate-notify
+  :circulate-request
+  :property-notify
+  :selection-clear
+  :selection-request
+  :selection-notify
+  :colormap-notify
+  :client-message
+  :mapping-notify
+  :generic-event
+  (:last-event 36))
+
+(defctype x-time :unsigned-long)
+
+(defcstruct x-key-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (root window)
+  (subwin window)
+  (time x-time)
+  (x :int) (y :int)
+  (x-root :int) (y-root :int)
+  (state :unsigned-int)
+  (keycode :unsigned-int)
+  (same-screen :boolean))
+
+(defctype x-key-pressed-event (:struct x-key-event))
+(defctype x-key-released-event (:struct x-key-event))
+
+(defcstruct x-button-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (root window)
+  (subwin window)
+  (time x-time)
+  (x :int) (y :int)
+  (x-root :int) (y-root :int)
+  (state :unsigned-int)
+  (button :unsigned-int)
+  (same-screen :boolean))
+
+(defctype x-button-pressed-event (:struct x-button-event))
+(defctype x-button-released-event (:struct x-button-event))
+
+(defcstruct x-motion-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (root window)
+  (subwin window)
+  (time x-time)
+  (x :int) (y :int)
+  (x-root :int) (y-root :int)
+  (state :unsigned-int)
+  (is-hint :char)
+  (same-screen :boolean))
+
+(defctype x-pointer-moved-event (:struct x-motion-event))
+
+(defcstruct x-crossing-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (root window)
+  (subwin window)
+  (time x-time)
+  (x :int) (y :int)
+  (x-root :int) (y-root :int)
+  (mode :int)
+  (detail :int)
+  (same-screen :boolean)
+  (focus :boolean)
+  (state :unsigned-int))
+
+(defctype x-enter-window-event (:struct x-crossing-event))
+(defctype x-leave-window-event (:struct x-crossing-event))
+
+(defcunion x-client-message-event-data
+  (b :char :count 20)
+  (s :short :count 10)
+  (l :long :count 5))
+
+(defcstruct x-client-message-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (message-type x-atom)
+  (format :int)
+  (data (:union x-client-message-event-data)))
+
+(defcstruct x-expose-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (x :int) (y :int)
+  (width :int) (height :int)
+  (count :int))
+
+(defcstruct x-graphics-expose-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (x :int) (y :int)
+  (width :int) (height :int)
+  (count :int)
+  (major-code :int) (minor-code :int))
+
+(defcstruct x-no-expose-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (major-code :int) (minor-code :int))
+
+(defcstruct x-configure-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (event window)
+  (win window)
+  (x :int) (y :int)
+  (width :int) (height :int)
+  (border-width :int)
+  (above window)
+  (override-redirect :boolean))
+
+(defcstruct x-configure-request-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (parent window)
+  (win window)
+  (x :int) (y :int)
+  (width :int) (height :int)
+  (border-width :int)
+  (above window)
+  (detail :int)
+  (value-mask :unsigned-long))
+
+(defcstruct x-circulate-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (event window)
+  (win window)
+  (place :int))
+
+(defcstruct x-circulate-request-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (parent window)
+  (win window)
+  (place :int))
+
+(defcstruct x-property-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (atom x-atom)
+  (time x-time)
+  (state :int))
+
+(defcstruct x-selection-clear-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (selection x-atom)
+  (time x-time))
+
+(defcstruct x-selection-request-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (owner window)
+  (requestor window)
+  (selection x-atom)
+  (target x-atom)
+  (property x-atom)
+  (time x-time))
+
+(defcstruct x-selection-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (requestor window)
+  (selection x-atom)
+  (target x-atom)
+  (property x-atom)
+  (time x-time))
+
+(defcstruct x-colormap-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (cmap colormap)
+  (new :boolean)
+  (state :int))
+
+(defcstruct x-mapping-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (request :int)
+  (first-keycode :int)
+  (count :int))
+
+(defcstruct x-gravity-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (event window)
+  (win window)
+  (x :int) (y :int))
+
+(defcstruct x-resize-request-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (width :int) (height :int))
+
+(defcstruct x-map-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (event window)
+  (win window)
+  (override-redirect :boolean))
+
+(defcstruct x-unmap-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (event window)
+  (win window)
+  (from-configure :boolean))
+
+(defcstruct x-map-request-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (parent window)
+  (win window))
+
+(defcenum visibility-state
+  (:unobscured 0)
+  (:partially-obscured 1)
+  (:fully-obscured 2))
+
+(defcstruct x-visibility-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (state visibility-state))
+
+(defcstruct x-focus-change-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (mode :int)
+  (detail :int))
+
+(defctype x-focus-in-event (:struct x-focus-change-event))
+(defctype x-focus-out-event (:struct x-focus-change-event))
+
+(defcstruct x-keymap-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (win window)
+  (key-vector :char :count 32))
+
+(defcstruct x-create-window-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (parent window)
+  (win window)
+  (x :int)
+  (y :int)
+  (width :int)
+  (height :int)
+  (border-width :int)
+  (override-redirect :boolean))
+
+(defcstruct x-destroy-window-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (event window)
+  (win window))
+
+(defcstruct x-reparent-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (event window)
+  (win window)
+  (parent window)
+  (x :int)
+  (y :int)
+  (override-redirect :boolean))
+
+(defcstruct x-generic-event
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (extension :int)
+  (evtype :int))
+
+(defcstruct x-generic-event-cookie
+  (type :int)
+  (serial :unsigned-long)
+  (send-event :boolean)
+  (display-ptr :pointer)
+  (extension :int)
+  (evtype :int)
+  (cookie :unsigned-int)
+  (data :pointer))
+
+(defcunion x-event
+  (type :int)
+  (pad :long :count 24))
+
+(defcstruct x-compose-status
+  (compose-ptr :pointer) (chars-matched :int))
+
+(defctype x-queued-mode :int)
+
+
+;;;; Chapter 11. Event Handling Functions
+;;;; ====================================
+
+;;;; Selecting Events
+;;;; ----------------
+
+(defcfun ("XSelectInput" select-input) :void
+  (display :pointer)
+  (window window)
+  (event-mask x-event-mask-flags))
+
+;;;; Handling the Output Buffer
+;;;; --------------------------
+
+(defcfun ("XFlush" flush) :int
+  (display-ptr :pointer))
+
+(defcfun ("XSync" sync) :int
+  (display-ptr :pointer)
+  (discard :boolean))
+
+;;;; Event Queue Management
+;;;; ----------------------
+
+(defcfun ("XEventsQueued" events-queued) :int
+  (display-ptr :pointer)
+  (mode x-queued-mode))
+
+(defcfun ("XPending" %pending) :int
+  (display-ptr :pointer))
+
+(defun pending (display-ptr)
+  (not (zerop (%pending display-ptr))))
+
+;;;; Manipulating the Event Queue
+;;;; ----------------------------
+
+(defcfun ("XNextEvent" next-event) :int
+  (display-ptr :pointer)
+  (evt (:pointer (:union x-event))))
+
+(defcfun ("XPeekEvent" peek-event) :int
+  (display-ptr :pointer)
+  (evt (:pointer (:union x-event))))
+
+(defcfun ("XGetEventData" get-event-data) :boolean
+  (display-ptr :pointer)
+  (cookie (:pointer (:struct x-generic-event-cookie))))
+
+(defcfun ("XFreeEventData" free-event-data) :void
+  (display-ptr :pointer)
+  (cookie (:pointer (:struct x-generic-event-cookie))))
+
+(defun event-type-to-struct (type)
+  (case type
+    (:button-press 'x-button-event)
+    (:button-release 'x-button-event)
+    (:circulate-notify 'x-circulate-event)
+    (:circulate-request 'x-circulate-request-event)
+    (:client-message 'x-client-message-event)
+    (:colormap-notify 'x-colormap-event)
+    (:configure-notify 'x-configure-event)
+    (:configure-request 'x-configure-request-event)
+    (:create-notify 'x-create-window-event)
+    (:destroy-notify 'x-destroy-window-event)
+    (:enter-notify 'x-crossing-event)
+    (:expose 'x-expose-event)
+    (:focus-in 'x-focus-change-event)
+    (:focus-out 'x-focus-change-event)
+    (:graphics-expose 'x-graphics-expose-event)
+    (:gravity-notify 'x-gravity-event)
+    (:key-press 'x-key-event)
+    (:key-release 'x-key-event)
+    (:keymap-notify 'x-keymap-event)
+    (:leave-notify 'x-crossing-event)
+    (:map-notify 'x-map-event)
+    (:map-request 'x-map-request-event)
+    (:mapping-notify 'x-mapping-event)
+    (:motion-notify 'x-motion-event)
+    (:no-expose 'x-no-expose-event)
+    (:property-notify 'x-property-event)
+    (:reparent-notify 'x-reparent-event)
+    (:resize-request 'x-resize-request-event)
+    (:selection-clear 'x-selection-clear-event)
+    (:selection-notify 'x-selection-event)
+    (:selection-request 'x-selection-request-event)
+    (:unmap-notify 'x-unmap-event)
+    (:visibility-notify 'x-visibility-event)
+    (t (error (format nil "No struct for type: ~s" type)))))
+
+(defun wait-for-next-event (dpy timeout evt)
+  (flush dpy)
+  (loop
+    (if (pending dpy)
+        (progn
+          (next-event dpy evt)
+          (return-from wait-for-next-event t))
+        (let* ((x11-fd (connection-number dpy))
+               (fds (posix:poll (list x11-fd)
+                                :evts '(:in :error :hup :invalid)
+                                :timeout (round (* 1000.0 timeout))))
+               (fd1 (car fds)))
+          (unless (and fd1 (= (car fd1) x11-fd) (eq (cadr fd1) :in))
+            (return-from wait-for-next-event nil))))))
+
+(defmacro event-case ((dpy timeout evt-sym) &body body)
+  `(with-foreign-object (,evt-sym '(:union x-event))
+    (when (wait-for-next-event ,dpy ,timeout ,evt-sym)
+      (with-foreign-slots ((type) ,evt-sym (:union x-event))
+        (case (foreign-enum-keyword 'x-event-name type :errorp nil)
+          ,@(loop for c in body
+             collect
+             (destructuring-bind (typ bindings &body b) c
+               (let* ((struct (event-type-to-struct typ))
+                      (our-bindings (mapcar #'our-symbol bindings))
+                      (let-pairs (mapcar #'list bindings our-bindings)))
+                 `(,typ
+                   (with-foreign-slots (,our-bindings ,evt-sym (:struct ,struct))
+                     (let ,let-pairs
+                       ,@b)))))))))))
+
+;;;; Sending Events to Other Applications
+;;;; ------------------------------------
+
+(defcfun ("XSendEvent" send-event) :int
+  (display-ptr :pointer)
+  (win window)
+  (propogate :boolean)
+  (event-mask :long)
+  (event-send :pointer))
+
+;;;; Handling Protocol Errors
+;;;; ------------------------
+
+(defconstant +status-success+ 0)
+(defconstant +status-bad-request+ 1)
+(defconstant +status-bad-value+ 2)
+(defconstant +status-bad-window+ 3)
+;; bad-pixmap bad-atom bad-cursor bad-font bad-match bad-drawable bad-access
+;; bad-alloc bad-color bad-gc bad-id-choice bad-name bad-length
+;; bad-implementation=17
+
+(defcstruct x-error-event
+  (type :int)
+  (display-ptr :pointer)
+  (resource-id xid)
+  (serial :unsigned-long)
+  (error-code :unsigned-char)
+  (request-code :unsigned-char)
+  (minor-code :unsigned-char))
+
+(defcallback x-error-handler :int
+    ((display :pointer)
+     (event (:pointer (:struct x-error-event))))
+  (declare (ignorable display))
+  (restart-case
+      (with-foreign-slots ((type display-ptr serial error-code
+                                 request-code minor-code resource-id)
+                           event (:struct x-error-event))
+        (let ((message (with-foreign-pointer-as-string (m 256)
+                         (get-error-text display-ptr error-code m 256))))
+          (format t "~&X error ~s: ~a, opcode ~s . ~s, resource id ~s, serial ~s~%"
+                  error-code message request-code minor-code resource-id serial)
+          (error "X error ~s: ~a, opcode ~s . ~s, resource id ~s, serial ~s"
+                 error-code message request-code minor-code resource-id serial)))
+    (continue () :report "Continue"))
+  0)
+
+(defcfun ("XSetErrorHandler" set-error-handler) :int
+  (handler :pointer))
+
+(defcfun ("XGetErrorText" get-error-text) :int
+  (display-ptr :pointer)
+  (code :int)
+  (buffer :pointer)
+  (length :int))
+
+
+;;;; Chapter 12. Input Device Functions
+;;;; ==================================
+
+;;;; Pointer Grabbing
+;;;; ----------------
+
+(defcenum (grab-mode :int)
+  (:grab-mode-sync 0)
+  (:grab-mode-async 1)
+  (:sync  0)
+  (:async 1))
+
+(defcenum (grab-status :int)
+  (:grab-success       0)
+  (:already-grabbed    1)
+  (:grab-invalid-time  2)
+  (:grab-not-viewable  3)
+  (:grab-frozen        4))
+
+;;;; Keyboard Grabbing
+;;;; -----------------
+
+;;;; Resuming Event Processing
+;;;; -------------------------
+
+;;;; Moving the Pointer
+;;;; ------------------
+
+;;;; Controlling Input Focus
+;;;; -----------------------
+
+(defcenum (revert-to :int)
+  (:none 0)
+  (:root 1)
+  (:parent 2))
+
+(defcfun ("XSetInputFocus" %set-input-focus) :void
+  (display-ptr :pointer)
+  (focus window)
+  (revert-to revert-to)
+  (time x-time))
+
+(defun set-input-focus (display window)
+  (%set-input-focus display window :root 0))
+
+(defcfun ("XGetInputFocus" get-input-focus) :void
+  (display :pointer)
+  (window (:pointer window))
+  (revert-to (:pointer :int)))
+
+
+;;;; Chapter 13. Locales and Internationalized Text Functions
+;;;; ========================================================
+
+
+;;;; Chapter 14. Inter-Client Communication Functions
+;;;; ================================================
+
+;;;; Client to Window Manager Communication
+;;;; --------------------------------------
+
+(defcfun ("XStoreName" %store-name) :int
+  (display-ptr :pointer)
+  (win window)
+  (name :string))
+
+(defun store-name (display window string)
+  (with-foreign-string (s string)
+    (%store-name display window s)))
+
+(defcstruct x-size-hints
+  (flags :long)
+  (x :int)
+  (y :int)
+  (width :int)
+  (height :int)
+  (min-width :int)
+  (min-height :int)
+  (max-width :int)
+  (max-height :int)
+  (width-inc :int)
+  (height-inc :int)
+  (min-aspect-numerator :int)
+  (min-aspect-denominator :int)
+  (max-aspect-numerator :int)
+  (max-aspect-denominator :int)
+  (base-width :int)
+  (base-height :int)
+  ;; FIXME: define an enum for gravity
+  (win-gravity :int))
+
+(defbitfield x-size-hints-mask :long
+  (:us-position 1)
+  :us-size
+  :p-position
+  :p-size
+  :p-min-size
+  :p-max-size
+  :p-resize-inc
+  :p-aspect
+  :p-base-size
+  :p-win-gravity)
+
+(defcfun ("XGetWMNormalHints" %get-wm-normal-hints) x-status
+  (display :pointer)
+  (window window)
+  (hints (:pointer (:struct x-size-hints)))
+  (supplied (:pointer :long)))
+
+(defun get-wm-normal-hints (display window)
+  (with-foreign-objects ((hints '(:struct x-size-hints))
+                         (%mask 'x-size-hints-mask))
+    (%get-wm-normal-hints display window hints %mask)
+    (let ((r nil)
+          (mask (mem-aref %mask 'x-size-hints-mask)))
+      (macrolet ((s (k s)
+                   `(setf r (list* ,k
+                                   (foreign-slot-value hints
+                                                       '(:struct x-size-hints)
+                                                       ',s)
+                                   r))))
+        (when (member :p-min-size mask)
+          (s :min-width min-width)
+          (s :min-height min-height))
+        (when (member :p-max-size mask)
+          (s :max-width max-width)
+          (s :max-height max-height))
+        (when (member :p-resize-inc mask)
+          (s :width-inc width-inc)
+          (s :height-inc height-inc))
+        (when (member :p-base-size mask)
+          (s :base-width base-width)
+          (s :base-height base-height))
+        (when (member :p-aspect mask)
+          (setf r
+                (list* :min-aspect
+                       (list (foreign-slot-value hints '(:struct x-size-hints)
+                                                 'min-aspect-numerator)
+                             (foreign-slot-value hints '(:struct x-size-hints)
+                                                 'min-aspect-denominator))
+                       :max-aspect
+                       (list (foreign-slot-value hints '(:struct x-size-hints)
+                                                 'max-aspect-numerator)
+                             (foreign-slot-value hints '(:struct x-size-hints)
+                                                 'max-aspect-denominator))
+                       r)))
+        r))))
+
+(defcfun ("XSetWMProtocols" %set-wm-protocols) :int
+  (display-ptr :pointer)
+  (win window)
+  (atoms (:pointer x-atom))
+  (count :int))
+
+(defun set-wm-protocols (display window atoms-list)
+  (let ((count (length atoms-list)))
+    (with-foreign-object (atoms 'x-atom count)
+      (loop for i from 0 below count
+            for a in atoms-list
+            do (setf (mem-aref atoms 'x-atom i) (intern-atom display a nil)))
+      (%set-wm-protocols display window atoms count))))
+
+;;;; Client to Session Manager Communication
+;;;; ---------------------------------------
+
+;;;; Standard Colormaps
+;;;; ------------------
+
+
+;;;; Chapter 15. Resource Manager Functions
+;;;; ======================================
+
+
+;;;; Chapter 16. Application Utility Functions
+;;;; =========================================
+
+;;;; Using Latin-1 Keyboard Event Functions
+;;;; --------------------------------------
+
+(defcfun ("XLookupString" %lookup-string) :int
+  (evt (:pointer (:struct x-key-event)))
+  (buffer-return :pointer)
+  (bytes-buffer :int)
+  (keysym-return :pointer)
+  (status-in-out :pointer))
+
+(defun lookup-string (key-event)
+  "Returns the input string corresponding to a keypress."
+  (with-foreign-objects ((buffer :char 32) (keysym 'x-keysym-value))
+    #+ccl(loop for i below 32 do (setf (mem-aref buffer :char i) 0)) ;; buffer is not zeroed in cll
+    (%lookup-string key-event buffer 32 keysym (null-pointer))
+    ;; FIXME: handle decoding error properly (or use babel so we can
+    ;; pass no-error flag?)
+    (let ((string (or (ignore-errors (foreign-string-to-lisp buffer))
+                      (format nil "decoding error?~s"
+                              (foreign-string-to-lisp buffer :encoding :latin1))))
+          (value (mem-ref keysym :uint32)))
+      (values (if (zerop (length string)) nil string)
+              (or (foreign-enum-keyword 'x-keysym-value value :errorp nil)
+                  value)))))
+
+;;;; Determining the Appropriate Visual Type
+;;;; ---------------------------------------
+
+(defcfun ("XGetVisualInfo" get-visual-info) :pointer
+  (display-ptr :pointer)
+  (vinfo-mask :int)
+  (vinfo-template :pointer)
+  (nitems-returned :pointer))
+
+
+;;;; Appendix C. Extensions
+;;;; ======================
+
+;;;; Basic Protocol Support Routines
+;;;; -------------------------------
+
+(defcfun ("XQueryExtension" %query-extension) :boolean
+  (display-ptr :pointer)
+  (name :string)
+  (major-opcode-return (:pointer :int))
+  (first-event-return (:pointer :int))
+  (first-error-return (:pointer :int)))
+
+(defun query-extension (display name)
+  (with-foreign-objects ((opcode :int) (event :int) (error :int))
+    (if (%query-extension display name opcode event error)
+        (values t (mem-ref opcode :int) (mem-ref event :int) (mem-ref error :int))
+        (values nil 0 0 0))))

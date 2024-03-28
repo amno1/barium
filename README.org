@@ -3,10 +3,10 @@
 #+HTML_HEAD: <link rel="stylesheet" type="text/css" href="doc/org.css"/>
 
 #+BEGIN_CENTER
-*An X toolkit with OpenGL support for Common Lisp programs*
+*An X toolkit with OpenGL support for Common Lisp*
 
 Homepage: [[https://tomscii.sig7.se/barium]] \\
-Source: [[https://github.com/tomscii/barium]]
+Source: [[https://git.hq.sig7.se/barium.git]]
 #+END_CENTER
 
 Barium is an X widget toolkit, intended to aid the creation of desktop
@@ -18,12 +18,15 @@ makes Barium a bit special is a combination of two properties:
    client libraries. It is not a wrapper for an existing non-lisp GUI
    toolkit. As a consequence:
    - it has a simple, lispy API;
-   - it has no dependencies other than the X11 bindings;
+   - it has no real library dependencies;
+   - it works on every platform where Common Lisp and the X window
+     system are adequately supported;
    - it has its own look and feel.
 
 2. Barium provides first class OpenGL support, allowing the creation
    of rich user interfaces with ordinary toolkit-provided widgets and
-   OpenGL rendering surfaces in the same toplevel window.
+   OpenGL rendering surfaces in the same toplevel window. Barium has
+   seamless support for multiple concurrent OpenGL rendering contexts.
 
 Barium is aimed at use cases where the above properties play a
 significant role; it is not trying to satisfy everyone. In particular,
@@ -39,31 +42,45 @@ the full text of the license.
 
 * Installation
 
-Assuming SBCL on Linux with Quicklisp set up.
+Barium has no actual library dependencies other than CFFI (a standard
+component provided by all Common Lisp implementations) and the actual
+shared libraries used to access the X window system and OpenGL (on
+Linux, these files have names such as =libX11.so= and =libGL.so=).
 
-1. Clone all repos (deps and this one) to a location of your choice.
+Barium provides first-class support for creating widgets that contain
+an OpenGL context. However, to actually invoke OpenGL functions from
+Common Lisp, you also need something like =cl-opengl=. But it is
+extremely easy to install via quicklisp!
+
+Assuming SBCL on Linux with Quicklisp already set up:
+
+1. Clone all repos to a location of your choice.
    What you need:
-   - https://github.com/tomscii/cl-opengl
-   - https://github.com/tomscii/cl-xcb-xlib
-   - [[https://github.com/tomscii/cl-xcb-xlib-demos]] (optional)
-   - https://github.com/tomscii/barium
+   - [[https://github.com/3b/cl-opengl]] [dev2 branch]
+   - [[https://git.hq.sig7.se/barium.git]]
 
 Strictly speaking, cl-opengl is optional to barium itself; however,
 one of the main points of using barium is OpenGL mixed with widgets.
-And to do anything useful with barium's GL area widget, you will need
-cl-opengl.
+And to do anything useful with barium's GL area widget (this includes
+running the demos), you will need cl-opengl. Here's a [[https://3bb.cc/tutorials/cl-opengl/index.html][tutorial]].
 
 2. Create a symlink to all of these directories from ~/quicklisp/local-projects.
 
 3. In sbcl: (ql:quickload :barium)
 
-4. Optional: (ql:quickload :barium-test)
-   then (ba-test:test-menu)
+4. Optional, to run demo/test programs:
+   : (ql:quickload :barium-test)
+   : (ba-test:test-menu)
 
 * Known issues
 
-With a software renderer, floating point exceptions and SIGFPE due to
-division by zero might be encountered when using OpenGL:
+In certain environments (operating systems such as OpenBSD; Common
+Lisp implementations such as SBCL; OpenGL implementations such as a
+software renderer) floating point exceptions and SIGFPE due to
+division by zero will be encountered when using OpenGL.
+
+For example, provoking this on SBCL on Linux is easy when forcing
+OpenGL to use software rendering:
 
 #+BEGIN_EXAMPLE
 $ LIBGL_ALWAYS_SOFTWARE=true rlwrap sbcl
@@ -75,10 +92,15 @@ debugger invoked on a FLOATING-POINT-INVALID-OPERATION in thread
   arithmetic error FLOATING-POINT-INVALID-OPERATION signalled
 #+END_EXAMPLE
 
-A workaround is to disable float traps prior to executing barium code:
-: (sb-int:set-floating-point-modes :traps nil)
+A robust workaround is to disable float traps prior to executing
+barium code (this is SBCL-specific):
 
-Another seemingly effective workaround is to mask float traps:
+#+BEGIN_EXAMPLE
+(sb-int:set-floating-point-modes :traps nil)
+#+END_EXAMPLE
+
+Another seemingly effective workaround is to mask float traps (again,
+this is SBCL-specific):
 
 #+BEGIN_EXAMPLE
 $ LIBGL_ALWAYS_SOFTWARE=true rlwrap sbcl
@@ -86,3 +108,7 @@ $ LIBGL_ALWAYS_SOFTWARE=true rlwrap sbcl
 (sb-int:with-float-traps-masked (:divide-by-zero :invalid)
   (ba-test:test-menu))
 #+END_EXAMPLE
+
+More information: https://bugs.launchpad.net/sbcl/+bug/1519630
+
+YMMV.

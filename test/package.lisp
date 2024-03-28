@@ -1,6 +1,6 @@
 (defpackage :barium-test
   (:nicknames #:ba-test)
-  (:use #:cl #:xlib #:barium)
+  (:use #:cl #:barium)
   (:export
    #:test-menu
    #:test-top-window #:test-top-window-2

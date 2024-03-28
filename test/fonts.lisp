@@ -12,67 +12,24 @@
                                        :text "Close")))
     (declare (ignore label))
     (format t "Created: ~A~%" top-win)
-    (let ((smallfont (ba:xft-font-open-name
-                      (ba::context-dpy ba::*context*)
-                      (ba::context-screen ba::*context*)
-                      "dejavusansmono-12"))
-          (bigfont (ba:xft-font-open-name
-                    (ba::context-dpy ba::*context*)
-                    (ba::context-screen ba::*context*)
-                    "times-24:italic"))
-          (xftdraw (ba:xft-draw-create (widget-xwin top-win))))
+    (let* ((dpy (ba::context-dpy ba::*context*))
+           (smallfont (xft:font-open-name dpy
+                                          (ba::context-screen ba::*context*)
+                                          "dejavusansmono-12"))
+           (bigfont (xft:font-open-name dpy
+                                        (ba::context-screen ba::*context*)
+                                        "times-24:italic"))
+           (xftdraw (xft:draw-create dpy (widget-xwin top-win))))
 
       (show top-win)
 
       (bnd button :clicked
         (ba:set-font button "liberation sans-14:bold")
-        (ba:xft-draw-rect xftdraw #xff6622 150 150 40 40)
-        (ba:xft-draw-string xftdraw bigfont #x6699cc 30 130
+        (xft:draw-rect xftdraw #xff6622 150 150 40 40)
+        (xft:draw-string xftdraw bigfont #x6699cc 30 130
                              "Árvíztűrő tükörfúrógép")
         (format t "tex: ~A~%"
-                (ba:xft-text-extents bigfont "Árvíztűrő tükörfúrógép"))
-
-
-        ;; TODO make a completely different example out of this!
-        (let* (;; GETTING IMAGE DATA WORKS:
-               (img (xlib:get-image (widget-xwin top-win)
-                                    :x 30 :y 170 :width 25 :height 25
-                                    :result-type 'xlib::image-z))
-               ;; CREATING A PIXMAP WORKS:
-               (px (xlib:create-pixmap :width 150 :height 150 :depth 24
-                                       :drawable (widget-xwin top-win)))
-               ;(copy-img (xlib:copy-image img))
-               (gc (ba:make-gc)))
-          (format t "image: ~A~%" img)
-          ;(format t "pixarray of image: ~A~%" (xlib:image-z-pixarray img))
-          (format t "pixmap: ~A~%" px)
-          ;(format t "copy: ~A~%" copy-img)
-          ;(format t "format: ~A~%" (xlib::image-format img))
-          ;(format t "depth: ~A~%" (xlib::image-depth img))
-
-          ;; PUTTING AN IMAGE BACK ON DRAWABLE WORKS:
-          (xlib:put-image (widget-xwin top-win) gc img
-                          :x 0 :y 0 :width 25 :height 25)
-          ;; WE CAN EVEN RENDER THE IMAGE TO A PIXMAP:
-          (xlib:put-image px gc img
-                          :x 0 :y 0 :width 25 :height 25)
-
-          ;; COPYING FROM DRAWABLE TO DRAWABLE (WINDOW / PIXMAP) WORKS:
-          ;(xlib:copy-area (widget-xwin top-win) gc 30 100 100 100
-          ;                (widget-xwin top-win) 0 0)
-          ;(xlib:copy-area (widget-xwin top-win) gc 30 100 100 100
-          ;                px 0 0)
-          (xlib:copy-area px gc 0 0 150 150
-                          (widget-xwin top-win) 200 0)
-
-          ;; FIXME: should support getting image data from PIXMAPS
-          ;; Error: NIL instead of VISUAL-INFO
-          ;(let ((img-from-px (xlib:get-image px
-          ;                                   :x 0 :y 0 :width 25 :height 25
-          ;                                   :result-type 'xlib::image-z)))
-          ;  (format t "image from pixmap: ~A~%" img-from-px))
-          )
-        )
+                (xft:text-extents dpy bigfont "Árvíztűrő tükörfúrógép")))
 
       (bind top-win :button-press
             #'(lambda (win evt params cb-data)
@@ -80,17 +37,19 @@
                 (destructuring-bind (code btn x y) params
                   (declare (ignore code btn))
                   (let* ((txt (format nil "(~A,~A)" x y))
-                         (extents (ba::xft-text-extents smallfont txt)))
+                         (extents (xft:text-extents dpy smallfont txt)))
                     (format t "txt: ~A~%exts: ~A~%" txt extents)
-                    (ba:xft-draw-string xftdraw smallfont #x333333
-                                        (- x (getf extents :x-off))
-                                        (- y (getf extents :y-off))
-                                        txt)))))
+                    (xft:draw-string xftdraw smallfont #x333333
+                                     (- x (getf extents :x-off))
+                                     (- y (getf extents :y-off))
+                                     txt)))))
       (bnd close :clicked
         (on-close top-win)))))
 
 (define-barium-test test-fonts ()
-  (let* ((fnames (ba:xft-list-font-names))
+  (let* ((dpy (ba::context-dpy ba::*context*))
+         (screen (ba::context-screen ba::*context*))
+         (fnames (xft:list-font-names dpy screen))
          (page-size 25)
          (page 0)
          nrs

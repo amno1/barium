@@ -25,13 +25,14 @@
      &rest args
      &key (x 0) (y 0) font (color #x000000) (text "label") (padding 0)
        base-width base-height (x-align :left) (y-align :middle)
-       (event-flags '(:structure-notify
-                      :exposure
-                      :enter-window
-                      :leave-window)))
+       (event-flags '(:structure-notify-mask
+                      :exposure-mask
+                      :enter-window-mask
+                      :leave-window-mask)))
 
-  (let* ((xft-font (get-xft-font font))
-         (tex (xft-text-extents xft-font text)))
+  (let* ((dpy (context-dpy *context*))
+         (xft-font (get-xft-font font))
+         (tex (xft:text-extents dpy xft-font text)))
 
     (setf (getf args :x) x
           (getf args :y) y
@@ -51,10 +52,11 @@
     ((l label)
      &key)
 
-  (setf (label-draw l) (xft-draw-create (widget-xwin l))))
+  (setf (label-draw l) (xft:draw-create (context-dpy *context*) (widget-xwin l))))
 
 (defmethod update-metrics ((l label))
-  (setf (label-extents l) (xft-text-extents (label-font l) (label-text l))
+  (setf (label-extents l) (xft:text-extents (context-dpy *context*)
+                                            (label-font l) (label-text l))
         (base-width l) (label-width (label-extents l) (label-padding l))
         (base-height l) (label-height (label-extents l) (label-padding l)))
   (queue-redraw l))
@@ -89,11 +91,11 @@
                          (label-padding l)))
          (text-y (text-y (widget-height l) (label-extents l) (y-align l)
                          (label-padding l))))
-    (xft-draw-rect (label-draw l) (widget-background l)
+    (xft:draw-rect (label-draw l) (widget-background l)
                    0 0 (widget-width l) (widget-height l))
-    (xft-draw-string (label-draw l) (label-font l) (label-color l)
+    (xft:draw-string (label-draw l) (label-font l) (label-color l)
                      text-x text-y text)))
 
 (defmethod %destroy ((l label))
-  (xft-draw-destroy (label-draw l))
+  (xft:draw-destroy (label-draw l))
   (call-next-method))

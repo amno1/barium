@@ -24,7 +24,10 @@
         (format t "GL renderer: ~a~%" (get* :renderer))))
 
     (bnd gl-area :resize
-      (format t "gl resize: ~Ax~A~%" (first params) (second params)))
+      (destructuring-bind (width height) params
+        (format t "gl resize: ~Ax~A~%" width height)
+        (gl-make-current gl-area)
+        (gl:viewport 0 0 width height)))
 
     (bnd gl-area :draw
       (gl-make-current gl-area)

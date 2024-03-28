@@ -16,7 +16,7 @@
 (defgeneric get-background (widget))
 (defgeneric set-background (widget background))
 (defgeneric set-color (widget color))
-(defgeneric set-cursor (widget cursor foreground background))
+(defgeneric set-cursor (widget x-cursor-shape))
 
 (defgeneric move (widget x y &optional relative))
 (defgeneric resize (widget width height &optional relative))

@@ -1,74 +1,63 @@
 (in-package #:barium)
 
 (defclass gl-area (widget)
-  ((fb :initarg :fb :accessor gl-fb)
+  ((vi :initarg :vi :accessor gl-vi)
    (ctx :initarg :ctx :accessor gl-ctx)
    (drawable :initarg :drawable :accessor gl-drawable)))
-
-(defvar *visual-attrs*
-  '(:x-renderable t
-    :drawable-type :window-bit
-    :render-type :rgba-bit
-    :x-visual-type :true-color
-    :double-buffer t
-    :red-size 8
-    :green-size 8
-    :blue-size 8))
 
 (defmethod initialize-instance :around
     ((gl gl-area)
      &rest args
-     &key (x 0) (y 0) width height (visual-attrs *visual-attrs*)
-       (event-flags '(:structure-notify
-                      :exposure
-                      :enter-window
-                      :leave-window
-                      :focus-change
-                      :key-press
-                      :key-release
-                      :button-press
-                      :button-release)))
+     &key (x 0) (y 0) width height
+       (event-flags '(:structure-notify-mask
+                      :exposure-mask
+                      :enter-window-mask
+                      :leave-window-mask
+                      :focus-change-mask
+                      :key-press-mask
+                      :key-release-mask
+                      :button-press-mask
+                      :button-release-mask)))
 
   (let* ((base-width (or width 16))
          (base-height (or height 16))
          (dpy (context-dpy *context*))
-         (fb (glx:choose-fbconfig (context-scr *context*) visual-attrs))
-         (visual (glx:get-visualid-from-fbconfig dpy fb))
-         (cmap (xlib:create-colormap visual (context-root *context*)))
-         (ctx (glx::create-new-context dpy fb nil t)))
-
-    (setf (getf args :x) (resolve-x x base-width)
-          (getf args :y) (resolve-y y base-height)
-          (getf args :base-width) base-width
-          (getf args :base-height) base-height
-          (getf args :req-width) width
-          (getf args :req-height) height
-          (getf args :event-flags) event-flags
-          (getf args :fb) fb
-          (getf args :depth) 24
-          (getf args :visual) visual
-          (getf args :colormap) cmap
-          (getf args :ctx) ctx)
-    (apply #'call-next-method (cons gl args))))
+         (root (context-root *context*))
+         (vi (glx:choose-visual
+              dpy 0 (list :rgba t :depth-size 24 :double-buffer t))))
+    (multiple-value-bind (visual depth) (xlib:visual-info-decompose vi)
+      (let ((cmap (xlib:create-colormap dpy root visual :alloc-none)))
+        (setf (getf args :x) (resolve-x x base-width)
+              (getf args :y) (resolve-y y base-height)
+              (getf args :base-width) base-width
+              (getf args :base-height) base-height
+              (getf args :req-width) width
+              (getf args :req-height) height
+              (getf args :event-flags) event-flags
+              (getf args :vi) vi
+              (getf args :depth) depth
+              (getf args :visual) visual
+              (getf args :colormap) cmap)
+        (apply #'call-next-method (cons gl args))))))
 
 (defmethod initialize-instance :after
     ((gl gl-area)
-     &key fb)
+     &key vi)
 
   (let ((dpy (context-dpy *context*)))
-    (setf (gl-drawable gl) (glx:create-glx-window dpy fb (widget-xwin gl)))))
+    (setf (gl-ctx gl) (glx:create-context dpy vi))))
 
 (defmethod gl-make-current ((gl gl-area))
-  (when (widget-mapped gl)
-    (glx:make-context-current (gl-drawable gl) (gl-drawable gl) (gl-ctx gl))))
+  (when (and (widget-xwin gl) (widget-mapped gl))
+    (glx:make-current (context-dpy *context*) (widget-xwin gl) (gl-ctx gl))))
 
 (defmethod gl-swap-buffers ((gl gl-area))
-  (when (widget-mapped gl)
-    (glx:swap-buffers (context-dpy *context*) (gl-drawable gl))))
+  (when (and (widget-xwin gl) (widget-mapped gl))
+    (glx:swap-buffers (context-dpy *context*) (widget-xwin gl))))
 
 (defmethod on-map-notify :after ((gl gl-area) params)
   (gl-make-current gl))
 
 (defmethod %destroy :before ((gl gl-area))
-  (glx:destroy-glx-window (gl-drawable gl))
-  (glx:destroy-context (gl-ctx gl) (context-dpy *context*)))
+  (glx:release-context (context-dpy *context*))
+  (glx:destroy-context (context-dpy *context*) (gl-ctx gl)))

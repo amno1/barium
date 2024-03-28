@@ -32,21 +32,24 @@
     ((w widget)
      &rest args
      &key (x 0) (y 0) req-x req-y width height base-width base-height
-       background (depth 24)
-       (event-flags '(:structure-notify
-                      :exposure)))
+       background (depth 24) visual colormap
+       (event-flags '(:structure-notify-mask
+                      :exposure-mask)))
 
-  (setf (getf args :x) x
-        (getf args :y) y
-        (getf args :req-x) (or req-x x)
-        (getf args :req-y) (or req-y y)
-        (getf args :width) (or width base-width)
-        (getf args :height) (or height base-height)
-        (getf args :base-width) (or base-width width)
-        (getf args :base-height) (or base-height height)
-        (getf args :background) (or background #xd9d9d9)
-        (getf args :depth) depth
-        (getf args :event-flags) event-flags)
+  (let* ((dpy (context-dpy *context*)))
+    (setf (getf args :x) x
+          (getf args :y) y
+          (getf args :req-x) (or req-x x)
+          (getf args :req-y) (or req-y y)
+          (getf args :width) (or width base-width)
+          (getf args :height) (or height base-height)
+          (getf args :base-width) (or base-width width)
+          (getf args :base-height) (or base-height height)
+          (getf args :background) (or background #xd9d9d9)
+          (getf args :depth) (or depth (xlib:default-depth dpy 0))
+          (getf args :visual) (or visual (xlib:default-visual dpy 0))
+          (getf args :colormap) (or colormap (xlib:default-colormap dpy 0))
+          (getf args :event-flags) event-flags))
   (apply #'call-next-method (cons w args)))
 
 (defmethod initialize-instance :after
@@ -54,15 +57,12 @@
      &key parent x y width height base-width base-height
        background depth visual colormap event-flags)
   (let ((xwid (xlib:create-window
-               :parent (widget-xwin parent)
-               :x x :y y
-               :width (or width base-width)
-               :height (or height base-height)
-               :background background
-               :depth depth :visual visual :colormap colormap
-               :event-mask (apply #'xlib:make-event-mask event-flags))))
+               (context-dpy *context*) (widget-xwin parent)
+               x y (or width base-width) (or height base-height)
+               background depth visual colormap
+               event-flags)))
     (setf (widget-xwin w) xwid
-          (gethash (xlib:window-id xwid) *widget-table*) w)))
+          (gethash xwid *widget-table*) w)))
 
 ;; Getters for user code for insulation from setf-able slots
 (defmethod get-x ((w widget))
@@ -80,17 +80,18 @@
 ;; User code calls these for managing a fixed layout, or top-level window
 (defmethod move ((w widget) x y &optional relative)
   ;; anchor current width and height
-  (setf (slot-value w 'req-width) (xlib:drawable-width (widget-xwin w))
-        (slot-value w 'req-height) (xlib:drawable-height (widget-xwin w)))
-  ;; set new origin
-  (if relative
-      (let ((cur-x (widget-x w))
-            (cur-y (widget-y w)))
-        (set-x w (+ cur-x x))
-        (set-y w (+ cur-y y)))
-      (progn
-        (set-x w x)
-        (set-y w y))))
+  (let ((geom (xlib:get-geometry (context-dpy *context*) (widget-xwin w))))
+    (setf (slot-value w 'req-width) (getf geom :width)
+          (slot-value w 'req-height) (getf geom :height))
+    ;; set new origin
+    (if relative
+        (let ((cur-x (widget-x w))
+              (cur-y (widget-y w)))
+          (set-x w (+ cur-x x))
+          (set-y w (+ cur-y y)))
+        (progn
+          (set-x w x)
+          (set-y w y)))))
 
 (defmethod resize ((w widget) width height &optional relative)
   (if relative
@@ -123,15 +124,9 @@
 
 ;; Perform geometry change (triggered from event loop on queued requests)
 (defmethod set-geometry ((w widget))
-  (let ((xwid (widget-xwin w)))
-    (when (/= (xlib:drawable-x xwid) (req-x w))
-      (setf (xlib:drawable-x xwid) (max 0 (req-x w))))
-    (when (/= (xlib:drawable-y xwid) (req-y w))
-      (setf (xlib:drawable-y xwid) (max 0 (req-y w))))
-    (when (/= (xlib:drawable-width xwid) (target-width w))
-      (setf (xlib:drawable-width xwid) (max 1 (target-width w))))
-    (when (/= (xlib:drawable-height xwid) (target-height w))
-      (setf (xlib:drawable-height xwid) (max 1 (target-height w))))))
+  (xlib:set-geometry (context-dpy *context*) (widget-xwin w)
+                     (max 0 (req-x w)) (max 0 (req-y w))
+                     (max 1 (target-width w)) (max 1 (target-height w))))
 
 (defmethod (setf base-width) (new-width (w widget))
   (unless (equal (base-width w) new-width)
@@ -167,8 +162,10 @@
   (when (/= new-y (widget-y w))
     (queue-set-geometry w)))
 
-(defmethod set-cursor ((w widget) cursor foreground background)
-  (set-widget-cursor w cursor foreground background))
+(defmethod set-cursor ((w widget) shape)
+  (let* ((dpy (context-dpy *context*))
+         (cursor (xlib:create-font-cursor dpy shape)))
+    (xlib:define-cursor dpy (widget-xwin w) cursor)))
 
 (defmethod get-background ((w widget))
   (widget-background w))
@@ -178,25 +175,25 @@
   (queue-redraw w))
 
 (defmethod show ((w widget))
-  (xlib:map-subwindows (widget-xwin w))
-  (xlib:map-window (widget-xwin w)))
+  (xlib:map-subwindows (context-dpy *context*) (widget-xwin w))
+  (xlib:map-window (context-dpy *context*) (widget-xwin w)))
 
 (defmethod hide ((w widget))
-  (xlib:unmap-subwindows (widget-xwin w))
-  (xlib:unmap-window (widget-xwin w)))
+  (xlib:unmap-subwindows (context-dpy *context*) (widget-xwin w))
+  (xlib:unmap-window (context-dpy *context*) (widget-xwin w)))
 
 (defmethod focus ((w widget))
   (when (widget-mapped w)
-    (xlib:set-input-focus (context-dpy *context*) (widget-xwin w) :parent)))
+    (xlib:set-input-focus (context-dpy *context*) (widget-xwin w))))
 
 (defmethod destroy ((w widget))
   (queue-destroy w))
 
 (defmethod %destroy ((w widget))
-  (xlib:unmap-subwindows (widget-xwin w))
-  (xlib:unmap-window (widget-xwin w))
-  (xlib:display-finish-output (context-dpy *context*))
-  (xlib:destroy-window (widget-xwin w)))
+  (xlib:unmap-subwindows (context-dpy *context*) (widget-xwin w))
+  (xlib:unmap-window (context-dpy *context*) (widget-xwin w))
+  (xlib:destroy-window (context-dpy *context*) (widget-xwin w))
+  (on-destroy-notify w nil))
 
 ;; Binding listeners and emitting signals
 (defmethod bind ((w widget) signal fun &optional cb-data)
@@ -247,9 +244,14 @@
   (emit w :configure-notify params))
 
 (defmethod on-destroy-notify ((w widget) params)
+  (loop ;; recurse on all children
+    for k being the hash-keys in *widget-table* using (hash-value v)
+    do (when (eq w (widget-parent v))
+         (on-destroy-notify v params)))
+
+  (unqueue-widget w)
   (emit w :destroy-notify params)
-  (let ((xwid (xlib:window-id (widget-xwin w))))
-    (remhash xwid *widget-table*))
+  (remhash (widget-xwin w) *widget-table*)
   (setf (widget-xwin w) nil))
 
 (defmethod on-map-notify ((w widget) params)

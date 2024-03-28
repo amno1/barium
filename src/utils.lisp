@@ -15,28 +15,12 @@
                      collecting (subseq str start finish)
                      until (null finish)))
 
-;; Colors
-
-(defun color-red (color)
-  (ldb (byte 8 16) color))
-
-(defun color-green (color)
-  (ldb (byte 8 8) color))
-
-(defun color-blue (color)
-  (ldb (byte 8 0) color))
-
-(defun make-xlib-color (c)
-  (xlib::make-color-from-ints :red (* 255 (color-red c))
-                              :green (* 255 (color-green c))
-                              :blue (* 255 (color-blue c))))
-
 ;; Fonts and text handling
 
 (defvar *font* "liberation sans-12")
 
 (defun get-xft-font (font)
-  (xft-font-open-name (context-dpy *context*)
+  (xft:font-open-name (context-dpy *context*)
                       (context-screen *context*)
                       (or font *font*)))
 

@@ -51,15 +51,15 @@
        (background #xd9d9d9) (title "barium")
        (destroy-on-close-p *destroy-on-close-p*)
        (exit-on-close-p *exit-on-close-p*)
-       (event-flags '(:structure-notify
-                      :exposure
-                      :enter-window
-                      :leave-window
-                      :focus-change
-                      :key-press
-                      :key-release
-                      :button-press
-                      :button-release)))
+       (event-flags '(:structure-notify-mask
+                      :exposure-mask
+                      :enter-window-mask
+                      :leave-window-mask
+                      :focus-change-mask
+                      :key-press-mask
+                      :key-release-mask
+                      :button-press-mask
+                      :button-release-mask)))
 
   (let* ((base-width (or width 16))
          (base-height (or height 16))
@@ -83,15 +83,17 @@
     ((win top-window)
      &key title)
 
-  (setf (xlib:wm-name (widget-xwin win)) title)
-  (setf (xlib:wm-protocols (widget-xwin win)) (list :WM_DELETE_WINDOW))
+  (xlib:store-name (context-dpy *context*) (widget-xwin win) title)
+  (xlib:set-wm-protocols (context-dpy *context*) (widget-xwin win)
+                         (list "WM_DELETE_WINDOW"))
 
   (setf (grid win) (make-instance 'grid :owner win)))
 
 (defmethod set-background :after ((win top-window) background)
   (with-slots (xwin) win
     (hide win)
-    (setf (xlib::window-background xwin) background)
+    ;; FIXME use x-change-window-attributes
+    ;(setf (xlib::window-background xwin) background)
     (show win)))
 
 (defmethod on-map-notify :before ((win top-window) params)
