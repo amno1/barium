@@ -27,7 +27,7 @@
         (ba:set-font button "liberation sans-14:bold")
         (xft:draw-rect xftdraw #xff6622 150 150 40 40)
         (xft:draw-string xftdraw bigfont #x6699cc 30 130
-                             "Árvíztűrő tükörfúrógép")
+                         "Árvíztűrő tükörfúrógép")
         (format t "tex: ~A~%"
                 (xft:text-extents dpy bigfont "Árvíztűrő tükörfúrógép")))
 

@@ -500,6 +500,12 @@
   (value-mask x-window-attributes-flags)
   (values (:pointer (:struct set-window-attributes))))
 
+(defun set-window-background (dpy win background)
+  (with-foreign-object (win-attrs '(:struct set-window-attributes))
+    (with-foreign-slots ((bg-pixel) win-attrs (:struct set-window-attributes))
+      (setf bg-pixel background)
+      (change-window-attributes dpy win '(:cw-back-pixel) win-attrs))))
+
 (defcfun ("XSetWindowBorder" set-window-border) :int
   (display-ptr :pointer)
   (win window)

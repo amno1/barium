@@ -21,6 +21,7 @@
    #:map-window #:map-subwindows
    #:unmap-window #:unmap-subwindows
    #:get-geometry #:set-geometry
+   #:set-window-background
    #:define-cursor #:undefine-cursor
    #:intern-atom #:get-atom-name
    #:create-font-cursor #:free-cursor

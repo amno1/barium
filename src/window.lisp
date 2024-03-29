@@ -90,11 +90,10 @@
   (setf (grid win) (make-instance 'grid :owner win)))
 
 (defmethod set-background :after ((win top-window) background)
-  (with-slots (xwin) win
-    (hide win)
-    ;; FIXME use x-change-window-attributes
-    ;(setf (xlib::window-background xwin) background)
-    (show win)))
+  (hide win)
+  (xlib:set-window-background (context-dpy *context*) (widget-xwin win)
+                              background)
+  (show win))
 
 (defmethod on-map-notify :before ((win top-window) params)
   (when (grid-widgets (grid win))

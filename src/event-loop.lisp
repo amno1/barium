@@ -134,7 +134,7 @@
     (xlib:event-case (dpy (max 0.001 timeout) evt)
       (:client-message (win message-type format data)
        (with-widget (win w)
-         (let ((msg-str (xlib::get-atom-name dpy message-type)))
+         (let ((msg-str (xlib:get-atom-name dpy message-type)))
            (if (and (string= msg-str "WM_PROTOCOLS")
                     ;; FIXME
                     );(eq (xlib:atom-name dpy (aref data 0)) :WM_DELETE_WINDOW))
