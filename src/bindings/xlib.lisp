@@ -1668,6 +1668,10 @@
             do (setf (mem-aref atoms 'x-atom i) (intern-atom display a nil)))
       (%set-wm-protocols display window atoms count))))
 
+(defun client-message-get-protocol-event (data)
+  (with-foreign-slots ((l) data (:union x-client-message-event-data))
+    (mem-aref l :long 0)))
+
 ;;;; Client to Session Manager Communication
 ;;;; ---------------------------------------
 

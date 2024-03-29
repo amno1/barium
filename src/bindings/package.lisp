@@ -35,6 +35,7 @@
    #:set-input-focus
    #:store-name
    #:set-wm-protocols
+   #:client-message-get-protocol-event
    #:lookup-string))
 
 (defpackage :xft
