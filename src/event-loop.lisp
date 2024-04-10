@@ -13,8 +13,6 @@
 (defvar *frame-count* 0)
 (defvar *loop-count* 0)
 
-(defvar *idle-funs* nil)
-
 (defun report-rate ()
   (when *report-interval*
     (incf *loop-count*)
@@ -48,6 +46,13 @@
 
 (defun queue-set-geometry (widget)
   (setf *set-geometry-list* (nunion (list widget) *set-geometry-list*)))
+
+(defvar *refresh-list* nil)
+
+(defun enable-refresh (widget)
+  (setf *refresh-list* (nunion (list widget) *refresh-list*)))
+(defun disable-refresh (widget)
+  (setf *refresh-list* (delete widget *refresh-list*)))
 
 (defvar *redraw-list* nil)
 
@@ -85,10 +90,10 @@
       (set-geometry w))
     (setf *set-geometry-list* nil)))
 
-(defun do-idle-funs ()
-  (when *idle-funs*
-    (dolist (fn *idle-funs*)
-      (funcall fn))))
+(defun do-refresh ()
+  (when *refresh-list*
+    (dolist (w *refresh-list*)
+      (refresh w))))
 
 (defun do-redraw ()
   (when *redraw-list*
@@ -105,8 +110,8 @@
       (incf *frame-count*)
       (incf *last-frame* *frame-period*)
 
-      ;; Run updates and redraw queued widgets
-      (do-idle-funs)
+      ;; Run frame refresh handlers and redraw queued widgets
+      (do-refresh)
       (do-redraw))))
 
 (defun do-destroy ()

@@ -150,7 +150,7 @@ void main()
   (when (slot-boundp w 'program)
     (let ((seconds-per-revolution 6))
       (incf (angle w)
-            (/ (* 2 pi) (* 30 seconds-per-revolution))))
+            (/ (* 2 pi) (* *frames-per-second* seconds-per-revolution))))
     (gl:uniformf (gl:get-uniform-location (program w) "angle") (angle w))))
 
 (defmethod display ((w shader-vao))
@@ -230,7 +230,8 @@ void main()
       (display sv))
 
     (with-event (gl-area map-notify-event ())
-      (init sv))
+      (init sv)
+      (refresh-enable gl-area))
 
     (with-signal close :clicked
       (close-window top-win))
@@ -239,11 +240,8 @@ void main()
       (gl-make-current gl-area)
       (fini sv))
 
-    (push #'(lambda ()
-              (when (and (ba::widget-xwin gl-area) (ba::widget-mapped gl-area))
-                (gl-make-current gl-area)
-                (tick sv)
-                (ba::queue-redraw gl-area)))
-          ba::*idle-funs*)
+    (with-refresh gl-area
+      (tick sv)
+      (redraw gl-area))
 
     (show top-win)))

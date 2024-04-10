@@ -35,7 +35,7 @@
                (setf (gl:glaref vertex-array i 'r) 255)
                (setf (gl:glaref vertex-array i 'g) 0)
                (setf (gl:glaref vertex-array i 'b) 0)))
-           (ba::queue-redraw gl-area)))
+           (redraw gl-area)))
 
       (with-signal less :clicked
         (when (> edges 3)
@@ -47,6 +47,8 @@
           (incf edges)
           (update)))
 
+      (with-event (gl-area exposure-event ())
+        (update))
       (with-event (gl-area map-notify-event ())
         (update)))
 

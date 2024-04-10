@@ -33,6 +33,7 @@
    #:close-event
 
    ;; Generic actions on widgets:
+   #:redraw
    #:show #:hide
    #:get-x #:get-y #:get-width #:get-height
    #:set-cursor
@@ -70,10 +71,13 @@
    #:*destroy-on-close-p* #:*exit-on-close-p*
    ;; gl-area:
    #:gl-make-current #:gl-swap-buffers
+   ;; refresher:
+   #:refresh-enable #:refresh-disable #:with-refresh
 
    ;; Callbacks (for specializing on derived classes)
    #:on-event
    #:draw
+   #:refresh
    #:destroy
 
    ;; Utils

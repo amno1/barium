@@ -59,7 +59,7 @@
                                             (label-font l) (label-text l))
         (base-width l) (label-width (label-extents l) (label-padding l))
         (base-height l) (label-height (label-extents l) (label-padding l)))
-  (queue-redraw l))
+  (redraw l))
 
 (defmethod get-text ((l label))
   (slot-value l 'text))
@@ -80,7 +80,7 @@
 
 (defmethod (setf label-color) (new-color (l label))
   (setf (slot-value l 'color) new-color)
-  (queue-redraw l))
+  (redraw l))
 
 (defmethod set-color ((l label) color)
   (setf (label-color l) color))

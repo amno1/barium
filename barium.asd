@@ -23,6 +23,7 @@
      (:file "context")
      (:file "kbd")
      (:file "widget")
+     (:file "refresher")
      (:file "event-loop")
      (:file "grid")
      (:file "window")

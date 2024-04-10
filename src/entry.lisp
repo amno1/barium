@@ -78,11 +78,11 @@
 
 (defmethod on-event :before ((e entry) (ev focus-in-event))
   (setf (entry-focus-key e) t)
-  (queue-redraw e))
+  (redraw e))
 
 (defmethod on-event :before ((e entry) (ev focus-out-event))
   (setf (entry-focus-key e) nil)
-  (queue-redraw e))
+  (redraw e))
 
 (defmethod on-event :before ((e entry) (ev button-press-event))
   (format t "entry: ~A~%" ev)
@@ -96,7 +96,7 @@
                                   char-xs (cons 0 char-xs)))))
         (setf cursor-pos (or (position click-x bounds :test #'<=)
                              (length text)))
-        (queue-redraw e)))))
+        (redraw e)))))
 
 (defmethod on-event :before ((e entry) (ev button-release-event)))
 
@@ -104,13 +104,13 @@
   (with-slots (cursor-pos) e
     (when (> cursor-pos 0)
       (decf cursor-pos)
-      (queue-redraw e))))
+      (redraw e))))
 
 (defun cursor-right (e)
   (with-slots (cursor-pos text) e
     (when (< cursor-pos (length text))
       (incf cursor-pos)
-      (queue-redraw e))))
+      (redraw e))))
 
 (defun insert-character (e ch)
   (with-slots (cursor-pos text) e
@@ -134,7 +134,7 @@
       (setf text (concatenate 'string
                               (subseq text 0 cursor-pos)
                               (subseq text (1+ cursor-pos))))
-      (queue-redraw e))))
+      (redraw e))))
 
 (defmethod on-event :before ((e entry) (ev key-press-event))
   (format t "entry: ~A~%" ev)

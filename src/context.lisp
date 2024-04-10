@@ -38,7 +38,7 @@
                                       :height height))
             ;; FIXME: these are defvar'd in event-loop.
             ;; Perhaps they should be part of the context?
-            (*idle-funs* nil)
+            (*refresh-list* nil)
             (*grid-layout-list* nil)
             (*grid-resize-list* nil)
             (*set-geometry-list* nil)

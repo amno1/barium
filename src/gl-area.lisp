@@ -1,6 +1,6 @@
 (in-package #:barium)
 
-(defclass gl-area (widget)
+(defclass gl-area (widget refresher)
   ((vi :initarg :vi :accessor gl-vi)
    (ctx :initarg :ctx :accessor gl-ctx)
    (drawable :initarg :drawable :accessor gl-drawable)))
@@ -67,6 +67,9 @@
 
 (defmethod draw :after ((gl gl-area))
   (gl-swap-buffers gl))
+
+(defmethod refresh :before ((gl gl-area))
+  (gl-make-current gl))
 
 (defmethod destroy :before ((gl gl-area))
   (glx:release-context (context-dpy *context*))

@@ -172,6 +172,9 @@
 
 (defmethod set-background ((w widget) background)
   (setf (widget-background w) background)
+  (redraw w))
+
+(defmethod redraw ((w widget))
   (queue-redraw w))
 
 (defmethod show ((w widget))
@@ -283,4 +286,4 @@
   (setf (widget-mapped w) nil))
 
 (defmethod on-event ((w widget) (e exposure-event))
-  (queue-redraw w))
+  (redraw w))

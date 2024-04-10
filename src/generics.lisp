@@ -3,7 +3,6 @@
 ;; API
 (defgeneric show (widget))
 (defgeneric hide (widget))
-(defgeneric draw (widget))
 
 (defgeneric get-x (widget))
 (defgeneric get-y (widget))
@@ -31,10 +30,20 @@
 (defgeneric gl-swap-buffers (widget)) ; gl-area only
 (defgeneric gl-make-current (widget)) ; gl-area only
 
+(defgeneric refresh-enable (widget))  ; refresher derivatives
+(defgeneric refresh-disable (widget)) ; refresher derivatives
+
+(defgeneric redraw (widget))
+
 ;; Events
 (defgeneric bind (widget ev-type fun))
 (defgeneric unbind (widget ref))
+
+;; Callbacks
 (defgeneric on-event (widget event))
+(defgeneric draw (widget))
+(defgeneric refresh (widget)) ; refresher derivatives
+(defgeneric destroy (widget))
 
 ;; X11 events
 (defstruct client-message-event msgtype format data)
@@ -59,7 +68,6 @@
 
 ;; Internals
 (defgeneric print-slots (widget stream))
-(defgeneric destroy (widget))
 (defgeneric set-geometry (widget))
 (defgeneric emit (widget event))
 (defgeneric focus (widget))

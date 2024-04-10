@@ -184,34 +184,34 @@
       (gl:with-new-list (gear3 :compile)
         (gl:material :front :ambient-and-diffuse #(0.2 0.2 1.0 1.0)) ; blue
         (draw-gear 1.3 2.0 0.5 10 0.7))
-      (gl:enable :normalize))
+      (gl:enable :normalize)
+
+      (refresh-enable gl-area))
 
     (with-signal close :clicked
       (close-window top-win))
 
     (with-signal xp :clicked
       (incf view-rotx 5.0)
-      (ba::queue-redraw gl-area))
+      (redraw gl-area))
     (with-signal xn :clicked
       (decf view-rotx 5.0)
-      (ba::queue-redraw gl-area))
+      (redraw gl-area))
     (with-signal yp :clicked
       (incf view-roty 5.0)
-      (ba::queue-redraw gl-area))
+      (redraw gl-area))
     (with-signal yn :clicked
       (decf view-roty 5.0)
-      (ba::queue-redraw gl-area))
+      (redraw gl-area))
     (with-signal zp :clicked
       (incf view-rotz 5.0)
-      (ba::queue-redraw gl-area))
+      (redraw gl-area))
     (with-signal zn :clicked
       (decf view-rotz 5.0)
-      (ba::queue-redraw gl-area))
+      (redraw gl-area))
 
-    (push #'(lambda ()
-              (incf angle (/ 70 *frames-per-second*)) ;; 70 degrees per second
-              (when (and (ba::widget-xwin gl-area) (ba::widget-mapped gl-area))
-                (ba::queue-redraw gl-area)))
-          ba::*idle-funs*)
+    (with-refresh gl-area
+      (incf angle (/ 70 *frames-per-second*)) ;; 70 degrees per second
+      (redraw gl-area))
 
     (show top-win)))
