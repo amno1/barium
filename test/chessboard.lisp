@@ -105,10 +105,10 @@
     ((b chessboard)
      &key)
 
-  (setf (slot-value b 'label-font) (get-figure-font 12)
-        (slot-value b 'figure-font) (get-figure-font (slot-value b 'sq-len))
-        (slot-value b 'xft-draw) (xft:draw-create (ba::context-dpy ba::*context*)
-                                                  (widget-xwin b))))
+  (with-slots (label-font figure-font sq-len xft-draw (xwin barium::xwin)) b
+    (setf label-font (get-figure-font 12)
+          figure-font (get-figure-font sq-len)
+          xft-draw (xft:draw-create (ba::context-dpy ba::*context*) xwin))))
 
 (defmethod on-event ((b chessboard) (e resize-event))
   (with-slots ((width barium::width) (height barium::height)) e

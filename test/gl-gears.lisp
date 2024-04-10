@@ -138,7 +138,6 @@
     (grid-row-configure top-win 0 :weight 1 :min-size 300)
 
     (with-event (gl-area resize-event (width height))
-      (gl-make-current gl-area)
       (gl:viewport 0 0 width height)
       (gl:matrix-mode :projection)
       (gl:load-identity)
@@ -149,7 +148,6 @@
       (gl:translate 0 0 -40))
 
     (with-signal gl-area :draw
-      (gl-make-current gl-area)
       (gl:clear :color-buffer :depth-buffer)
       (gl:with-pushed-matrix
         (gl:rotate view-rotx 1 0 0)
@@ -166,11 +164,9 @@
         (gl:with-pushed-matrix ; gear3
           (gl:translate -3.1 4.2 0.0)
           (gl:rotate (- (* -2 angle) 25) 0 0 1)
-          (gl:call-list gear3)))
-      (gl-swap-buffers gl-area))
+          (gl:call-list gear3))))
 
     (with-event (gl-area map-notify-event ())
-      (gl-make-current gl-area)
       (gl:light :light0 :position #(5.0 5.0 10.0 0.0))
       (gl:enable :cull-face :lighting :light0 :depth-test)
       ;; gear 1

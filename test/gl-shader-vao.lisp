@@ -182,11 +182,9 @@ void main()
         (top (max (float (/ height width)) 1.0)))
     (glu:ortho-2d (- right) right (- top) top))
   (when (program w)
-      (let ((proj-mat (gl:get-float :projection-matrix)))
-        (gl:uniform-matrix
-         (gl:get-uniform-location (program w) "projectionMatrix")
-         4
-         (vector proj-mat))))
+    (let ((proj-mat (gl:get-float :projection-matrix))
+          (loc (gl:get-uniform-location (program w) "projectionMatrix")))
+      (gl:uniform-matrix loc 4 (vector proj-mat))))
   (gl:matrix-mode :modelview)
   (gl:load-identity))
 
@@ -226,16 +224,12 @@ void main()
     (grid-row-configure top-win 0 :weight 1 :min-size 300)
 
     (with-event (gl-area resize-event (width height))
-      (gl-make-current gl-area)
       (reshape sv width height))
 
     (with-signal gl-area :draw
-      (gl-make-current gl-area)
-      (display sv)
-      (gl-swap-buffers gl-area))
+      (display sv))
 
     (with-event (gl-area map-notify-event ())
-      (gl-make-current gl-area)
       (init sv))
 
     (with-signal close :clicked

@@ -12,7 +12,6 @@
     (grid-row-configure top-win 0 :weight 1 :min-size 300)
 
     (with-event (gl-area map-notify-event ())
-      (gl-make-current gl-area)
       (flet ((get* (x &optional (j 0 jp))
                (multiple-value-bind (r e) (ignore-errors (if jp
                                                              (gl:get* x j)
@@ -25,14 +24,11 @@
 
     (with-event (gl-area resize-event (width height))
       (format t "gl resize: ~Ax~A~%" width height)
-      (gl-make-current gl-area)
       (gl:viewport 0 0 width height))
 
     (with-signal gl-area :draw
-      (gl-make-current gl-area)
       (gl:clear-color 0.3 0.3 1.0 0)
-      (gl:clear :color-buffer)
-      (gl-swap-buffers gl-area))
+      (gl:clear :color-buffer))
 
     (with-signal close :clicked
       (close-window top-win))
@@ -71,7 +67,6 @@
     (grid-attach label 0 0)
 
     (with-event (gl1 map-notify-event ())
-      (gl-make-current gl1)
       (flet ((get* (x &optional (j 0 jp))
                (multiple-value-bind (r e) (ignore-errors (if jp
                                                              (gl:get* x j)
@@ -86,10 +81,8 @@
       (format t "gl1 resize: ~Ax~A~%" width height))
 
     (with-signal gl1 :draw
-      (gl-make-current gl1)
       (gl:clear-color 0.3 0.3 1.0 0)
-      (gl:clear :color-buffer)
-      (gl-swap-buffers gl1))
+      (gl:clear :color-buffer))
 
     (with-signal cl1 :clicked
       (close-window tw1))
@@ -98,10 +91,8 @@
       (format t "gl2 resize: ~Ax~A~%" width height))
 
     (with-signal gl2 :draw
-      (gl-make-current gl2)
       (gl:clear-color 1.0 0.3 0.3 0)
-      (gl:clear :color-buffer)
-      (gl-swap-buffers gl2))
+      (gl:clear :color-buffer))
 
     (with-signal cl2 :clicked
       (close-window tw2))

@@ -55,8 +55,18 @@
   (when (and (widget-xwin gl) (widget-mapped gl))
     (glx:swap-buffers (context-dpy *context*) (widget-xwin gl))))
 
-(defmethod on-event :after ((gl gl-area) (e map-notify-event))
+(defmethod on-event ((gl gl-area) (e map-notify-event))
+  (call-next-method)
   (gl-make-current gl))
+
+(defmethod on-event :before ((gl gl-area) (e resize-event))
+  (gl-make-current gl))
+
+(defmethod draw :before ((gl gl-area))
+  (gl-make-current gl))
+
+(defmethod draw :after ((gl gl-area))
+  (gl-swap-buffers gl))
 
 (defmethod destroy :before ((gl gl-area))
   (glx:release-context (context-dpy *context*))

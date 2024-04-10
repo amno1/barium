@@ -62,18 +62,15 @@
     (grid-row-configure top-win 0 :weight 1 :min-size 300)
 
     (with-event (gl-area resize-event (width height))
-      (gl-make-current gl-area)
       (gl:viewport 0 0 width height))
 
     (with-signal gl-area :draw
-      (gl-make-current gl-area)
       (gl:clear-color 0 0 0 0)
       (gl:clear :color-buffer)
       (gl:enable-client-state :vertex-array)
       (gl:enable-client-state :color-array)
       (gl:bind-gl-vertex-array vertex-array)
-      (gl:draw-elements :lines indices-array :count (* 2 edges))
-      (gl-swap-buffers gl-area))
+      (gl:draw-elements :lines indices-array :count (* 2 edges)))
 
     (with-signal close :clicked
       (close-window top-win))
