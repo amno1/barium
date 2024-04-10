@@ -37,17 +37,17 @@
                (setf (gl:glaref vertex-array i 'b) 0)))
            (ba::queue-redraw gl-area)))
 
-      (bnd less :clicked
+      (with-signal less :clicked
         (when (> edges 3)
           (decf edges)
           (update)))
 
-      (bnd more :clicked
+      (with-signal more :clicked
         (when (< edges *max-edges*)
           (incf edges)
           (update)))
 
-      (bnd gl-area :map-notify
+      (with-event (gl-area map-notify-event ())
         (update)))
 
     (grid-attach gl-area 0 0 :colspan 3)
@@ -61,13 +61,11 @@
     (grid-col-configure top-win 2 :weight 0 :min-size 100)
     (grid-row-configure top-win 0 :weight 1 :min-size 300)
 
-    (bnd gl-area :resize
-      (let ((width (first params))
-            (height (second params)))
-        (gl-make-current gl-area)
-        (gl:viewport 0 0 width height)))
+    (with-event (gl-area resize-event (width height))
+      (gl-make-current gl-area)
+      (gl:viewport 0 0 width height))
 
-    (bnd gl-area :draw
+    (with-signal gl-area :draw
       (gl-make-current gl-area)
       (gl:clear-color 0 0 0 0)
       (gl:clear :color-buffer)
@@ -77,9 +75,10 @@
       (gl:draw-elements :lines indices-array :count (* 2 edges))
       (gl-swap-buffers gl-area))
 
-    (bnd close :clicked (on-close top-win))
+    (with-signal close :clicked
+      (close-window top-win))
 
-    (bnd top-win :close
+    (with-event (top-win close-event ())
       (gl-make-current gl-area)
       (gl:free-gl-array vertex-array)
       (gl:free-gl-array indices-array))

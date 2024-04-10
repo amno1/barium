@@ -45,7 +45,7 @@
           (getf args :base-width) width
           (getf args :base-height) height
           (getf args :event-flags) event-flags)
-    (apply #'call-next-method (cons e args))))
+    (apply #'call-next-method e args)))
 
 (defmethod initialize-instance :after
     ((e entry)
@@ -76,29 +76,29 @@
           (xlib:draw-line (context-dpy *context*) xwin cursor-gc
                           cx padding cx (- height padding 1)))))))
 
-(defmethod on-focus-in :before ((e entry) params)
+(defmethod on-event :before ((e entry) (ev focus-in-event))
   (setf (entry-focus-key e) t)
   (queue-redraw e))
 
-(defmethod on-focus-out :before ((e entry) params)
+(defmethod on-event :before ((e entry) (ev focus-out-event))
   (setf (entry-focus-key e) nil)
   (queue-redraw e))
 
-(defmethod on-button-press :before ((e entry) params)
-  (format t "entry: button-press ~A~%" params)
+(defmethod on-event :before ((e entry) (ev button-press-event))
+  (format t "entry: ~A~%" ev)
   (with-slots (font text cursor-pos padding) e
-    (let* ((dpy (context-dpy *context*))
-           (click-x (- (third params) padding))
-           (char-xs (loop for i from 0 to (length text)
-                          collect (getf (xft:text-extents dpy font (subseq text 0 i))
-                                        :x-off)))
-           (bounds (cdr (mapcar #'(lambda (x y) (truncate (/ (+ x y) 2)))
-                                char-xs (cons 0 char-xs)))))
-      (setf cursor-pos (or (position click-x bounds :test #'<=)
-                           (length text)))
-      (queue-redraw e))))
+    (with-slots (x) ev
+      (let* ((dpy (context-dpy *context*))
+             (click-x (- x padding))
+             (char-xs (loop for i from 0 to (length text)
+                            collect (getf (xft:text-extents dpy font (subseq text 0 i)) :x-off)))
+             (bounds (cdr (mapcar #'(lambda (x y) (truncate (/ (+ x y) 2)))
+                                  char-xs (cons 0 char-xs)))))
+        (setf cursor-pos (or (position click-x bounds :test #'<=)
+                             (length text)))
+        (queue-redraw e)))))
 
-(defmethod on-button-release :before ((e entry) params))
+(defmethod on-event :before ((e entry) (ev button-release-event)))
 
 (defun cursor-left (e)
   (with-slots (cursor-pos) e
@@ -136,24 +136,21 @@
                               (subseq text (1+ cursor-pos))))
       (queue-redraw e))))
 
-(defmethod on-key-press :before ((e entry) params)
-  (format t "entry: key-press ~A~%" params)
-  (let* ((state (first params))
-         (kc (second params))
-         (ks (third params))
-         (text (fourth params)))
-    (cond ((eq ks :backspace)
+(defmethod on-event :before ((e entry) (ev key-press-event))
+  (format t "entry: ~A~%" ev)
+  (with-slots (state (kc keycode) (ksym keysym) text) ev
+    (cond ((eq ksym :backspace)
            (backspace-character e))
-          ((eq ks :delete)
+          ((eq ksym :delete)
            (delete-character e))
-          ((eq ks :left)
+          ((eq ksym :left)
            (cursor-left e))
-          ((eq ks :right)
+          ((eq ksym :right)
            (cursor-right e))
           ((and (stringp text)
                 (zerop (logand state (logior 4 8))))
            (insert-character e (char text 0)))
           (t
-           (format t "kc=~A -> ks=~A text=~A~%" kc ks text)))))
+           (format t "kc=~A -> ks=~A text=~A~%" kc ksym text)))))
 
-(defmethod on-key-release :before ((e entry) params))
+(defmethod on-event :before ((e entry) (ev key-release-event)))

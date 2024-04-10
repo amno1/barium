@@ -1,14 +1,7 @@
 (in-package #:barium-test)
 
-(defun trace-evt (win evt params cb-data)
-  (declare (ignore cb-data))
-  (format t "~&evt on ~A:~%   ~A ~A~%" win evt params))
-
-(defmacro bnd (widget event &body body)
-  `(bind ,widget ,event
-         #'(lambda (win evt params cb-data)
-             (declare (ignorable win evt params cb-data))
-             ,@body)))
+(defun trace-evt (win evt)
+  (format t "~&evt on ~A:~%   ~A~%" win evt))
 
 (defmacro define-barium-test (name (&rest args) &body body)
   (let ((body-name (intern (format nil "~s-BODY" name))))

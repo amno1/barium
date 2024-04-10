@@ -30,7 +30,7 @@
         (getf args :x-align) x-align
         (getf args :y-align) y-align
         (getf args :event-flags) event-flags)
-  (apply #'call-next-method (cons b args)))
+  (apply #'call-next-method b args))
 
 (defmethod draw ((b button))
   (with-slots (xwin width height font text
@@ -61,43 +61,45 @@
         (xlib:draw-rectangle (context-dpy *context*) xwin key-focus-gc
                              1 1 (- width 3) (- height 3))))))
 
-(defmethod on-enter-notify :before ((b button) params)
+(defmethod on-event :before ((b button) (e enter-notify-event))
   (setf (button-focus-mouse b) t)
   (queue-redraw b))
 
-(defmethod on-leave-notify :before ((b button) params)
+(defmethod on-event :before ((b button) (e leave-notify-event))
   (setf (button-focus-mouse b) nil)
   (queue-redraw b))
 
-(defmethod on-focus-in :before ((b button) params)
+(defmethod on-event :before ((b button) (e focus-in-event))
   (setf (button-focus-key b) t)
   (queue-redraw b))
 
-(defmethod on-focus-out :before ((b button) params)
+(defmethod on-event :before ((b button) (e focus-out-event))
   (setf (button-focus-key b) nil)
   (queue-redraw b))
 
-(defmethod on-button-press :before ((b button) params)
-  (when (= 1 (second params))
-    (setf (button-depressed b) t)
-    (queue-redraw b)))
+(defmethod on-event :before ((b button) (e button-press-event))
+  (with-slots (button) e
+    (when (= 1 button)
+      (setf (button-depressed b) t)
+      (queue-redraw b))))
 
-(defmethod on-button-release :before ((b button) params)
-  (when (= 1 (second params))
-    (setf (button-depressed b) nil)
-    (queue-redraw b)
-    (when (button-focus-mouse b)
-      (emit b :clicked nil))))
+(defmethod on-event :before ((b button) (e button-release-event))
+  (with-slots (button) e
+    (when (= 1 button)
+      (setf (button-depressed b) nil)
+      (queue-redraw b)
+      (when (button-focus-mouse b)
+        (emit b :clicked)))))
 
-(defmethod on-key-press :before ((b button) params)
-  (when (and (= 0 (first params))
-             (= 65 (second params))) ;; TODO keycode to XK_space?
-    (setf (button-key-depressed b) t)
-    (queue-redraw b)))
+(defmethod on-event :before ((b button) (e key-press-event))
+  (with-slots (state keysym) e
+    (when (and (= 0 state) (eq :space keysym))
+      (setf (button-key-depressed b) t)
+      (queue-redraw b))))
 
-(defmethod on-key-release :before ((b button) params)
-  (when (and (= 0 (first params))
-             (= 65 (second params))) ;; TODO keycode to XK_space?
-    (setf (button-key-depressed b) nil)
-    (queue-redraw b)
-    (emit b :clicked nil)))
+(defmethod on-event :before ((b button) (e key-release-event))
+  (with-slots (state keysym) e
+    (when (and (= 0 state) (eq :space keysym))
+      (setf (button-key-depressed b) nil)
+      (queue-redraw b)
+      (emit b :clicked))))

@@ -225,24 +225,23 @@ void main()
     (grid-col-configure top-win 0 :weight 1 :min-size 300)
     (grid-row-configure top-win 0 :weight 1 :min-size 300)
 
-    (bnd gl-area :resize
+    (with-event (gl-area resize-event (width height))
       (gl-make-current gl-area)
-      (destructuring-bind (width height) params
-        (reshape sv width height)))
+      (reshape sv width height))
 
-    (bnd gl-area :draw
+    (with-signal gl-area :draw
       (gl-make-current gl-area)
       (display sv)
       (gl-swap-buffers gl-area))
 
-    (bnd gl-area :map-notify
+    (with-event (gl-area map-notify-event ())
       (gl-make-current gl-area)
       (init sv))
 
-    (bnd close :clicked
-      (on-close top-win))
+    (with-signal close :clicked
+      (close-window top-win))
 
-    (bnd top-win :close
+    (with-signal top-win :close
       (gl-make-current gl-area)
       (fini sv))
 

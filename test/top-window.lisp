@@ -7,44 +7,40 @@
                                       :background #xffff80))
          (label2 (make-instance 'label :parent top-win :x 60 :y 100 :width 200
                                        :text "Are we there yet?"))
-         (button (make-instance 'button :parent top-win :x 30 :y 150
-                                        :text "Click me!"))
+         (btn (make-instance 'button :parent top-win :x 30 :y 150
+                                     :text "Click me!"))
          (entry (make-instance 'entry :parent top-win :x 30 :y 200)))
-    (bind top-win :configure-notify
-          #'(lambda (win evt params cb-data)
-              (trace-evt win evt params cb-data)
-              (destructuring-bind (x y width height) params
-                (declare (ignore x y))
-                (set-text label (format nil "~Ax~A" width height)))))
-    (bind top-win :key-press #'trace-evt)
-    (bind top-win :key-release #'trace-evt)
-    (bind top-win :button-press #'trace-evt)
-    (bind top-win :button-release #'trace-evt)
-    (bind top-win :enter-notify #'trace-evt)
-    (bind top-win :leave-notify #'trace-evt)
-    (bind top-win :focus-in #'trace-evt)
-    (bind top-win :focus-out #'trace-evt)
-    (bind button :enter-notify #'trace-evt)
-    (bind button :leave-notify #'trace-evt)
-    (bind button :focus-in #'trace-evt)
-    (bind button :focus-out #'trace-evt)
-    (bind button :key-press #'trace-evt)
-    (bind button :key-release #'trace-evt)
-    (bind button :clicked
-          #'(lambda (win evt params cb-data)
-              (trace-evt win evt params cb-data)
-              (format t "Text entry contains ~A~%" (get-text entry))
-              (set-text button "Clicked!")
-              (set-text label2 "Getting there...")))
-    (bind button :button-press
-          #'(lambda (win evt params cb-data)
-              (trace-evt win evt params cb-data)
-              (cond ((= (second params) 2)
-                     (set-x label 50)
-                     (set-width label2 220))
-                    ((= (second params) 3)
-                     (on-close top-win)))))
-    (bind button :button-release #'trace-evt)
+    (with-event (top-win configure-notify-event (width height))
+      (trace-evt top-win configure-notify-event)
+      (set-text label (format nil "~Ax~A" width height)))
+
+    (bind top-win 'key-press-event #'trace-evt)
+    (bind top-win 'key-release-event #'trace-evt)
+    (bind top-win 'button-press-event #'trace-evt)
+    (bind top-win 'button-release-event #'trace-evt)
+    (bind top-win 'enter-notify-event #'trace-evt)
+    (bind top-win 'leave-notify-event #'trace-evt)
+    (bind top-win 'focus-in-event #'trace-evt)
+    (bind top-win 'focus-out-event #'trace-evt)
+    (bind btn 'enter-notify-event #'trace-evt)
+    (bind btn 'leave-notify-event #'trace-evt)
+    (bind btn 'focus-in-event #'trace-evt)
+    (bind btn 'focus-out-event #'trace-evt)
+    (bind btn 'key-press-event #'trace-evt)
+    (bind btn 'key-release-event #'trace-evt)
+    (with-signal btn :clicked
+      (trace-evt btn :clicked)
+      (format t "Text entry contains ~A~%" (get-text entry))
+      (set-text btn "Clicked!")
+      (set-text label2 "Getting there..."))
+    (with-event (btn button-press-event (button))
+      (trace-evt btn button-press-event)
+      (cond ((= button 2)
+             (set-x label 50)
+             (set-width label2 220))
+            ((= button 3)
+             (close-window top-win))))
+    (bind btn 'button-release-event #'trace-evt)
     (format t "Created: ~A~%" top-win)
     (show top-win)))
 
@@ -52,7 +48,7 @@
   (let (tws)
     (labels
         ((destroy-win (tw msg)
-           (destroy tw)
+           (destroy-widget tw)
            (setf tws (delete tw tws))
            (if (> (length tws) 0)
                (format t "~A - ~A still open~%" msg (length tws))
@@ -87,23 +83,23 @@
                   (cl (make-instance 'button :parent tw :x 30 :y 150
                                              :font "times-15:bold:italic"
                                              :padding 10 :text "Close me!")))
-             (bnd tw :close
+             (with-event (tw close-event ())
                (destroy-win tw "Window closed"))
-             (bnd tw :button-release
+             (with-event (tw button-release-event ())
                (destroy-win tw "Window clicked"))
-             (bnd b1 :clicked
+             (with-signal b1 :clicked
                (set-text b1 "Make another!")
                (set-font l1 "liberation serif-14:bold:italic")
                (set-text l1 (format nil "I made one at ~A!"
                                     (get-universal-time)))
                (make-win))
-             (bnd b2 :clicked
+             (with-signal b2 :clicked
                (ba:set-background tw (random #x1000000)))
-             (bnd b3 :clicked
+             (with-signal b3 :clicked
                (ba:set-background l1 (random #x1000000)))
-             (bnd b4 :clicked
+             (with-signal b4 :clicked
                (ba:set-color l1 (random #x1000000)))
-             (bnd cl :clicked
+             (with-signal cl :clicked
                (destroy-win tw "Close button clicked"))
 
              (push tw tws)
@@ -127,10 +123,10 @@
     (grid-col-configure top-win 1 :weight 1)
     (grid-row-configure top-win 0 :weight 1)
 
-    (bnd no-but :clicked
+    (with-signal no-but :clicked
       (set-text label "Oh come on !!!"))
-    (bnd yes-but :clicked
-      (on-close top-win))
+    (with-signal yes-but :clicked
+      (close-window top-win))
 
     (show top-win)))
 
@@ -163,17 +159,17 @@
     (grid-col-configure top-win 4 :weight 1)
     (grid-row-configure top-win 1 :weight 1)
 
-    (bind top-win :configure-notify #'trace-evt)
-    (bind top-win :map-notify #'trace-evt)
-    (bind top-win :unmap-notify #'trace-evt)
-    (bind cancel :configure-notify #'trace-evt)
+    (bind top-win 'configure-notify-event #'trace-evt)
+    (bind top-win 'map-notify-event #'trace-evt)
+    (bind top-win 'unmap-notify-event #'trace-evt)
+    (bind cancel 'configure-notify-event #'trace-evt)
 
-    (bnd cb-1 :clicked
+    (with-signal cb-1 :clicked
       (resize top-win 300 150))
-    (bnd cb-2 :clicked
+    (with-signal cb-2 :clicked
       (move top-win 200 100))
-    (bnd ok :clicked
-      (on-close top-win))
+    (with-signal ok :clicked
+      (close-window top-win))
 
     (show top-win)))
 
@@ -211,23 +207,23 @@
     (grid-col-configure top-win 3 :weight 1)
     (grid-row-configure top-win 3 :weight 1)
 
-    (bnd left :clicked
+    (with-signal left :clicked
       (move top-win -10 0 :relative))
-    (bnd right :clicked
+    (with-signal right :clicked
       (move top-win 10 0 :relative))
-    (bnd up :clicked
+    (with-signal up :clicked
       (move top-win 0 -10 :relative))
-    (bnd down :clicked
+    (with-signal down :clicked
       (move top-win 0 10 :relative))
-    (bnd taller :clicked
+    (with-signal taller :clicked
       (resize top-win 0 10 :relative))
-    (bnd fatter :clicked
+    (with-signal fatter :clicked
       (resize top-win 10 0 :relative))
-    (bnd slimmer :clicked
+    (with-signal slimmer :clicked
       (resize top-win -10 0 :relative))
-    (bnd shorter :clicked
+    (with-signal shorter :clicked
       (resize top-win 0 -10 :relative))
-    (bnd close :clicked
-      (on-close top-win))
+    (with-signal close :clicked
+      (close-window top-win))
 
     (show top-win)))

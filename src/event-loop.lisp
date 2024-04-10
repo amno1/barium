@@ -75,7 +75,8 @@
 (defun do-grid-resize ()
   (when *grid-resize-list*
     (dolist (g *grid-resize-list*)
-      (on-resize g (widget-width (grid-owner g)) (widget-height (grid-owner g))))
+      (on-event g (make-resize-event :width (widget-width (grid-owner g))
+                                     :height (widget-height (grid-owner g)))))
     (setf *grid-resize-list* nil)))
 
 (defun do-set-geometry ()
@@ -104,9 +105,6 @@
       (incf *frame-count*)
       (incf *last-frame* *frame-period*)
 
-      ;; Set geometry on queued widgets
-      (do-set-geometry)
-
       ;; Run updates and redraw queued widgets
       (do-idle-funs)
       (do-redraw))))
@@ -114,7 +112,7 @@
 (defun do-destroy ()
   (when *destroy-list*
     (dolist (w *destroy-list*)
-      (%destroy w))
+      (destroy w))
     (setf *destroy-list* nil)))
 
 (defun get-widget (xwin)
@@ -128,8 +126,8 @@
 ;; Wait for and process events from X,
 ;; but do not wait longer than until next redraw
 (defun process-events (dpy)
-  (let* ((start-time (get-internal-real-time))
-         (timeout (/ (- (+ *last-frame*  *frame-period*) start-time)
+  (let* ((now (get-internal-real-time))
+         (timeout (/ (+ *last-frame*  *frame-period* (- now))
                      internal-time-units-per-second)))
     (xlib:event-case (dpy (max 0.001 timeout) evt)
       (:client-message (win message-type format data)
@@ -138,39 +136,64 @@
          (with-widget (win w)
            (let ((proto-evt (xlib:client-message-get-protocol-event data)))
              (if (and (eql message-type wm-protos) (eql proto-evt wm-del-win))
-                 (on-close w)
-                 (on-client-message w (list message-type format data)))))))
+                 (on-event w (make-close-event))
+                 (on-event w (make-client-message-event
+                              :msgtype message-type
+                              :format format
+                              :data data)))))))
       (:configure-notify (win x y width height send-event)
        (when (or send-event ;; synthetic from WM
                  (not (eq (class-name (class-of win)) 'ba:top-window)))
          (with-widget (win w)
-           (on-configure-notify (get-widget win) (list x y width height)))))
+           (on-event (get-widget win)
+                     (make-configure-notify-event
+                      :x x :y y :width width :height height)))))
       (:expose (win x y width height count)
-       (with-widget (win w) (on-exposure w (list x y width height count))))
+       (with-widget (win w)
+         (on-event w (make-exposure-event
+                      :x x :y y :width width :height height :count count))))
       (:destroy-notify (win)
-       (with-widget (win w) (on-destroy-notify w nil)))
+       (with-widget (win w) (on-event w (make-destroy-notify-event))))
       (:map-notify (win override-redirect)
-       (with-widget (win w) (on-map-notify w (list override-redirect))))
+       (with-widget (win w)
+         (on-event
+          w (make-map-notify-event :override-redirect override-redirect))))
       (:unmap-notify (win)
-       (with-widget (win w) (on-unmap-notify w nil)))
+       (with-widget (win w) (on-event w (make-unmap-notify-event))))
       (:enter-notify (win mode state x y)
-       (with-widget (win w) (on-enter-notify w (list mode state x y))))
+       (with-widget (win w)
+         (on-event
+          w (make-enter-notify-event :mode mode :state state :x x :y y))))
       (:leave-notify (win mode state x y)
-       (with-widget (win w) (on-leave-notify w (list mode state x y))))
+       (with-widget (win w)
+         (on-event
+          w (make-leave-notify-event :mode mode :state state :x x :y y))))
       (:focus-in (win mode detail)
-       (with-widget (win w) (on-focus-in w (list mode detail))))
+       (with-widget (win w)
+         (on-event w (make-focus-in-event :mode mode :detail detail))))
       (:focus-out (win mode detail)
-       (with-widget (win w) (on-focus-out w (list mode detail))))
+       (with-widget (win w)
+         (on-event w (make-focus-out-event :mode mode :detail detail))))
       (:button-press (win state button x y)
-       (with-widget (win w) (on-button-press w (list state button x y))))
+       (with-widget (win w)
+         (on-event
+          w (make-button-press-event :state state :button button :x x :y y))))
       (:button-release (win state button x y)
-       (with-widget (win w) (on-button-release w (list state button x y))))
+       (with-widget (win w)
+         (on-event
+          w (make-button-release-event :state state :button button :x x :y y))))
       (:key-press (win state keycode x y)
        (with-widget (win w)
          (multiple-value-bind (text keysym) (xlib:lookup-string evt)
-           (on-key-press w (list state keycode keysym text x y)))))
+           (on-event w (make-key-press-event
+                        :state state :keycode keycode :keysym keysym
+                        :text text :x x :y y)))))
       (:key-release (win state keycode x y)
-       (with-widget (win w) (on-key-release w (list state keycode x y)))))))
+       (with-widget (win w)
+         (multiple-value-bind (text keysym) (xlib:lookup-string evt)
+           (on-event w (make-key-release-event
+                        :state state :keycode keycode :keysym keysym
+                        :text text :x x :y y))))))))
 
 (defun event-loop ()
   (let ((dpy (context-dpy *context*))
@@ -184,9 +207,10 @@
 
       (report-rate)
 
-      ;; Perform pending grid operations
+      ;; Perform pending grid & geometry operations
       (do-grid-layout)
       (do-grid-resize)
+      (do-set-geometry)
 
       (do-frame)
 
@@ -198,7 +222,7 @@
     ;; Destroy all top-level windows
     (loop for w being the hash-values of *widget-table* do
       (when (eq (class-name (class-of w)) 'ba:top-window)
-        (destroy w)))
+        (queue-destroy w)))
 
     ;; Final round of processing events
     (loop while (> (hash-table-count *widget-table*) 0) do

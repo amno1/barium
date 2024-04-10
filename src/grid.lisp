@@ -134,47 +134,48 @@
   (queue-grid-resize g))
 
 ;; Invoked after changes to the owner widget (container) geometry
-(defmethod on-resize ((g grid) width height)
-  ;; allocate extra width and height among cols and rows
-  (alloc-width g (- width (base-width g)))
-  (alloc-height g (- height (base-height g)))
+(defmethod on-event ((g grid) (e resize-event))
+  (with-slots (width height) e
+    ;; allocate extra width and height among cols and rows
+    (alloc-width g (- width (base-width g)))
+    (alloc-height g (- height (base-height g)))
 
-  ;; compute cumulative start positions for all rows and cols
-  (loop for i in (row-keys g)
-        and y = 0 then (+ y (gr-height (get-row g i)))
-        do (setf (gr-y (get-row g i)) (round y)))
-  (loop for i in (col-keys g)
-        and x = 0 then (+ x (gc-width (get-col g i)))
-        do (setf (gc-x (get-col g i)) (round x)))
-
-  ;; back-annotate coords into exact dimensions
-  (let ((ys (loop for i in (row-keys g) collect (gr-y (get-row g i)))))
+    ;; compute cumulative start positions for all rows and cols
     (loop for i in (row-keys g)
-          for next-y in (append (cdr ys) (list height))
-          do (setf (gr-height (get-row g i))
-                   (- next-y (gr-y (get-row g i))))))
-  (let ((xs (loop for i in (col-keys g) collect (gc-x (get-col g i)))))
+          and y = 0 then (+ y (gr-height (get-row g i)))
+          do (setf (gr-y (get-row g i)) (round y)))
     (loop for i in (col-keys g)
-          for next-x in (append (cdr xs) (list width))
-          do (setf (gc-width (get-col g i))
-                   (- next-x (gc-x (get-col g i))))))
+          and x = 0 then (+ x (gc-width (get-col g i)))
+          do (setf (gc-x (get-col g i)) (round x)))
 
-  ;; compute and set geometry of each widget
-  (dolist (gw (grid-widgets g))
-    (let* ((r (gw-row gw))
-           (rs (gw-rowspan gw))
-           (c (gw-col gw))
-           (cs (gw-colspan gw))
-           (x (gc-x (get-col g c)))
-           (y (gr-y (get-row g r)))
-           (width (grid-for-cols (gc g c cs) summing (gc-width gc)))
-           (height (grid-for-rows (gr g r rs) summing (gr-height gr)))
-           (widget (gw-widget gw)))
-      (setf (slot-value widget 'req-x) x
-            (slot-value widget 'req-y) y
-            (slot-value widget 'req-width) width
-            (slot-value widget 'req-height) height)
-      (queue-set-geometry widget))))
+    ;; back-annotate coords into exact dimensions
+    (let ((ys (loop for i in (row-keys g) collect (gr-y (get-row g i)))))
+      (loop for i in (row-keys g)
+            for next-y in (append (cdr ys) (list height))
+            do (setf (gr-height (get-row g i))
+                     (- next-y (gr-y (get-row g i))))))
+    (let ((xs (loop for i in (col-keys g) collect (gc-x (get-col g i)))))
+      (loop for i in (col-keys g)
+            for next-x in (append (cdr xs) (list width))
+            do (setf (gc-width (get-col g i))
+                     (- next-x (gc-x (get-col g i))))))
+
+    ;; compute and set geometry of each widget
+    (dolist (gw (grid-widgets g))
+      (let* ((r (gw-row gw))
+             (rs (gw-rowspan gw))
+             (c (gw-col gw))
+             (cs (gw-colspan gw))
+             (x (gc-x (get-col g c)))
+             (y (gr-y (get-row g r)))
+             (width (grid-for-cols (gc g c cs) summing (gc-width gc)))
+             (height (grid-for-rows (gr g r rs) summing (gr-height gr)))
+             (widget (gw-widget gw)))
+        (setf (slot-value widget 'req-x) x
+              (slot-value widget 'req-y) y
+              (slot-value widget 'req-width) width
+              (slot-value widget 'req-height) height)
+        (queue-set-geometry widget)))))
 
 ;; API
 (defun grid-attach (widget row col
@@ -212,11 +213,8 @@
         (setf (get-col g i) (make-grid-col))))
 
     ;; listen to widget's base size changes and update layout
-    (flet ((do-layout (wi ev pa cd)
-             (declare (ignore wi ev pa cd))
-             (queue-grid-layout g)))
-      (bind widget :base-width-changed #'do-layout)
-      (bind widget :base-height-changed #'do-layout))
+    (with-signal widget :base-width-changed (queue-grid-layout g))
+    (with-signal widget :base-height-changed (queue-grid-layout g))
 
     (queue-grid-layout g)))
 

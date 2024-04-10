@@ -38,7 +38,7 @@
               (getf args :depth) depth
               (getf args :visual) visual
               (getf args :colormap) cmap)
-        (apply #'call-next-method (cons gl args))))))
+        (apply #'call-next-method gl args)))))
 
 (defmethod initialize-instance :after
     ((gl gl-area)
@@ -55,9 +55,9 @@
   (when (and (widget-xwin gl) (widget-mapped gl))
     (glx:swap-buffers (context-dpy *context*) (widget-xwin gl))))
 
-(defmethod on-map-notify :after ((gl gl-area) params)
+(defmethod on-event :after ((gl gl-area) (e map-notify-event))
   (gl-make-current gl))
 
-(defmethod %destroy :before ((gl gl-area))
+(defmethod destroy :before ((gl gl-area))
   (glx:release-context (context-dpy *context*))
   (glx:destroy-context (context-dpy *context*) (gl-ctx gl)))

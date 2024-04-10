@@ -11,7 +11,7 @@
     (grid-col-configure top-win 0 :weight 1 :min-size 300)
     (grid-row-configure top-win 0 :weight 1 :min-size 300)
 
-    (bnd gl-area :map-notify
+    (with-event (gl-area map-notify-event ())
       (gl-make-current gl-area)
       (flet ((get* (x &optional (j 0 jp))
                (multiple-value-bind (r e) (ignore-errors (if jp
@@ -23,20 +23,19 @@
         (format t "GL vendor: ~a~%" (get* :vendor))
         (format t "GL renderer: ~a~%" (get* :renderer))))
 
-    (bnd gl-area :resize
-      (destructuring-bind (width height) params
-        (format t "gl resize: ~Ax~A~%" width height)
-        (gl-make-current gl-area)
-        (gl:viewport 0 0 width height)))
+    (with-event (gl-area resize-event (width height))
+      (format t "gl resize: ~Ax~A~%" width height)
+      (gl-make-current gl-area)
+      (gl:viewport 0 0 width height))
 
-    (bnd gl-area :draw
+    (with-signal gl-area :draw
       (gl-make-current gl-area)
       (gl:clear-color 0.3 0.3 1.0 0)
       (gl:clear :color-buffer)
       (gl-swap-buffers gl-area))
 
-    (bnd close :clicked
-      (on-close top-win))
+    (with-signal close :clicked
+      (close-window top-win))
 
     (show top-win)))
 
@@ -51,7 +50,8 @@
          (cl2 (make-instance 'button :parent tw2 :text "Close"))
          (tw3 (make-instance 'top-window :title "Barium test"
                                          :x :random :y :random))
-         (label (make-instance 'label :parent tw3 :text "Non-GL window"))
+         (label (make-instance 'label :parent tw3 :text "Non-GL window"
+                                      :x-align :center :y-align :center))
          (cl3 (make-instance 'button :parent tw3 :text "Close")))
 
     (grid-attach gl1 0 0)
@@ -70,7 +70,7 @@
     (grid-row-configure tw3 0 :weight 1 :min-size 200)
     (grid-attach label 0 0)
 
-    (bnd gl1 :map-notify
+    (with-event (gl1 map-notify-event ())
       (gl-make-current gl1)
       (flet ((get* (x &optional (j 0 jp))
                (multiple-value-bind (r e) (ignore-errors (if jp
@@ -82,32 +82,32 @@
         (format t "GL vendor: ~a~%" (get* :vendor))
         (format t "GL renderer: ~a~%" (get* :renderer))))
 
-    (bnd gl1 :resize
-      (format t "gl1 resize: ~Ax~A~%" (first params) (second params)))
+    (with-event (gl1 resize-event (width height))
+      (format t "gl1 resize: ~Ax~A~%" width height))
 
-    (bnd gl1 :draw
+    (with-signal gl1 :draw
       (gl-make-current gl1)
       (gl:clear-color 0.3 0.3 1.0 0)
       (gl:clear :color-buffer)
       (gl-swap-buffers gl1))
 
-    (bnd cl1 :clicked
-      (on-close tw1))
+    (with-signal cl1 :clicked
+      (close-window tw1))
 
-    (bnd gl2 :resize
-      (format t "gl2 resize: ~Ax~A~%" (first params) (second params)))
+    (with-event (gl2 resize-event (width height))
+      (format t "gl2 resize: ~Ax~A~%" width height))
 
-    (bnd gl2 :draw
+    (with-signal gl2 :draw
       (gl-make-current gl2)
       (gl:clear-color 1.0 0.3 0.3 0)
       (gl:clear :color-buffer)
       (gl-swap-buffers gl2))
 
-    (bnd cl2 :clicked
-      (on-close tw2))
+    (with-signal cl2 :clicked
+      (close-window tw2))
 
-    (bnd cl3 :clicked
-      (on-close tw3))
+    (with-signal cl3 :clicked
+      (close-window tw3))
 
     (show tw1)
     (show tw2)

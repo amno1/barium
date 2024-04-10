@@ -96,7 +96,7 @@
           (getf args :base-width) min-size
           (getf args :base-height) min-size
           (getf args :event-flags) event-flags)
-    (apply #'call-next-method (cons b args))))
+    (apply #'call-next-method b args)))
 
 (defun get-figure-font (pixelsize)
   (get-xft-font (format nil "DejaVu Sans:pixelsize=~A" pixelsize)))
@@ -110,12 +110,13 @@
         (slot-value b 'xft-draw) (xft:draw-create (ba::context-dpy ba::*context*)
                                                   (widget-xwin b))))
 
-(defmethod on-resize ((b chessboard) width height)
-  (with-slots (label-font figure-font sq-len frame-width) b
-    (let ((board-side (- (min width height) (* 2 +frame-width+))))
-      (setf sq-len (truncate (/ board-side 8))
-            frame-width (truncate (/ (- (min width height) (* 8 sq-len)) 2))
-            figure-font (get-figure-font sq-len)))))
+(defmethod on-event ((b chessboard) (e resize-event))
+  (with-slots ((width barium::width) (height barium::height)) e
+    (with-slots (label-font figure-font sq-len frame-width) b
+      (let ((board-side (- (min width height) (* 2 +frame-width+))))
+        (setf sq-len (truncate (/ board-side 8))
+              frame-width (truncate (/ (- (min width height) (* 8 sq-len)) 2))
+              figure-font (get-figure-font sq-len))))))
 
 (defun draw-board (b)
   (with-slots ((dw xft-draw) sq-len frame-width) b
@@ -190,8 +191,8 @@
     (grid-col-configure top-win 0 :weight 1)
     (grid-row-configure top-win 0 :weight 1)
 
-    (bnd close :clicked
-      (on-close top-win))
+    (with-signal close :clicked
+      (close-window top-win))
 
     ;; Trivial example to set cursor
     (set-cursor board :xc-question-arrow)

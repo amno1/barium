@@ -3,9 +3,7 @@
 ;; API
 (defgeneric show (widget))
 (defgeneric hide (widget))
-(defgeneric destroy (widget))
-(defgeneric bind (widget signal fun &optional cb-data))
-(defgeneric unbind (widget ref))
+(defgeneric draw (widget))
 
 (defgeneric get-x (widget))
 (defgeneric get-y (widget))
@@ -27,32 +25,41 @@
 (defgeneric set-text (widget text))
 (defgeneric set-font (widget font-name))
 
+(defgeneric close-window (widget)) ; top-window only
+(defgeneric destroy-widget (widget))
+
 (defgeneric gl-swap-buffers (widget)) ; gl-area only
 (defgeneric gl-make-current (widget)) ; gl-area only
 
-;; callbacks
-(defgeneric on-client-message (widget args))
-(defgeneric on-configure-notify (widget args))
-(defgeneric on-destroy-notify (widget args))
-(defgeneric on-map-notify (widget args))
-(defgeneric on-unmap-notify (widget args))
-(defgeneric on-exposure (widget args))
-(defgeneric on-enter-notify (widget args))
-(defgeneric on-leave-notify (widget args))
-(defgeneric on-focus-in (widget args))
-(defgeneric on-focus-out (widget args))
-(defgeneric on-button-press (widget args))
-(defgeneric on-button-release (widget args))
-(defgeneric on-key-press (widget args))
-(defgeneric on-key-release (widget args))
-(defgeneric on-relocate (widget x y))
-(defgeneric on-resize (widget width height))
-(defgeneric on-close (widget)) ; WM_DELETE on top-level window
-(defgeneric draw (widget))
+;; Events
+(defgeneric bind (widget ev-type fun))
+(defgeneric unbind (widget ref))
+(defgeneric on-event (widget event))
 
-;; internal
+;; X11 events
+(defstruct client-message-event msgtype format data)
+(defstruct configure-notify-event x y width height)
+(defstruct destroy-notify-event)
+(defstruct map-notify-event override-redirect)
+(defstruct unmap-notify-event)
+(defstruct exposure-event x y width height count)
+(defstruct enter-notify-event mode state x y)
+(defstruct leave-notify-event mode state x y)
+(defstruct focus-in-event mode detail)
+(defstruct focus-out-event mode detail)
+(defstruct button-press-event state button x y)
+(defstruct button-release-event state button x y)
+(defstruct key-press-event state keycode keysym text x y)
+(defstruct key-release-event state keycode keysym text x y)
+
+;; Derived or synthesized events
+(defstruct relocate-event x y)
+(defstruct resize-event width height)
+(defstruct close-event) ; WM_DELETE on top-level window
+
+;; Internals
 (defgeneric print-slots (widget stream))
-(defgeneric %destroy (widget))
+(defgeneric destroy (widget))
 (defgeneric set-geometry (widget))
-(defgeneric emit (widget signal params))
+(defgeneric emit (widget event))
 (defgeneric focus (widget))

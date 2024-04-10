@@ -23,7 +23,7 @@
 
       (show top-win)
 
-      (bnd button :clicked
+      (with-signal button :clicked
         (ba:set-font button "liberation sans-14:bold")
         (xft:draw-rect xftdraw #xff6622 150 150 40 40)
         (xft:draw-string xftdraw bigfont #x6699cc 30 130
@@ -31,20 +31,16 @@
         (format t "tex: ~A~%"
                 (xft:text-extents dpy bigfont "Árvíztűrő tükörfúrógép")))
 
-      (bind top-win :button-press
-            #'(lambda (win evt params cb-data)
-                (declare (ignore win evt cb-data))
-                (destructuring-bind (code btn x y) params
-                  (declare (ignore code btn))
-                  (let* ((txt (format nil "(~A,~A)" x y))
-                         (extents (xft:text-extents dpy smallfont txt)))
-                    (format t "txt: ~A~%exts: ~A~%" txt extents)
-                    (xft:draw-string xftdraw smallfont #x333333
-                                     (- x (getf extents :x-off))
-                                     (- y (getf extents :y-off))
-                                     txt)))))
-      (bnd close :clicked
-        (on-close top-win)))))
+      (with-event (top-win button-press-event (x y))
+        (let* ((txt (format nil "(~A,~A)" x y))
+               (extents (xft:text-extents dpy smallfont txt)))
+          (format t "txt: ~A~%exts: ~A~%" txt extents)
+          (xft:draw-string xftdraw smallfont #x333333
+                           (- x (getf extents :x-off))
+                           (- y (getf extents :y-off))
+                           txt)))
+      (with-signal close :clicked
+        (close-window top-win)))))
 
 (define-barium-test test-fonts ()
   (let* ((dpy (ba::context-dpy ba::*context*))
@@ -108,17 +104,17 @@
 
       (update-page)
 
-      (bnd prev :clicked
+      (with-signal prev :clicked
         (when (> page 0)
           (decf page)
           (update-page)))
 
-      (bnd next :clicked
+      (with-signal next :clicked
         (when (< page (1- (ceiling (/ (length fnames) page-size))))
           (incf page)
           (update-page)))
 
-      (bnd close :clicked
-        (on-close top-win)))
+      (with-signal close :clicked
+        (close-window top-win)))
 
     (show top-win)))

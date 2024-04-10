@@ -77,7 +77,7 @@
           (getf args :event-flags) event-flags
           (getf args :destroy-on-close-p) destroy-on-close-p
           (getf args :exit-on-close-p) exit-on-close-p)
-    (apply #'call-next-method (cons win args))))
+    (apply #'call-next-method win args)))
 
 (defmethod initialize-instance :after
     ((win top-window)
@@ -95,7 +95,7 @@
                               background)
   (show win))
 
-(defmethod on-map-notify :before ((win top-window) params)
+(defmethod on-event :before ((win top-window) (e map-notify-event))
   (when (grid-widgets (grid win))
     (let* ((width (base-width (grid win)))
            (height (base-height (grid win)))
@@ -108,16 +108,19 @@
       (set-geometry win))))
 
 ;; Accept whatever position
-(defmethod on-relocate :before ((win top-window) x y)
-  (setf (req-x win) x
-        (req-y win) y))
+(defmethod on-event :before ((win top-window) (e relocate-event))
+  (with-slots (x y) e
+    (setf (req-x win) x
+          (req-y win) y)))
 
-(defmethod on-resize :before ((win top-window) width height)
-  (on-resize (grid win) width height))
+(defmethod on-event :before ((win top-window) (e resize-event))
+  (on-event (grid win) e))
 
-(defmethod on-close ((win top-window))
-  (emit win :close nil)
+(defmethod on-event :after ((win top-window) (e close-event))
   (when (destroy-on-close-p win)
-    (destroy win))
+    (queue-destroy win))
   (when (exit-on-close-p win)
     (exit-loop)))
+
+(defmethod close-window ((win top-window))
+  (on-event win (make-close-event)))

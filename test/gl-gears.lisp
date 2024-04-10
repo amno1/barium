@@ -137,19 +137,18 @@
       (grid-col-configure top-win i :weight 1 :min-size (/ 300 6)))
     (grid-row-configure top-win 0 :weight 1 :min-size 300)
 
-    (bnd gl-area :resize
+    (with-event (gl-area resize-event (width height))
       (gl-make-current gl-area)
-      (destructuring-bind (width height) params
-        (gl:viewport 0 0 width height)
-        (gl:matrix-mode :projection)
-        (gl:load-identity)
-        (let ((h (/ height width)))
-          (gl:frustum -1 1 (- h) h 5 60))
-        (gl:matrix-mode :modelview)
-        (gl:load-identity)
-        (gl:translate 0 0 -40)))
+      (gl:viewport 0 0 width height)
+      (gl:matrix-mode :projection)
+      (gl:load-identity)
+      (let ((h (/ height width)))
+        (gl:frustum -1 1 (- h) h 5 60))
+      (gl:matrix-mode :modelview)
+      (gl:load-identity)
+      (gl:translate 0 0 -40))
 
-    (bnd gl-area :draw
+    (with-signal gl-area :draw
       (gl-make-current gl-area)
       (gl:clear :color-buffer :depth-buffer)
       (gl:with-pushed-matrix
@@ -170,7 +169,7 @@
           (gl:call-list gear3)))
       (gl-swap-buffers gl-area))
 
-    (bnd gl-area :map-notify
+    (with-event (gl-area map-notify-event ())
       (gl-make-current gl-area)
       (gl:light :light0 :position #(5.0 5.0 10.0 0.0))
       (gl:enable :cull-face :lighting :light0 :depth-test)
@@ -191,25 +190,25 @@
         (draw-gear 1.3 2.0 0.5 10 0.7))
       (gl:enable :normalize))
 
-    (bnd close :clicked
-      (on-close top-win))
+    (with-signal close :clicked
+      (close-window top-win))
 
-    (bnd xp :clicked
+    (with-signal xp :clicked
       (incf view-rotx 5.0)
       (ba::queue-redraw gl-area))
-    (bnd xn :clicked
+    (with-signal xn :clicked
       (decf view-rotx 5.0)
       (ba::queue-redraw gl-area))
-    (bnd yp :clicked
+    (with-signal yp :clicked
       (incf view-roty 5.0)
       (ba::queue-redraw gl-area))
-    (bnd yn :clicked
+    (with-signal yn :clicked
       (decf view-roty 5.0)
       (ba::queue-redraw gl-area))
-    (bnd zp :clicked
+    (with-signal zp :clicked
       (incf view-rotz 5.0)
       (ba::queue-redraw gl-area))
-    (bnd zn :clicked
+    (with-signal zn :clicked
       (decf view-rotz 5.0)
       (ba::queue-redraw gl-area))
 

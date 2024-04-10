@@ -10,16 +10,17 @@
   ((w kbd-receiver) &key parent focus-id)
   (kbd-arbiter-add-target parent w))
 
-(defmethod on-button-press :before ((w kbd-receiver) params)
+(defmethod on-event :before ((w kbd-receiver) (e button-press-event))
   (kbd-arbiter-request-focus (slot-value w 'parent) w))
 
-(defmethod on-key-press :around ((w kbd-receiver) params)
-  (cond ((and (= (first params) 0) (= (second params) 23)) ;; TAB
-         (kbd-arbiter-focus-next (slot-value w 'parent)))
-        ((and (= (first params) 1) (= (second params) 23)) ;; Shift-TAB
-         (kbd-arbiter-focus-prev (slot-value w 'parent)))
-        (t
-         (call-next-method))))
+(defmethod on-event :around ((w kbd-receiver) (e key-press-event))
+  (with-slots (state keysym) e
+    (cond ((and (= state 0) (eq keysym :tab)) ;; TAB
+           (kbd-arbiter-focus-next (slot-value w 'parent)))
+          ((and (= state 1) (eq keysym :iso-left-tab)) ;; Shift-TAB
+           (kbd-arbiter-focus-prev (slot-value w 'parent)))
+          (t
+           (call-next-method)))))
 
 ;; Base class for container widgets that control the keyboard focus
 ;; of registered sub-widgets (keyboard receivers).
@@ -41,18 +42,19 @@
             targets (cons w targets))
       (bump-next-id arb))))
 
-(defmethod on-focus-in :before ((arb kbd-arbiter) params)
+(defmethod on-event :before ((arb kbd-arbiter) (e focus-in-event))
   (with-slots ((last-focused kbd-last-focused)) arb
     (when last-focused
       (focus last-focused))))
 
-(defmethod on-key-press :around ((arb kbd-arbiter) params)
-  (cond ((and (= (first params) 0) (= (second params) 23)) ;; TAB
-         (kbd-arbiter-focus-first arb))
-        ((and (= (first params) 1) (= (second params) 23)) ;; Shift-TAB
-         (kbd-arbiter-focus-last arb))
-        (t
-         (call-next-method))))
+(defmethod on-event :around ((arb kbd-arbiter) (e key-press-event))
+  (with-slots (state keysym) e
+    (cond ((and (= state 0) (eq keysym :tab)) ;; TAB
+           (kbd-arbiter-focus-first arb))
+          ((and (= state 1) (eq keysym :iso-left-tab)) ;; Shift-TAB
+           (kbd-arbiter-focus-last arb))
+          (t
+           (call-next-method)))))
 
 (defun lookup-id (arb id)
   (with-slots ((targets kbd-targets)) arb

@@ -46,7 +46,7 @@
           (getf args :padding) padding
           (getf args :x-align) x-align
           (getf args :y-align) y-align)
-    (apply #'call-next-method (cons l args))))
+    (apply #'call-next-method l args)))
 
 (defmethod initialize-instance :after
     ((l label)
@@ -96,6 +96,5 @@
     (xft:draw-string (label-draw l) (label-font l) (label-color l)
                      text-x text-y text)))
 
-(defmethod %destroy ((l label))
-  (xft:draw-destroy (label-draw l))
-  (call-next-method))
+(defmethod destroy :before ((l label))
+  (xft:draw-destroy (label-draw l)))

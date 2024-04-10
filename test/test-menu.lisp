@@ -20,13 +20,9 @@
   (sb-profile:unprofile)
   (sb-profile:profile
    xft:font-open-name xft:draw-string xft:draw-rect
-   ba::make-gc
-   ba::process-events ba::bind ba::unbind ba::emit
-   ba::layout ba::on-resize ba::draw ba::get-widget ba::set-geometry
-   ba::gl-make-current ba::gl-swap-buffers
-   ba::on-configure-notify ba::on-map-notify ba::on-unmap-notify ba::on-exposure
-   ba::on-enter-notify ba::on-leave-notify ba::on-focus-in ba::on-focus-out
-   ba::on-button-press ba::on-button-release ba::on-key-press ba::on-key-release)
+   ba::process-events ba::bind ba::unbind ba::emit ba::on-event
+   ba::layout ba::draw ba::get-widget ba::set-geometry
+   ba::make-gc ba::gl-make-current ba::gl-swap-buffers)
 
   (with-barium ()
     (let* ((top-win (make-instance 'top-window :title "Barium test"))
@@ -42,18 +38,14 @@
                                                           :text ,title)))
                        (grid-attach button ,n 0)
                        (grid-row-configure top-win ,n :weight 1)
-                       (bind button :clicked
-                             #'(lambda (win evt params cb-data)
-                                 (declare (ignore win evt params cb-data))
-                                 (funcall ,fun))))))))
+                       (with-signal button :clicked
+                         (funcall ,fun)))))))
         (gen-buttons))
 
       (grid-attach close (length *menu*) 0)
       (grid-row-configure top-win (length *menu*) :weight 1)
-      (bind close :clicked
-            #'(lambda (win evt params cb-data)
-                (declare (ignore win evt params cb-data))
-                (on-close top-win)))
+      (with-signal close :clicked
+        (close-window top-win))
 
       (show top-win)
       (event-loop)))

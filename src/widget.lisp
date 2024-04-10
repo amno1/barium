@@ -50,7 +50,7 @@
           (getf args :visual) (or visual (xlib:default-visual dpy 0))
           (getf args :colormap) (or colormap (xlib:default-colormap dpy 0))
           (getf args :event-flags) event-flags))
-  (apply #'call-next-method (cons w args)))
+  (apply #'call-next-method w args))
 
 (defmethod initialize-instance :after
     ((w widget)
@@ -133,14 +133,14 @@
     (setf (slot-value w 'base-width) new-width)
     (when (/= (target-width w) (widget-width w))
       (queue-set-geometry w))
-    (emit w :base-width-changed (list new-width))))
+    (emit w :base-width-changed)))
 
 (defmethod (setf base-height) (new-height (w widget))
   (unless (equal (base-height w) new-height)
     (setf (slot-value w 'base-height) new-height)
     (when (/= (target-height w) (widget-height w))
       (queue-set-geometry w))
-    (emit w :base-height-changed (list new-height))))
+    (emit w :base-height-changed)))
 
 (defmethod (setf req-width) (new-width (w widget))
   (setf (slot-value w 'req-width) new-width)
@@ -186,49 +186,74 @@
   (when (widget-mapped w)
     (xlib:set-input-focus (context-dpy *context*) (widget-xwin w))))
 
-(defmethod destroy ((w widget))
+(defmethod destroy-widget ((w widget))
   (queue-destroy w))
 
-(defmethod %destroy ((w widget))
+(defmethod destroy ((w widget))
   (xlib:unmap-subwindows (context-dpy *context*) (widget-xwin w))
   (xlib:unmap-window (context-dpy *context*) (widget-xwin w))
   (xlib:destroy-window (context-dpy *context*) (widget-xwin w))
-  (on-destroy-notify w nil))
+  (on-event w (make-destroy-notify-event)))
 
 ;; Binding listeners and emitting signals
-(defmethod bind ((w widget) signal fun &optional cb-data)
+(defmethod bind ((w widget) evt fun)
   (let ((ref (gensym "BIND")))
-    (push (list ref fun cb-data) (gethash signal (listeners w)))
+    (push (list ref fun) (gethash evt (listeners w)))
     ref))
 
+(defun our-symbol (sym)
+  (find-symbol (format nil "~s" sym) 'barium))
+
+(defmacro with-event ((widget event slots) &body body)
+  (let* ((our-slots (mapcar #'our-symbol slots))
+         (pairs (mapcar #'list slots our-slots)))
+    `(bind ,widget ',event
+           #'(lambda (,widget ,event)
+               (declare (ignorable ,widget))
+               (with-slots ,pairs ,event
+                 ,@body)))))
+
+(defmacro with-signal (widget signal &body body)
+  `(bind ,widget ,signal
+         #'(lambda (,widget)
+             (declare (ignorable ,widget))
+             ,@body)))
+
 (defmethod unbind ((w widget) ref)
-  (maphash #'(lambda (k v)
-               (declare (ignore k))
-               (remove-if #'(lambda (b) (eq (car b) ref)) v))
+  (maphash #'(lambda (ev-type ev-listeners)
+               (declare (ignore ev-type))
+               (remove-if #'(lambda (li) (eq (car li) ref)) ev-listeners))
            (listeners w)))
 
-(defmethod emit ((w widget) signal params)
-  (loop for (ref fun cb-data) in (gethash signal (listeners w)) do
-    (funcall fun w signal params cb-data)))
+(defmethod emit ((w widget) event)
+  (let ((event-name (class-name (class-of event))))
+    (loop for (ref fun cb-data) in (gethash event-name (listeners w)) do
+      (funcall fun w event))))
+
+(defmethod emit ((w widget) (sig symbol))
+  (loop for (ref fun cb-data) in (gethash sig (listeners w)) do
+    (funcall fun w)))
 
 ;; These are here to provide a fallback implementation,
 ;; but widgets will want to specialize on them.
-(defmethod on-relocate ((w widget) x y)
-  (emit w :relocate (list x y)))
+(defmethod on-event ((w widget) evt))
 
-(defmethod on-resize ((w widget) width height)
-  (emit w :resize (list width height)))
+(defmethod draw ((w widget)))
 
-(defmethod draw ((w widget))
-  (emit w :draw nil))
+;; Events and relevant other callbacks are made available to listeners
+(defmethod on-event :after ((w widget) evt)
+  (emit w evt))
+
+(defmethod draw :after ((w widget))
+  (emit w :draw))
 
 ;; These will probably not need to be specialized for widget classes:
-(defmethod on-configure-notify ((w widget) params)
+(defmethod on-event ((w widget) (e configure-notify-event))
   (let ((current-x (widget-x w))
         (current-y (widget-y w))
         (current-width (widget-width w))
         (current-height (widget-height w)))
-    (destructuring-bind (x y width height) params
+    (with-slots (x y width height) e
       ;; First, unconditionally update the widget slots:
       (setf (widget-x w) x
             (widget-y w) y
@@ -236,61 +261,26 @@
             (widget-height w) height)
       ;; Then, invoke the relocate handler if the location really changed:
       (when (or (/= x current-x) (/= y current-y))
-        (on-relocate w x y))
+        (on-event w (make-relocate-event :x x :y y)))
       ;; Then, invoke the resize handler if the size really changed:
       (when (or (/= width current-width) (/= height current-height))
-        (on-resize w width height))))
-  ;; Finally, emit as signal for listeners (if any):
-  (emit w :configure-notify params))
+        (on-event w (make-resize-event :width width :height height))))))
 
-(defmethod on-destroy-notify ((w widget) params)
+(defmethod on-event ((w widget) (e destroy-notify-event))
   (loop ;; recurse on all children
     for k being the hash-keys in *widget-table* using (hash-value v)
     do (when (eq w (widget-parent v))
-         (on-destroy-notify v params)))
+         (on-event v e)))
 
   (unqueue-widget w)
-  (emit w :destroy-notify params)
   (remhash (widget-xwin w) *widget-table*)
   (setf (widget-xwin w) nil))
 
-(defmethod on-map-notify ((w widget) params)
-  (setf (widget-mapped w) t)
-  (emit w :map-notify params))
+(defmethod on-event ((w widget) (e map-notify-event))
+  (setf (widget-mapped w) t))
 
-(defmethod on-unmap-notify ((w widget) params)
-  (setf (widget-mapped w) nil)
-  (emit w :unmap-notify params))
+(defmethod on-event ((w widget) (e unmap-notify-event))
+  (setf (widget-mapped w) nil))
 
-(defmethod on-exposure ((w widget) params)
-  (queue-redraw w)
-  (emit w :exposure params))
-
-;; On a generic widget, most events are just re-emitted as signals.
-;; Various widgets will specialize these according to their workings.
-(defmethod on-client-message ((w widget) params)
-  (emit w :client-message params))
-
-(defmethod on-enter-notify ((w widget) params)
-  (emit w :enter-notify params))
-
-(defmethod on-leave-notify ((w widget) params)
-  (emit w :leave-notify params))
-
-(defmethod on-focus-in ((w widget) params)
-  (emit w :focus-in params))
-
-(defmethod on-focus-out ((w widget) params)
-  (emit w :focus-out params))
-
-(defmethod on-button-press ((w widget) params)
-  (emit w :button-press params))
-
-(defmethod on-button-release ((w widget) params)
-  (emit w :button-release params))
-
-(defmethod on-key-press ((w widget) params)
-  (emit w :key-press params))
-
-(defmethod on-key-release ((w widget) params)
-  (emit w :key-release params))
+(defmethod on-event ((w widget) (e exposure-event))
+  (queue-redraw w))

@@ -6,15 +6,34 @@
    #:*report-interval*
    #:*frames-per-second*
    #:with-barium
-   #:bind #:unbind
+   #:bind #:unbind #:with-event #:with-signal
    #:emit
    #:event-loop
    #:exit-loop
    #:make-gc
 
+   ;; Events
+   #:client-message-event
+   #:configure-notify-event
+   #:destroy-notify-event
+   #:map-notify-event
+   #:unmap-notify-event
+   #:exposure-event
+   #:enter-notify-event
+   #:leave-notify-event
+   #:focus-in-event
+   #:focus-out-event
+   #:button-press-event
+   #:button-release-event
+   #:key-press-event
+   #:key-release-event
+
+   #:relocate-event
+   #:resize-event
+   #:close-event
+
    ;; Generic actions on widgets:
    #:show #:hide
-   #:destroy
    #:get-x #:get-y #:get-width #:get-height
    #:set-cursor
    #:get-background #:set-background
@@ -45,23 +64,17 @@
    ;; Special widget methods & vars
    ;; widget:
    #:widget-xwin
+   #:destroy-widget
    ;; top-window:
-   #:on-close
+   #:close-window
    #:*destroy-on-close-p* #:*exit-on-close-p*
    ;; gl-area:
    #:gl-make-current #:gl-swap-buffers
 
    ;; Callbacks (for specializing on derived classes)
-   #:on-client-message #:on-destroy-notify
-   #:on-configure-notify #:on-exposure
-   #:on-map-notify #:on-unmap-notify
-   #:on-enter-notify #:on-leave-notify
-   #:on-focus-in #:on-focus-out
-   #:on-button-press #:on-button-release
-   #:on-key-press #:on-key-release
-   #:on-relocate #:on-resize #:on-close
+   #:on-event
    #:draw
-   #:%destroy
+   #:destroy
 
    ;; Utils
    #:get-xft-font
