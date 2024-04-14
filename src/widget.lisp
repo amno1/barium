@@ -32,7 +32,7 @@
     ((w widget)
      &rest args
      &key (x 0) (y 0) req-x req-y width height base-width base-height
-       background (depth 24) visual colormap
+       background depth visual colormap
        (event-flags '(:structure-notify-mask
                       :exposure-mask)))
 
