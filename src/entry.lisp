@@ -55,7 +55,7 @@
 
 (defmethod draw ((e entry))
   (with-slots (xwin width height font text
-               (dw xft-draw) (exts text-extents) x-align y-align padding
+               (dw xft-drawable) (exts text-extents) x-align y-align padding
                focus-key cursor-pos) e
     (let* ((area-color (widget-background e))
            (border-lt-gc (make-gc :foreground #x999999))

@@ -57,6 +57,7 @@
    #:widget
    #:kbd-arbiter #:kbd-receiver
    #:top-window
+   #:xft-drawable
    #:label
    #:button
    #:entry

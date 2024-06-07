@@ -27,6 +27,7 @@
      (:file "event-loop")
      (:file "grid")
      (:file "window")
+     (:file "xft-drawable")
      (:file "label")
      (:file "button")
      (:file "entry")

@@ -1,7 +1,7 @@
 (in-package #:barium)
 
 (defparameter *report-interval* 10)
-(defparameter *frames-per-second* 30)
+(defparameter *frames-per-second* 60)
 
 (defparameter *report-period*
   (* *report-interval* internal-time-units-per-second))

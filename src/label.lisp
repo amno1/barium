@@ -1,9 +1,8 @@
 (in-package #:barium)
 
-(defclass label (widget)
+(defclass label (xft-drawable)
   ((font :initarg :font :accessor label-font)
    (color :initarg :color :accessor label-color)
-   (xft-draw :initarg :xft-draw :accessor label-draw)
    (text :initarg :text :accessor label-text)
    (text-extents :initarg :text-extents :accessor label-extents)
    (padding :initarg :padding :accessor label-padding)
@@ -48,12 +47,6 @@
           (getf args :y-align) y-align)
     (apply #'call-next-method l args)))
 
-(defmethod initialize-instance :after
-    ((l label)
-     &key)
-
-  (setf (label-draw l) (xft:draw-create (context-dpy *context*) (widget-xwin l))))
-
 (defmethod update-metrics ((l label))
   (setf (label-extents l) (xft:text-extents (context-dpy *context*)
                                             (label-font l) (label-text l))
@@ -91,10 +84,7 @@
                          (label-padding l)))
          (text-y (text-y (widget-height l) (label-extents l) (y-align l)
                          (label-padding l))))
-    (xft:draw-rect (label-draw l) (widget-background l)
+    (xft:draw-rect (xft-drawable l) (widget-background l)
                    0 0 (widget-width l) (widget-height l))
-    (xft:draw-string (label-draw l) (label-font l) (label-color l)
+    (xft:draw-string (xft-drawable l) (label-font l) (label-color l)
                      text-x text-y text)))
-
-(defmethod destroy :before ((l label))
-  (xft:draw-destroy (label-draw l)))

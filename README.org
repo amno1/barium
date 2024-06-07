@@ -54,9 +54,8 @@ extremely easy to install via quicklisp!
 
 Assuming SBCL on Linux with Quicklisp already set up:
 
-1. Clone all repos to a location of your choice.
-   What you need:
-   - [[https://github.com/3b/cl-opengl]] [dev2 branch]
+1. Clone these repos to a location of your choice:
+   - [[https://github.com/3b/cl-opengl]]
    - [[https://git.hq.sig7.se/barium.git]]
 
 Strictly speaking, cl-opengl is optional to barium itself; however,

@@ -34,7 +34,7 @@
 
 (defmethod draw ((b button))
   (with-slots (xwin width height font text
-               (dw xft-draw) (exts text-extents) x-align y-align padding
+               (dw xft-drawable) (exts text-extents) x-align y-align padding
                focus-mouse focus-key depressed key-depressed) b
     (let* ((highlight (or focus-mouse depressed))
            (impressed (or (and focus-mouse depressed) key-depressed))
