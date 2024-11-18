@@ -30,6 +30,7 @@
    #:create-gc #:free-gc
    #:draw-line #:draw-lines
    #:draw-rectangle #:fill-rectangle
+   #:draw-arc
    #:flush #:sync
    #:event-case
    #:set-input-focus

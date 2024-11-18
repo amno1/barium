@@ -761,6 +761,9 @@
 (defcenum x-line-style
   (:solid 0) :on-off-dash :double-dash)
 
+(defcenum x-fill-style
+  (:solid 0) :tiled :stippled :opaque-stippled)
+
 (defcstruct xgcvalues
   (:function xgcvalues-function)
   (:plane-mask :ulong)
@@ -770,7 +773,7 @@
   (:line-style x-line-style)
   (:cap-style :int)
   (:join-style :int)
-  (:fill-style :int)
+  (:fill-style x-fill-style)
   (:fill-rule :int)
   (:arc-mode :int)
   (:tile pixmap)
@@ -866,8 +869,19 @@
   (gc gcontext)
   (x :int)
   (y :int)
-  (width :int)
-  (height :int))
+  (width :uint)
+  (height :uint))
+
+(defcfun ("XDrawArc" draw-arc) :int
+  (display-ptr :pointer)
+  (d drawable)
+  (gc gcontext)
+  (x :int)
+  (y :int)
+  (width :uint)
+  (height :uint)
+  (angle1 :int)
+  (angle2 :int))
 
 ;;;; Filling Areas
 ;;;; -------------

@@ -204,12 +204,13 @@
     (push (list ref fun) (gethash evt (listeners w)))
     ref))
 
-(defun our-symbol (sym)
-  (find-symbol (format nil "~s" sym) 'barium))
-
 (defmacro with-event ((widget event slots) &body body)
-  (let* ((our-slots (mapcar #'our-symbol slots))
-         (pairs (mapcar #'list slots our-slots)))
+  ;; Transform slots' elements into the symbol-package of event
+  ;; to make with-event usable both within and outside of barium.
+  (let* ((evpak (symbol-package event))
+         (pak-slots (mapcar #'(lambda (s)
+                                (find-symbol (format nil "~s" s) evpak)) slots))
+         (pairs (mapcar #'list slots pak-slots)))
     `(bind ,widget ',event
            #'(lambda (,widget ,event)
                (declare (ignorable ,widget))
