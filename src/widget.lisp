@@ -193,9 +193,6 @@
   (queue-destroy w))
 
 (defmethod destroy ((w widget))
-  (xlib:unmap-subwindows (context-dpy *context*) (widget-xwin w))
-  (xlib:unmap-window (context-dpy *context*) (widget-xwin w))
-  (xlib:destroy-window (context-dpy *context*) (widget-xwin w))
   (on-event w (make-destroy-notify-event)))
 
 ;; Binding listeners and emitting signals
@@ -275,6 +272,10 @@
     for k being the hash-keys in *widget-table* using (hash-value v)
     do (when (eq w (widget-parent v))
          (on-event v e)))
+
+  (xlib:unmap-subwindows (context-dpy *context*) (widget-xwin w))
+  (xlib:unmap-window (context-dpy *context*) (widget-xwin w))
+  (xlib:destroy-window (context-dpy *context*) (widget-xwin w))
 
   (unqueue-widget w)
   (remhash (widget-xwin w) *widget-table*)

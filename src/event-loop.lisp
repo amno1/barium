@@ -20,7 +20,7 @@
       (let* ((fps (/ *loop-count* *report-interval*))
              (draw-fps (/ *frame-count* *report-interval*)))
         (format *terminal-io*
-                "~A widgets; ~D iters; ~D redraws in ~3,2F s = ~4,1F/s (~4,1F FPS)~%"
+                "~&~A widgets; ~D iters; ~D redraws in ~3,2F s = ~4,1F/s (~4,1F FPS)~%"
                 (hash-table-count *widget-table*)
                 *loop-count* *frame-count* *report-interval* fps draw-fps))
       (incf *last-t* *report-period*)

@@ -11,6 +11,7 @@
     ((:module "bindings"
       :serial t
       :components ((:file "package")
+                   (:file "cairo")
                    (:file "posix")
                    (:file "cursorfont")
                    (:file "keysymdef")
@@ -26,6 +27,7 @@
      (:file "refresher")
      (:file "event-loop")
      (:file "grid")
+     (:file "canvas")
      (:file "window")
      (:file "xft-drawable")
      (:file "label")

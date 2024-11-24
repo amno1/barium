@@ -12,6 +12,7 @@
              (:file "test-utils")
              (:file "x11-tests")
              (:file "top-window")
+             (:file "cairo")
              (:file "fonts")
              (:file "chessboard")
              (:file "gl")

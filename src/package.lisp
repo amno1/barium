@@ -56,6 +56,7 @@
    ;; Widget classes:
    #:widget
    #:kbd-arbiter #:kbd-receiver
+   #:canvas
    #:top-window
    #:xft-drawable
    #:label

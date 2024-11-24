@@ -7,6 +7,7 @@
       ("Grid 1" . #'test-grid-body)
       ("Grid 2" . #'test-grid-2-body)
       ("Grid 3" . #'test-grid-3-body)
+      ("Cairo" . #'test-cairo-body)
       ("Xft" . #'test-xft-body)
       ("Fonts" . #'test-fonts-body)
       ("Chessboard" . #'test-chessboard-body)
@@ -19,6 +20,8 @@
 (defun test-menu ()
   (sb-profile:unprofile)
   (sb-profile:profile
+   cairo:stroke-path cairo:fill-path cairo:rectangle
+   cairo:select-font-face cairo:text-extents cairo:show-text
    xft:font-open-name xft:draw-string xft:draw-rect
    ba::process-events ba::bind ba::unbind ba::emit ba::on-event
    ba::layout ba::draw ba::get-widget ba::set-geometry

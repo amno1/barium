@@ -64,3 +64,26 @@
    #:swap-buffers
    #:release-context
    #:destroy-context))
+
+(defpackage :cairo
+  (:use #:cl #:cffi)
+  (:export
+   #:context-create #:context-destroy #:with-context
+   #:set-source-rgb #:set-source-rgba
+   #:set-line-width
+   #:scale
+   #:move-to #:line-to
+   #:rectangle
+   #:stroke-path #:fill-path
+   #:select-font-face
+   #:set-font-size
+   #:show-text
+   #:text-extents #:with-text-extents
+   #:text-extents-x-bearing #:text-extents-y-bearing
+   #:text-extents-width #:text-extents-height
+   #:text-extents-x-advance #:text-extents-y-advance
+   #:surface-destroy
+   #:surface-write-to-png
+   #:image-surface-create
+   #:xlib-surface-create
+   #:xlib-surface-set-size))
