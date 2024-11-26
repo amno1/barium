@@ -24,7 +24,8 @@
       (show top-win)
 
       (with-signal button :clicked
-        (ba:set-font button "liberation sans-14:bold")
+        (ba:set-font button (make-font :family "liberation sans" :size 24
+                                       :weight :bold))
         (xft:draw-rect xftdraw #xff6622 150 150 40 40)
         (xft:draw-string xftdraw bigfont #x6699cc 30 130
                          "Árvíztűrő tükörfúrógép")
@@ -51,10 +52,11 @@
          nrs
          labels
          (top-win (make-instance 'top-window :title "Barium test"))
-         (caption (make-instance 'label :parent top-win :padding 8
-                                        :font "liberation mono-14"
-                                        :x-align :center :color #x2020a0
-                                        :background #xf0e0d0))
+         (caption (make-instance 'label
+                                 :parent top-win :padding 8
+                                 :font (make-font :family "liberation mono")
+                                 :x-align :center :color #x2020a0
+                                 :background #xf0e0d0))
          (prev (make-instance 'button :parent top-win :text "Prev"))
          (next (make-instance 'button :parent top-win :text "Next"))
          (close (make-instance 'button :parent top-win :text "Close")))
@@ -72,7 +74,7 @@
                (if font
                    (progn
                      (set-text (nth ix nrs) (format nil "~A" font-ix))
-                     (set-font (nth ix labels) font)
+                     (set-font (nth ix labels) (make-font :family font))
                      (set-text (nth ix labels) font))
                    (progn
                      (set-text (nth ix nrs) " ")

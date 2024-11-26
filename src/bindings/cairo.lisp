@@ -57,10 +57,26 @@
   (cr context)
   (width :double))
 
+(defcfun ("cairo_set_dash" %set-dash) :void
+  (cr context)
+  (dashes (:pointer :double))
+  (num-dashes :int)
+  (offset :double))
+
+(defun set-dash (cr dashes &optional (offset 0))
+  (let ((count (length dashes)))
+    (with-foreign-object (a :double count)
+      (dotimes (i count)
+        (setf (mem-aref a :double i) (coerce (nth i dashes) 'double-float)))
+      (%set-dash cr a count (coerce offset 'double-float)))))
+
 (defcfun ("cairo_scale" scale) :void
   (cr context)
   (sx :double)
   (sy :double))
+
+
+;; Path creation functions
 
 (defcfun ("cairo_move_to" move-to) :void
   (cr context)
@@ -110,6 +126,20 @@
 (defcenum font-slant :normal :italic :oblique)
 (defcenum font-weight :normal :bold)
 
+(defcstruct %font-extents
+  (ascent :double)
+  (descent :double)
+  (height :double)
+  (max-x-advance :double)
+  (max-y-advance :double))
+
+(defstruct font-extents
+  (ascent 0.0d0 :type double-float)
+  (descent 0.0d0 :type double-float)
+  (height 0.0d0 :type double-float)
+  (max-x-advance 0.0d0 :type double-float)
+  (max-y-advance 0.0d0 :type double-float))
+
 (defcstruct %text-extents
   (x-bearing :double)
   (y-bearing :double)
@@ -119,12 +149,12 @@
   (y-advance :double))
 
 (defstruct text-extents
-  (x-bearing 0.0 :type double-float)
-  (y-bearing 0.0 :type double-float)
-  (width 0.0 :type double-float)
-  (height 0.0 :type double-float)
-  (x-advance 0.0 :type double-float)
-  (y-advance 0.0 :type double-float))
+  (x-bearing 0.0d0 :type double-float)
+  (y-bearing 0.0d0 :type double-float)
+  (width 0.0d0 :type double-float)
+  (height 0.0d0 :type double-float)
+  (x-advance 0.0d0 :type double-float)
+  (y-advance 0.0d0 :type double-float))
 
 (defcfun ("cairo_select_font_face" select-font-face) :void
   (cr context)
@@ -139,6 +169,19 @@
 (defcfun ("cairo_show_text" show-text) :void
   (cr context)
   (text :string))
+
+(defcfun ("cairo_font_extents" %font-extents) :void
+  (cr context)
+  (fe-return (:pointer (:struct %font-extents))))
+
+(defun font-extents (cr)
+  (with-foreign-object (fe '(:struct %font-extents))
+    (%font-extents cr fe)
+    (with-foreign-slots ((ascent descent height max-x-advance max-y-advance)
+                         fe (:struct %font-extents))
+      (make-font-extents :ascent ascent :descent descent :height height
+                         :max-x-advance max-x-advance
+                         :max-y-advance max-y-advance))))
 
 (defcfun ("cairo_text_extents" %text-extents) :void
   (cr context)

@@ -73,6 +73,8 @@
    #:*destroy-on-close-p* #:*exit-on-close-p*
    ;; gl-area:
    #:gl-make-current #:gl-swap-buffers
+   ;; canvas:
+   #:with-cairo
    ;; refresher:
    #:refresh-enable #:refresh-disable #:with-refresh
 
@@ -84,6 +86,9 @@
 
    ;; Utils
    #:get-xft-font
+   #:make-font
+   #:select-font
+   #:set-source-rgb
    #:text-x
    #:text-y
    ))

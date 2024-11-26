@@ -71,13 +71,18 @@
    #:context-create #:context-destroy #:with-context
    #:set-source-rgb #:set-source-rgba
    #:set-line-width
+   #:set-dash
    #:scale
    #:move-to #:line-to
    #:rectangle
-   #:stroke-path #:fill-path
+   #:paint #:paint-with-alpha
+   #:stroke-path #:stroke-preserve #:fill-path #:fill-preserve
    #:select-font-face
    #:set-font-size
    #:show-text
+   #:font-extents
+   #:font-extents-ascent #:font-extents-descent #:font-extents-height
+   #:font-extents-max-x-advance #:font-extents-max-y-advance
    #:text-extents #:with-text-extents
    #:text-extents-x-bearing #:text-extents-y-bearing
    #:text-extents-width #:text-extents-height

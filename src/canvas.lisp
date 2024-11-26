@@ -26,3 +26,7 @@
   (when (cairo-surface c)
     (cairo:surface-destroy (cairo-surface c))
     (setf (cairo-surface c) nil)))
+
+(defmacro with-cairo ((cr canvas) &body body)
+  `(cairo:with-context (,cr (cairo-surface ,canvas))
+     ,@body))

@@ -71,12 +71,11 @@
 (defvar +dark-bg+ #xb5876b)
 (defvar +light-bg+ #xf0dec7)
 
-(defclass chessboard (widget)
+(defclass chessboard (canvas)
   ((sq-len :initform +min-square-len+)
    (frame-width :initform +frame-width+)
    label-font
    figure-font
-   xft-draw
    (pieces :initform (fen-to-pieces +board+))))
 
 (defmethod initialize-instance :around
@@ -99,16 +98,15 @@
     (apply #'call-next-method b args)))
 
 (defun get-figure-font (pixelsize)
-  (get-xft-font (format nil "DejaVu Sans:pixelsize=~A" pixelsize)))
+  (make-font :family "DejaVu Sans" :size pixelsize))
 
 (defmethod initialize-instance :after
     ((b chessboard)
      &key)
 
-  (with-slots (label-font figure-font sq-len xft-draw (xwin barium::xwin)) b
+  (with-slots (label-font figure-font sq-len) b
     (setf label-font (get-figure-font 12)
-          figure-font (get-figure-font sq-len)
-          xft-draw (xft:draw-create (ba::context-dpy ba::*context*) xwin))))
+          figure-font (get-figure-font sq-len))))
 
 (defmethod on-event ((b chessboard) (e resize-event))
   (with-slots ((width barium::width) (height barium::height)) e
@@ -119,66 +117,74 @@
               figure-font (get-figure-font sq-len))))))
 
 (defun draw-board (b)
-  (with-slots ((dw xft-draw) sq-len frame-width) b
-    (loop for n from 0 below 64 do
-      (multiple-value-bind (row col) (truncate n 8)
-        (let ((color (if (= (mod n 2) (mod row 2)) +light-bg+ +dark-bg+))
-              (x (+ frame-width (* col sq-len)))
-              (y (+ frame-width (* row sq-len))))
-          (xft:draw-rect dw color x y sq-len sq-len))))))
+  (with-slots (sq-len frame-width) b
+    (with-cairo (cr b)
+      (loop for n from 0 below 64 do
+        (multiple-value-bind (row col) (truncate n 8)
+          (let ((color (if (= (mod n 2) (mod row 2)) +light-bg+ +dark-bg+))
+                (x (coerce (+ frame-width (* col sq-len)) 'double-float))
+                (y (coerce (+ frame-width (* row sq-len)) 'double-float))
+                (sqd (coerce sq-len 'double-float)))
+            (set-source-rgb cr color)
+            (cairo:rectangle cr x y sqd sqd)
+            (cairo:fill-path cr)))))))
 
 (defun draw-legend (b)
-  (with-slots ((dw xft-draw) label-font sq-len frame-width) b
-    (loop for (col legend) in +files-legend+ do
-      (let* ((dpy (ba::context-dpy ba::*context*))
-             (tex (xft:text-extents dpy label-font legend))
-             (text-x (+ frame-width (* (1- col) sq-len)
-                        (text-x sq-len tex :center 0)))
-             (text-y1 (text-y frame-width tex :bottom +legend-padding+))
-             (text-y2 (+ frame-width (* 8 sq-len)
-                         (text-y frame-width tex :top +legend-padding+))))
-        (xft:draw-string dw label-font #x000000 text-x text-y1 legend)
-        (xft:draw-string dw label-font #x000000 text-x text-y2 legend)))
-
-    (loop for (row legend) in +ranks-legend+ do
-      (let* ((dpy (ba::context-dpy ba::*context*))
-             (tex (xft:text-extents dpy label-font legend))
-             (text-x1 (text-x frame-width tex :right +legend-padding+))
-             (text-x2 (+ frame-width (* 8 sq-len)
-                         (text-x frame-width tex :left +legend-padding+)))
-             (text-y (+ frame-width (* (- 8 row) sq-len)
-                        (text-y sq-len tex :center 0))))
-        (xft:draw-string dw label-font #x000000 text-x1 text-y legend)
-        (xft:draw-string dw label-font #x000000 text-x2 text-y legend)))))
+  (with-slots (label-font sq-len frame-width) b
+    (with-cairo (cr b)
+      (select-font cr label-font)
+      (set-source-rgb cr #x000000)
+      (loop for (col legend) in +files-legend+ do
+        (let* ((tex (cairo:text-extents cr legend))
+               (text-x (+ frame-width (* (- col 1.0d0) sq-len)
+                          (text-x sq-len tex :center 0)))
+               (text-y1 (text-y frame-width tex :bottom +legend-padding+))
+               (text-y2 (+ frame-width (* 8 sq-len)
+                           (text-y frame-width tex :top +legend-padding+))))
+          (cairo:move-to cr text-x text-y1)
+          (cairo:show-text cr legend)
+          (cairo:move-to cr text-x text-y2)
+          (cairo:show-text cr legend)))
+      (loop for (row legend) in +ranks-legend+ do
+        (let* ((tex (cairo:text-extents cr legend))
+               (text-x1 (coerce (text-x frame-width tex :right +legend-padding+)
+                                'double-float))
+               (text-x2 (coerce (+ frame-width (* 8 sq-len)
+                                   (text-x frame-width tex :left +legend-padding+))
+                                   'double-float))
+               (text-y (coerce (+ frame-width (* (- 8 row) sq-len)
+                                  (text-y sq-len tex :center 0))
+                               'double-float)))
+          (cairo:move-to cr text-x1 text-y)
+          (cairo:show-text cr legend)
+          (cairo:move-to cr text-x2 text-y)
+          (cairo:show-text cr legend))))))
 
 (defun draw-pieces (b)
-  (with-slots ((dw xft-draw) figure-font sq-len frame-width pieces) b
-    (loop for (piece c r) in pieces do
-      (let* ((up (unicode-figure piece))
-             (dpy (ba::context-dpy ba::*context*))
-             (tex (xft:text-extents dpy figure-font up))
-             (text-x (text-x sq-len tex :center 0))
-             (text-y (text-y sq-len tex :center 0)))
-        (xft:draw-string dw figure-font #xffffff
-                         (+ frame-width (* (1- c) sq-len) text-x)
-                         (+ frame-width (* (- 8 r) sq-len) text-y)
-                         (unicode-figure (other-color piece)))
-        (xft:draw-string dw figure-font #x000000
-                         (+ frame-width (* (1- c) sq-len) text-x)
-                         (+ frame-width (* (- 8 r) sq-len) text-y)
-                         up)))))
+  (with-slots (figure-font sq-len frame-width pieces) b
+    (with-cairo (cr b)
+      (select-font cr figure-font)
+      (loop for (piece c r) in pieces do
+        (let* ((up (unicode-figure piece))
+               (tex (cairo:text-extents cr up))
+               (text-x (coerce (text-x sq-len tex :center 0) 'double-float))
+               (text-y (coerce (text-y sq-len tex :center 0) ' double-float))
+               (tx (+ frame-width (* (1- c) sq-len) text-x))
+               (ty (+ frame-width (* (- 8 r) sq-len) text-y)))
+          (cairo:move-to cr tx ty)
+          (set-source-rgb cr #xffffff)
+          (cairo:show-text cr (unicode-figure (other-color piece)))
+          (cairo:move-to cr tx ty)
+          (set-source-rgb cr #x000000)
+          (cairo:show-text cr up))))))
 
 (defmethod draw ((b chessboard))
-  (with-slots ((dw xft-draw)) b
-    (xft:draw-rect dw #xffffff 0 0 (get-width b) (get-height b))
-    (draw-board b)
-    (draw-legend b)
-    (draw-pieces b)))
-
-(defmethod %destroy ((b chessboard))
-  (with-slots ((dw xft-draw)) b
-    (xft:draw-destroy dw))
-  (call-next-method))
+  (with-cairo (cr b)
+    (set-source-rgb cr #xffffff)
+    (cairo:paint cr))
+  (draw-board b)
+  (draw-legend b)
+  (draw-pieces b))
 
 (define-barium-test test-chessboard ()
   (let* ((top-win (make-instance 'top-window :title "Barium test"))

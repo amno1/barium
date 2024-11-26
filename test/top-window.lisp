@@ -81,7 +81,10 @@
                                              :x-align :right :y-align :bottom
                                              :text "Label color!"))
                   (cl (make-instance 'button :parent tw :x 30 :y 150
-                                             :font "times-15:bold:italic"
+                                             :font (make-font :family "times"
+                                                              :size 24
+                                                              :weight :bold
+                                                              :slant :italic)
                                              :padding 10 :text "Close me!")))
              (with-event (tw close-event ())
                (destroy-win tw "Window closed"))
@@ -89,7 +92,8 @@
                (destroy-win tw "Window clicked"))
              (with-signal b1 :clicked
                (set-text b1 "Make another!")
-               (set-font l1 "liberation serif-14:bold:italic")
+               (set-font l1 (make-font :family "liberation serif" :size 24
+                                       :weight :bold :slant :italic))
                (set-text l1 (format nil "I made one at ~A!"
                                     (get-universal-time)))
                (make-win))

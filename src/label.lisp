@@ -1,57 +1,54 @@
 (in-package #:barium)
 
-(defclass label (xft-drawable)
+(defclass label (canvas)
   ((font :initarg :font :accessor label-font)
    (color :initarg :color :accessor label-color)
    (text :initarg :text :accessor label-text)
-   (text-extents :initarg :text-extents :accessor label-extents)
    (padding :initarg :padding :accessor label-padding)
    (x-align :initarg :x-align :accessor x-align)
    (y-align :initarg :y-align :accessor y-align)))
 
 (defmethod print-slots :after ((l label) stream)
-  (with-slots (text text-extents) l
-      (format stream " TEXT=~S EXTENTS=~A" text text-extents)))
-
-(defun label-width (tex padding)
-  (max 1 (+ (* 2 padding) (getf tex :width))))
-
-(defun label-height (tex padding)
-  (max 1 (+ (* 2 padding) (getf tex :height))))
+  (with-slots (text) l
+    (format stream " TEXT=~S" text)))
 
 (defmethod initialize-instance :around
     ((l label)
      &rest args
-     &key (x 0) (y 0) font (color #x000000) (text "label") (padding 0)
-       base-width base-height (x-align :left) (y-align :middle)
+     &key (x 0) (y 0) (font (make-font))
+       (color #x000000) (text "label") (padding 0)
+       (base-width 1) (base-height 1) (x-align :left) (y-align :middle)
        (event-flags '(:structure-notify-mask
                       :exposure-mask
                       :enter-window-mask
                       :leave-window-mask)))
 
-  (let* ((dpy (context-dpy *context*))
-         (xft-font (get-xft-font font))
-         (tex (xft:text-extents dpy xft-font text)))
+  (setf (getf args :x) x
+        (getf args :y) y
+        (getf args :base-width) base-width
+        (getf args :base-height) base-height
+        (getf args :event-flags) event-flags
+        (getf args :font) font
+        (getf args :color) color
+        (getf args :text) text
+        (getf args :padding) padding
+        (getf args :x-align) x-align
+        (getf args :y-align) y-align)
+  (apply #'call-next-method l args))
 
-    (setf (getf args :x) x
-          (getf args :y) y
-          (getf args :base-width) (or base-width (label-width tex padding))
-          (getf args :base-height) (or base-height (label-height tex padding))
-          (getf args :event-flags) event-flags
-          (getf args :font) xft-font
-          (getf args :color) color
-          (getf args :text) text
-          (getf args :text-extents) tex
-          (getf args :padding) padding
-          (getf args :x-align) x-align
-          (getf args :y-align) y-align)
-    (apply #'call-next-method l args)))
+(defmethod initialize-instance :after
+    ((l label)
+     &key)
+  (update-base-size l))
 
-(defmethod update-metrics ((l label))
-  (setf (label-extents l) (xft:text-extents (context-dpy *context*)
-                                            (label-font l) (label-text l))
-        (base-width l) (label-width (label-extents l) (label-padding l))
-        (base-height l) (label-height (label-extents l) (label-padding l)))
+(defmethod update-base-size (l)
+  (with-slots (font text padding) l
+    (with-cairo (cr l)
+      (select-font cr font)
+      (let ((tex (cairo:text-extents cr text)))
+        (cairo:with-text-extents ((xbr ybr width height) tex)
+          (setf (base-width l) (truncate (max 1 (+ (* 2 padding) width)))
+                (base-height l) (truncate (max 1 (+ (* 2 padding) height))))))))
   (redraw l))
 
 (defmethod get-text ((l label))
@@ -59,14 +56,14 @@
 
 (defmethod (setf label-text) (new-text (l label))
   (setf (slot-value l 'text) new-text)
-  (update-metrics l))
+  (update-base-size l))
 
 (defmethod set-text ((l label) text)
   (setf (label-text l) text))
 
 (defmethod (setf label-font) (new-font (l label))
-  (setf (slot-value l 'font) (get-xft-font new-font))
-  (update-metrics l))
+  (setf (slot-value l 'font) new-font)
+  (update-base-size l))
 
 (defmethod set-font ((l label) font)
   (setf (label-font l) font))
@@ -79,12 +76,17 @@
   (setf (label-color l) color))
 
 (defmethod draw ((l label))
-  (let* ((text (label-text l))
-         (text-x (text-x (widget-width l) (label-extents l) (x-align l)
-                         (label-padding l)))
-         (text-y (text-y (widget-height l) (label-extents l) (y-align l)
-                         (label-padding l))))
-    (xft:draw-rect (xft-drawable l) (widget-background l)
-                   0 0 (widget-width l) (widget-height l))
-    (xft:draw-string (xft-drawable l) (label-font l) (label-color l)
-                     text-x text-y text)))
+  (with-slots (font text padding) l
+    (with-cairo (cr l)
+      ;; Clear background
+      (set-source-rgb cr (widget-background l))
+      (cairo:paint cr)
+      ;; Render text
+      (select-font cr font)
+      (let ((tex (cairo:text-extents cr text)))
+        (cairo:with-text-extents ((xbr ybr width height) tex)
+          (let ((text-x (text-x (widget-width l) tex (x-align l) padding))
+                (text-y (text-y (widget-height l) tex (y-align l) padding)))
+            (cairo:move-to cr (coerce text-x 'double-float) (coerce text-y 'double-float))
+            (set-source-rgb cr (label-color l))
+            (cairo:show-text cr text)))))))

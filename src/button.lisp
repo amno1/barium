@@ -33,33 +33,46 @@
   (apply #'call-next-method b args))
 
 (defmethod draw ((b button))
-  (with-slots (xwin width height font text
-               (dw xft-drawable) (exts text-extents) x-align y-align padding
+  (with-slots (font text padding
+               width height x-align y-align
                focus-mouse focus-key depressed key-depressed) b
     (let* ((highlight (or focus-mouse depressed))
            (impressed (or (and focus-mouse depressed) key-depressed))
            (area-color (if highlight #xececec (widget-background b)))
            (border-lt-color (if impressed #x8e8e8e #xffffff))
-           (border-rb-color (if impressed #xffffff #x828282))
-           (border-lt-gc (make-gc :foreground border-lt-color))
-           (border-rb-gc (make-gc :foreground border-rb-color))
-           (key-focus-gc (make-gc :foreground #x000000
-                                  :background area-color
-                                  :line-style :on-off-dash :dashes 1
-                                  :line-width 1))
-           (text-x (+ (text-x width exts x-align padding)
-                      (if impressed 1 0)))
-           (text-y (+ (text-y height exts y-align padding)
-                      (if impressed 1 0))))
-      (xlib:draw-lines (context-dpy *context*) xwin border-rb-gc
-                       (list 0 (1- height) (1- width) (1- height) (1- width) 0))
-      (xlib:draw-lines (context-dpy *context*) xwin border-lt-gc
-                       (list 0 (1- height) 0 0 (1- width) 0))
-      (xft:draw-rect dw area-color 1 1 (- width 2) (- height 2))
-      (xft:draw-string dw font #x000000 text-x text-y text)
-      (when focus-key
-        (xlib:draw-rectangle (context-dpy *context*) xwin key-focus-gc
-                             1 1 (- width 3) (- height 3))))))
+           (border-rb-color (if impressed #xffffff #x828282)))
+      (with-cairo (cr b)
+        ;; Clear background
+        (set-source-rgb cr area-color)
+        (cairo:paint cr)
+        ;; Draw right & bottom borders
+        (set-source-rgb cr border-rb-color)
+        (cairo:move-to cr 0.5d0 (- height 0.5d0))
+        (cairo:line-to cr (- width 0.5d0) (- height 0.5d0))
+        (cairo:line-to cr (- width 0.5d0) 0.5d0)
+        (cairo:stroke-path cr)
+        ;; Draw left & top borders
+        (set-source-rgb cr border-lt-color)
+        (cairo:move-to cr 0.5d0 (- height 1.5d0))
+        (cairo:line-to cr 0.5d0 0.5d0)
+        (cairo:line-to cr (- width 1.5d0) 0.5d0)
+        (cairo:stroke-path cr)
+        ;; Render text
+        (select-font cr font)
+        (let ((tex (cairo:text-extents cr text))
+              (offset (if impressed 1 0)))
+          (cairo:with-text-extents ((xbr ybr) tex)
+            (let ((text-x (+ (text-x width tex x-align padding) offset))
+                  (text-y (+ (text-y height tex y-align padding) offset)))
+              (cairo:move-to cr (coerce text-x 'double-float) (coerce text-y 'double-float))
+              (set-source-rgb cr #x000000)
+              (cairo:show-text cr text))))
+        ;; Draw focus indicator
+        (when focus-key
+          (let ((offset (if impressed 2.0d0 3.0d0)))
+            (cairo:rectangle cr 1.0d0 1.0d0 (- width offset) (- height offset)))
+          (cairo:set-dash cr (list 1))
+          (cairo:stroke-path cr))))))
 
 (defmethod on-event :before ((b button) (e enter-notify-event))
   (setf (button-focus-mouse b) t)

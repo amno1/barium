@@ -17,31 +17,40 @@
 
 ;; Fonts and text handling
 
-(defvar *font* "liberation sans-12")
-
-(defun get-xft-font (font)
-  (xft:font-open-name (context-dpy *context*)
-                      (context-screen *context*)
-                      (or font *font*)))
+(defstruct font
+  (family "Liberation Sans" :type string)
+  (size 20 :type fixnum)
+  (weight :normal :type symbol)
+  (slant :normal :type symbol))
 
 (defun text-x (avail-width text-extents x-align padding)
-  (case x-align
-    (:left
-     (+ padding (getf text-extents :x)))
-    (:right
-     (- avail-width (getf text-extents :width) padding))
-    ((:center :middle)
-     (truncate (+ (getf text-extents :x)
-                  (/ (- avail-width (getf text-extents :width)) 2))))))
+  (cairo:with-text-extents ((xbr ybr width height) text-extents)
+    (case x-align
+      (:left
+       (+ padding xbr))
+      (:right
+       (- avail-width width padding))
+      ((:center :middle)
+       (truncate (- (/ (- avail-width width) 2) xbr))))))
 
 (defun text-y (avail-height text-extents y-align padding)
-  (case y-align
-    (:top
-     (+ padding (getf text-extents :y)))
-    (:bottom
-     (+ avail-height (getf text-extents :y)
-        (- (getf text-extents :height))
-        (- padding)))
-    ((:center :middle)
-     (truncate (+ (getf text-extents :y)
-                  (/ (- avail-height (getf text-extents :height)) 2))))))
+  (cairo:with-text-extents ((xbr ybr width height) text-extents)
+    (case y-align
+      (:top
+       (- padding ybr))
+      (:bottom
+       (- avail-height ybr height padding))
+      ((:center :middle)
+       (truncate (- (/ (- avail-height height) 2) ybr))))))
+
+(defmacro set-source-rgb (cr color)
+  `(let ((red (/ (xlib:color-red ,color) 255.0d0))
+         (green (/ (xlib:color-green ,color) 255.0d0))
+         (blue (/ (xlib:color-blue ,color) 255.0d0)))
+     (cairo:set-source-rgb ,cr red green blue)))
+
+(defmacro select-font (cr font)
+  `(progn
+     (cairo:select-font-face ,cr (font-family ,font) (font-slant ,font)
+                             (font-weight ,font))
+     (cairo:set-font-size ,cr (coerce (font-size ,font) 'double-float))))

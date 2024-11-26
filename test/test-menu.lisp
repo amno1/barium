@@ -20,7 +20,7 @@
 (defun test-menu ()
   (sb-profile:unprofile)
   (sb-profile:profile
-   cairo:stroke-path cairo:fill-path cairo:rectangle
+   cairo:paint cairo:stroke-path cairo:fill-path cairo:rectangle
    cairo:select-font-face cairo:text-extents cairo:show-text
    xft:font-open-name xft:draw-string xft:draw-rect
    ba::process-events ba::bind ba::unbind ba::emit ba::on-event
