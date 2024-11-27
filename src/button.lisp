@@ -47,15 +47,15 @@
         (cairo:paint cr)
         ;; Draw right & bottom borders
         (set-source-rgb cr border-rb-color)
-        (cairo:move-to cr 0.5d0 (- height 0.5d0))
-        (cairo:line-to cr (- width 0.5d0) (- height 0.5d0))
-        (cairo:line-to cr (- width 0.5d0) 0.5d0)
+        (cairo:move-to cr 0.5 (- height 0.5))
+        (cairo:line-to cr (- width 0.5) (- height 0.5))
+        (cairo:line-to cr (- width 0.5) 0.5)
         (cairo:stroke-path cr)
         ;; Draw left & top borders
         (set-source-rgb cr border-lt-color)
-        (cairo:move-to cr 0.5d0 (- height 1.5d0))
-        (cairo:line-to cr 0.5d0 0.5d0)
-        (cairo:line-to cr (- width 1.5d0) 0.5d0)
+        (cairo:move-to cr 0.5 (- height 1.5))
+        (cairo:line-to cr 0.5 0.5)
+        (cairo:line-to cr (- width 1.5) 0.5)
         (cairo:stroke-path cr)
         ;; Render text
         (select-font cr font)
@@ -64,13 +64,13 @@
           (cairo:with-text-extents ((xbr ybr) tex)
             (let ((text-x (+ (text-x width tex x-align padding) offset))
                   (text-y (+ (text-y height tex y-align padding) offset)))
-              (cairo:move-to cr (coerce text-x 'double-float) (coerce text-y 'double-float))
+              (cairo:move-to cr text-x text-y)
               (set-source-rgb cr #x000000)
               (cairo:show-text cr text))))
         ;; Draw focus indicator
         (when focus-key
-          (let ((offset (if impressed 2.0d0 3.0d0)))
-            (cairo:rectangle cr 1.0d0 1.0d0 (- width offset) (- height offset)))
+          (let ((offset (if impressed 2.0 3.0)))
+            (cairo:rectangle cr 1.0 1.0 (- width offset) (- height offset)))
           (cairo:set-dash cr (list 1))
           (cairo:stroke-path cr))))))
 

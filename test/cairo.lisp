@@ -6,27 +6,27 @@
          (cr (cairo:context-create surface)))
 
     ;; Example is in 1.0 x 1.0 coordinate space
-    (cairo:scale cr 120.0d0 120.0d0)
+    (cairo:scale cr 120.0 120.0)
 
     ;; Drawing code
-    (cairo:set-source-rgb cr 0.0d0 0.0d0 0.0d0)
-    (cairo:move-to cr 0.0d0 0.0d0)
-    (cairo:line-to cr 1.0d0 1.0d0)
-    (cairo:move-to cr 1.0d0 0.0d0)
-    (cairo:line-to cr 0.0d0 1.0d0)
-    (cairo:set-line-width cr 0.2d0)
+    (cairo:set-source-rgb cr 0.0 0.0 0.0)
+    (cairo:move-to cr 0.0 0.0)
+    (cairo:line-to cr 1.0 1.0)
+    (cairo:move-to cr 1.0 0.0)
+    (cairo:line-to cr 0.0 1.0)
+    (cairo:set-line-width cr 0.2)
     (cairo:stroke-path cr)
 
-    (cairo:rectangle cr 0.0d0 0.0d0 0.5d0 0.5d0)
-    (cairo:set-source-rgba cr 1.0d0 0.0d0 0.0d0 0.8d0)
+    (cairo:rectangle cr 0.0 0.0 0.5 0.5)
+    (cairo:set-source-rgba cr 1.0 0.0 0.0 0.8)
     (cairo:fill-path cr)
 
-    (cairo:rectangle cr 0.0d0 0.5d0 0.5d0 0.5d0)
-    (cairo:set-source-rgba cr 0.0d0 1.0d0 0.0d0 0.6d0)
+    (cairo:rectangle cr 0.0 0.5 0.5 0.5)
+    (cairo:set-source-rgba cr 0.0 1.0 0.0 0.6)
     (cairo:fill-path cr)
 
-    (cairo:rectangle cr 0.5d0 0.0d0 0.5d0 0.5d0)
-    (cairo:set-source-rgba cr 0.0d0 0.0d0 1.0d0 0.4d0)
+    (cairo:rectangle cr 0.5 0.0 0.5 0.5)
+    (cairo:set-source-rgba cr 0.0 0.0 1.0 0.4)
     (cairo:fill-path cr)
 
     ;; Write output and clean up
@@ -50,55 +50,52 @@
            (with-cairo (cr canvas)
 
              ;; Example is in 1.0 x 1.0 coordinate space
-             (cairo:scale cr
-                          (coerce (get-width canvas) 'double-float)
-                          (coerce (get-height canvas) 'double-float))
+             (cairo:scale cr (get-width canvas) (get-height canvas))
 
              ;; Drawing code - first clear the drawing area
-             (cairo:set-source-rgb cr 1.0d0 1.0d0 1.0d0)
-             (cairo:rectangle cr 0.0d0 0.0d0 1.0d0 1.0d0)
-             (cairo:fill-path cr)
+             (cairo:set-source-rgb cr 1.0 1.0 1.0)
+             (cairo:paint cr)
 
              ;; Some straight lines
-             (cairo:set-source-rgb cr 0.0d0 0.0d0 0.0d0)
-             (cairo:move-to cr 0.0d0 0.0d0)
-             (cairo:line-to cr 1.0d0 1.0d0)
-             (cairo:move-to cr 1.0d0 0.0d0)
-             (cairo:line-to cr 0.0d0 1.0d0)
-             (cairo:set-line-width cr 0.2d0)
+             (cairo:set-source-rgb cr 0.0 0.0 0.0)
+             (cairo:move-to cr 0.0 0.0)
+             (cairo:line-to cr 1.0 1.0)
+             (cairo:move-to cr 1.0 0.0)
+             (cairo:line-to cr 0.0 1.0)
+             (cairo:set-line-width cr 0.2)
              (cairo:stroke-path cr)
 
              ;; Some (translucent) rectangles
-             (cairo:rectangle cr 0.0d0 0.0d0 0.5d0 0.5d0)
-             (cairo:set-source-rgba cr 1.0d0 0.0d0 0.0d0 0.8d0)
+             (cairo:rectangle cr 0.0 0.0 0.5 0.5)
+             (cairo:set-source-rgba cr 1.0 0.0 0.0 0.8)
              (cairo:fill-path cr)
 
-             (cairo:rectangle cr 0.0d0 0.5d0 0.5d0 0.5d0)
-             (cairo:set-source-rgba cr 0.0d0 1.0d0 0.0d0 0.6d0)
+             (cairo:rectangle cr 0.0 0.5 0.5 0.5)
+             (cairo:set-source-rgba cr 0.0 1.0 0.0 0.6)
              (cairo:fill-path cr)
 
-             (cairo:rectangle cr 0.5d0 0.0d0 0.5d0 0.5d0)
-             (cairo:set-source-rgba cr 0.0d0 0.0d0 1.0d0 0.4d0)
+             (cairo:rectangle cr 0.5 0.0 0.5 0.5)
+             (cairo:set-source-rgba cr 0.0 0.0 1.0 0.4)
              (cairo:fill-path cr)
 
              ;; Text
-             (cairo:set-source-rgb cr 0.5d0 0.5d0 0.5d0)
+             (cairo:set-source-rgb cr 0.5 0.5 0.5)
              (cairo:select-font-face cr "Georgia" :normal :normal)
-             (cairo:set-font-size cr 0.05d0)
+             (cairo:set-font-size cr 0.05)
              (let* ((txt "Árvíztűrő tükörfúrógép")
                     (ext (cairo:text-extents cr txt)))
                (cairo:with-text-extents ((xbr ybr width height) ext)
                  (cairo:move-to cr
-                                (- 0.5d0 (/ width 2) xbr)
-                                (- 0.5d0 (/ height 2) ybr))
+                                (- 0.5 (/ width 2) xbr)
+                                (- 0.5 (/ height 2) ybr))
                  (cairo:show-text cr txt)))
 
              ;; Dashed line
-             (cairo:move-to cr 0.0d0 0.3d0)
-             (cairo:line-to cr 1.0d0 0.3d0)
+             (cairo:move-to cr 0.0 0.3)
+             (cairo:line-to cr 1.0 0.3)
              (cairo:set-dash cr (list 0.01 0.05 0.02 0.03))
-             (cairo:set-line-width cr 0.01d0)
-             (cairo:set-source-rgb cr 1.0d0 1.0d0 0.5d0)
+             (cairo:set-line-width cr 0.01)
+             (cairo:set-source-rgb cr 1.0 1.0 0.5)
              (cairo:stroke-path cr))))
 
       (with-event (canvas exposure-event ())

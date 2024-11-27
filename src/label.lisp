@@ -87,6 +87,6 @@
         (cairo:with-text-extents ((xbr ybr width height) tex)
           (let ((text-x (text-x (widget-width l) tex (x-align l) padding))
                 (text-y (text-y (widget-height l) tex (y-align l) padding)))
-            (cairo:move-to cr (coerce text-x 'double-float) (coerce text-y 'double-float))
+            (cairo:move-to cr text-x text-y)
             (set-source-rgb cr (label-color l))
             (cairo:show-text cr text)))))))

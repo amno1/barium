@@ -4,6 +4,11 @@
   (t (:default "libcairo")))
 (use-foreign-library cairo)
 
+;; The cairo-double type provides automatic conversion to double-float
+;; so client code won't get peppered with (coerce ... 'double-float)
+(defun double-lisp-to-c (value) (coerce value 'double-float))
+(defctype cairo-double (:wrapper :double :to-c double-lisp-to-c))
+
 ;; N.B.: Sections according to /usr/include/cairo/cairo.h
 
 (defctype context :pointer)
@@ -42,58 +47,58 @@
 
 (defcfun ("cairo_set_source_rgb" set-source-rgb) :void
   (cr context)
-  (red :double)
-  (green :double)
-  (blue :double))
+  (red cairo-double)
+  (green cairo-double)
+  (blue cairo-double))
 
 (defcfun ("cairo_set_source_rgba" set-source-rgba) :void
   (cr context)
-  (red :double)
-  (green :double)
-  (blue :double)
-  (alpha :double))
+  (red cairo-double)
+  (green cairo-double)
+  (blue cairo-double)
+  (alpha cairo-double))
 
 (defcfun ("cairo_set_line_width" set-line-width) :void
   (cr context)
-  (width :double))
+  (width cairo-double))
 
 (defcfun ("cairo_set_dash" %set-dash) :void
   (cr context)
   (dashes (:pointer :double))
   (num-dashes :int)
-  (offset :double))
+  (offset cairo-double))
 
 (defun set-dash (cr dashes &optional (offset 0))
   (let ((count (length dashes)))
     (with-foreign-object (a :double count)
       (dotimes (i count)
         (setf (mem-aref a :double i) (coerce (nth i dashes) 'double-float)))
-      (%set-dash cr a count (coerce offset 'double-float)))))
+      (%set-dash cr a count offset))))
 
 (defcfun ("cairo_scale" scale) :void
   (cr context)
-  (sx :double)
-  (sy :double))
+  (sx cairo-double)
+  (sy cairo-double))
 
 
 ;; Path creation functions
 
 (defcfun ("cairo_move_to" move-to) :void
   (cr context)
-  (x :double)
-  (y :double))
+  (x cairo-double)
+  (y cairo-double))
 
 (defcfun ("cairo_line_to" line-to) :void
   (cr context)
-  (x :double)
-  (y :double))
+  (x cairo-double)
+  (y cairo-double))
 
 (defcfun ("cairo_rectangle" rectangle) :void
   (cr context)
-  (x :double)
-  (y :double)
-  (width :double)
-  (height :double))
+  (x cairo-double)
+  (y cairo-double)
+  (width cairo-double)
+  (height cairo-double))
 
 
 ;; Painting functions
@@ -103,7 +108,7 @@
 
 (defcfun ("cairo_paint_with_alpha" paint-with-alpha) :void
   (cr context)
-  (alpha :double))
+  (alpha cairo-double))
 
 (defcfun ("cairo_stroke" stroke-path) :void
   (cr context))
@@ -164,7 +169,7 @@
 
 (defcfun ("cairo_set_font_size" set-font-size) :void
   (cr context)
-  (size :double))
+  (size cairo-double))
 
 (defcfun ("cairo_show_text" show-text) :void
   (cr context)
