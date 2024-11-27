@@ -24,8 +24,8 @@
          (key (intern (string-upcase (subseq kv 0 sep)) :keyword))
          (value-str (subseq kv (1+ sep)))
          (value (case key
-                  ((:index :slant :spacing :weight) (parse-integer value-str))
-                  ((:size :pixelsize) (read-from-string value-str))
+                  ((:index :slant :spacing) (parse-integer value-str))
+                  ((:size :pixelsize :weight) (read-from-string value-str))
                   (t (string-trim " " value-str)))))
     (list key value)))
 
