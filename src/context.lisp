@@ -17,10 +17,6 @@
       (format stream "DPY:~S=~A SCR:~A=~A ~Ax~A ROOT=~A"
               display dpy screen scr width height root))))
 
-;; FIXME: cache and free GCs as appropriate
-(defun make-gc (&rest args)
-  (apply #'xlib:create-gc (context-dpy *context*) (context-root *context*) args))
-
 (defmacro with-barium (() &body body)
   `(xlib:with-current-display dpy
      (let* ((screen (xlib:default-screen dpy))

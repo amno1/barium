@@ -1,48 +1,5 @@
 (in-package #:barium-test)
 
-(define-barium-test test-xft ()
-  (let* ((top-win (make-instance 'top-window :width 370 :height 230
-                                             :title "Barium test"))
-         (label (make-instance 'label :parent top-win :x 30 :y 50
-                                      :text "Xft-drawn text and rect:"
-                                      :padding 6 :background #xffff80))
-         (button (make-instance 'button :parent top-win :x 30 :y 180
-                                        :text "Draw!"))
-         (close (make-instance 'button :parent top-win :x 280 :y 180
-                                       :text "Close")))
-    (declare (ignore label))
-    (format t "Created: ~A~%" top-win)
-    (let* ((dpy (ba::context-dpy ba::*context*))
-           (smallfont (xft:font-open-name dpy
-                                          (ba::context-screen ba::*context*)
-                                          "dejavusansmono-12"))
-           (bigfont (xft:font-open-name dpy
-                                        (ba::context-screen ba::*context*)
-                                        "times-24:italic"))
-           (xftdraw (xft:draw-create dpy (widget-xwin top-win))))
-
-      (show top-win)
-
-      (with-signal button :clicked
-        (ba:set-font button (make-font :family "liberation sans" :size 24
-                                       :weight :bold))
-        (xft:draw-rect xftdraw #xff6622 150 150 40 40)
-        (xft:draw-string xftdraw bigfont #x6699cc 30 130
-                         "Árvíztűrő tükörfúrógép")
-        (format t "tex: ~A~%"
-                (xft:text-extents dpy bigfont "Árvíztűrő tükörfúrógép")))
-
-      (with-event (top-win button-press-event (x y))
-        (let* ((txt (format nil "(~A,~A)" x y))
-               (extents (xft:text-extents dpy smallfont txt)))
-          (format t "txt: ~A~%exts: ~A~%" txt extents)
-          (xft:draw-string xftdraw smallfont #x333333
-                           (- x (getf extents :x-off))
-                           (- y (getf extents :y-off))
-                           txt)))
-      (with-signal close :clicked
-        (close-window top-win)))))
-
 (define-barium-test test-fonts ()
   (let* ((dpy (ba::context-dpy ba::*context*))
          (screen (ba::context-screen ba::*context*))

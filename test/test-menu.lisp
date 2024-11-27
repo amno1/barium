@@ -8,7 +8,6 @@
       ("Grid 2" . #'test-grid-2-body)
       ("Grid 3" . #'test-grid-3-body)
       ("Cairo" . #'test-cairo-body)
-      ("Xft" . #'test-xft-body)
       ("Fonts" . #'test-fonts-body)
       ("Chessboard" . #'test-chessboard-body)
       ("GL area" . #'test-gl-body)
@@ -22,10 +21,9 @@
   (sb-profile:profile
    cairo:paint cairo:stroke-path cairo:fill-path cairo:rectangle
    cairo:select-font-face cairo:text-extents cairo:show-text
-   xft:font-open-name xft:draw-string xft:draw-rect
-   ba::process-events ba::bind ba::unbind ba::emit ba::on-event
+   ba::process-events bind unbind emit ba::on-event
    ba::layout ba::draw ba::get-widget ba::set-geometry
-   ba::make-gc ba::gl-make-current ba::gl-swap-buffers)
+   gl-make-current gl-swap-buffers)
 
   (with-barium ()
     (let* ((top-win (make-instance 'top-window :title "Barium test"))

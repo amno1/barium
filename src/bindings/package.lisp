@@ -27,10 +27,6 @@
    #:create-font-cursor #:free-cursor
    #:color-red #:color-green #:color-blue
    #:create-colormap
-   #:create-gc #:free-gc
-   #:draw-line #:draw-lines
-   #:draw-rectangle #:fill-rectangle
-   #:draw-arc
    #:flush #:sync
    #:event-case
    #:set-input-focus
@@ -43,15 +39,7 @@
   (:use #:cl #:cffi)
   (:export
    #:list-fonts
-   #:list-font-names
-   #:font-open-name
-   #:font-open-xfld
-   #:font-close
-   #:text-extents
-   #:draw-create
-   #:draw-destroy
-   #:draw-string
-   #:draw-rect))
+   #:list-font-names))
 
 (defpackage :glx
   (:use #:cl #:cffi)

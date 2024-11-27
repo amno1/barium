@@ -14,14 +14,14 @@ application graphical user interfaces (GUIs). In this capacity, it is
 similar to many others such as Xwt, Motif, Gtk, Qt, Tcl/tk, etc. What
 makes Barium a bit special is a combination of two properties:
 
-1. Barium is implemented in Common Lisp on top of a binding of the X
-   client libraries. It is not a wrapper for an existing non-lisp GUI
-   toolkit. As a consequence:
-   - it has a simple, lispy API;
-   - it has no real library dependencies;
-   - it works on every platform where Common Lisp and the X window
+1. Barium is implemented in Common Lisp, directly accessing the X
+   client library and other platform libraries. It is not a wrapper
+   for an existing non-lisp GUI toolkit. As a consequence, Barium:
+   - has a simple, lispy API;
+   - has no real library dependencies;
+   - works on every platform where Common Lisp and the X window
      system are adequately supported;
-   - it has its own look and feel.
+   - has its own look and feel.
 
 2. Barium provides first class OpenGL support, allowing the creation
    of rich user interfaces with ordinary toolkit-provided widgets and
@@ -34,7 +34,8 @@ it is geared towards exploratory GUIs for scientific applications
 where the availability of high performance, hardware-accelerated
 rendering (OpenGL) is important, but so is the ability to dynamically
 create a GUI containing "traditional" widgets, updated on-the-fly in
-the usual style of incremental Lisp development.
+the usual style of incremental Lisp development. Traditional widgets
+are rendered using Cairo.
 
 Barium is created to serve the author's own needs and is released to
 the public under a BSD license. Please refer to the file LICENSE for
@@ -44,8 +45,9 @@ the full text of the license.
 
 Barium has no actual library dependencies other than CFFI (a standard
 component provided by all Common Lisp implementations) and the actual
-shared libraries used to access the X window system and OpenGL (on
-Linux, these files have names such as =libX11.so= and =libGL.so=).
+shared libraries used to access the X window system, Cairo and OpenGL
+(on Linux, these files have names such as =libX11.so=, =libcairo.so=
+and =libGL.so=).
 
 Barium provides first-class support for creating widgets that contain
 an OpenGL context. However, to actually invoke OpenGL functions from
@@ -55,8 +57,8 @@ extremely easy to install via quicklisp!
 Assuming SBCL on Linux with Quicklisp already set up:
 
 1. Clone these repos to a location of your choice:
-   - [[https://github.com/3b/cl-opengl]]
    - [[https://git.hq.sig7.se/barium.git]]
+   - [[https://github.com/3b/cl-opengl]]
 
 Strictly speaking, cl-opengl is optional to barium itself; however,
 one of the main points of using barium is OpenGL mixed with widgets.
@@ -76,7 +78,7 @@ running the demos), you will need cl-opengl. Here's a [[https://3bb.cc/tutorials
 In certain environments (operating systems such as OpenBSD; Common
 Lisp implementations such as SBCL; OpenGL implementations such as a
 software renderer) floating point exceptions and SIGFPE due to
-division by zero will be encountered when using OpenGL.
+division by zero might be encountered when using OpenGL.
 
 For example, provoking this on SBCL on Linux is easy when forcing
 OpenGL to use software rendering:

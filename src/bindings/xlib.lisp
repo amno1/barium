@@ -89,14 +89,6 @@
           (progn ,@body)
        (close-display ,dpy-sym))))
 
-(defcfun ("XBlackPixel" black-pixel) :unsigned-long
-  (display-ptr :pointer)
-  (screen :int))
-
-(defcfun ("XWhitePixel" white-pixel) :unsigned-long
-  (display-ptr :pointer)
-  (screen :int))
-
 (defcfun ("XConnectionNumber" connection-number) :int
   (display-ptr :pointer))
 
@@ -682,25 +674,9 @@
 ;;;; Creating, Recoloring, and Freeing Cursors
 ;;;; -----------------------------------------
 
-(defcstruct xcolor
-  (pixel :ulong)
-  (red :ushort)
-  (green :ushort)
-  (blue :ushort)
-  (flags :char)
-  (pad :char))
-
 (defcfun ("XCreateFontCursor" create-font-cursor) cursor
   (display-ptr :pointer)
   (shape x-cursor-shape))
-
-(defcfun ("XCreatePixmapCursor" create-pixmap-cursor) cursor
-  (display-ptr :pointer)
-  (src pixmap) (mask pixmap)
-  (foreground-color (:pointer (:struct xcolor)))
-  (background-color (:pointer (:struct xcolor)))
-  (x :uint)
-  (y :uint))
 
 (defcfun ("XFreeCursor" free-cursor) :int
   (display-ptr :pointer) (cursor cursor))
@@ -740,161 +716,14 @@
 ;;;; Manipulating Graphics Context/State
 ;;;; -----------------------------------
 
-(defcenum xgcvalues-function
-  (:GXclear #x0)
-  :GXand
-  :GXandReverse
-  :GXcopy
-  :GXandInverted
-  :GXnoop
-  :GXxor
-  :GXor
-  :GXnor
-  :GXequiv
-  :GXinvert
-  :GXorReverse
-  :GXcopyInverted
-  :GXorInverted
-  :GXnand
-  :GXset)
-
-(defcenum x-line-style
-  (:solid 0) :on-off-dash :double-dash)
-
-(defcenum x-fill-style
-  (:solid 0) :tiled :stippled :opaque-stippled)
-
-(defcstruct xgcvalues
-  (:function xgcvalues-function)
-  (:plane-mask :ulong)
-  (:foreground :ulong)
-  (:background :ulong)
-  (:line-width :int)
-  (:line-style x-line-style)
-  (:cap-style :int)
-  (:join-style :int)
-  (:fill-style x-fill-style)
-  (:fill-rule :int)
-  (:arc-mode :int)
-  (:tile pixmap)
-  (:stipple pixmap)
-  (:ts-x-origin :int)
-  (:ts-y-origin :int)
-  (:font font)
-  (:subwindow-mode :int)
-  (:graphics-exposures :boolean)
-  (:clip-x-origin :int)
-  (:clip-y-origin :int)
-  (:clip-mask pixmap)
-  (:dash-offset :int)
-  (:dashes :char))
-
-;; N.B.: we depend on the field names below being identical
-;; keyword-symbols as the struct fields of xgcvalues above!
-(defbitfield xgcvalues-flags
-  (:function #x0001) :plane-mask :foreground :background
-  :line-width :line-style :cap-style :join-style :fill-style :fill-rule
-  :tile :stipple :ts-x-origin :ts-y-origin :font :subwindow-mode
-  :graphics-exposures :clip-x-origin :clip-y-origin :clip-mask
-  :dash-offset :dashes :arc-mode)
-
-(defcfun ("XCreateGC" %create-gc) gcontext
-  (display-ptr :pointer)
-  (d drawable)
-  (value-mask xgcvalues-flags)
-  (xgc-values-ptr (:pointer (:struct xgcvalues))))
-
-(defun create-gc (display drawable &rest attrs)
-  (let ((names))
-    (with-foreign-object (xgc '(:struct xgcvalues))
-      (loop for a in attrs by #'cddr
-            for v in (cdr attrs) by #'cddr
-            do (progn
-                 (push a names)
-                 (setf (foreign-slot-value xgc '(:struct xgcvalues) a)
-                       v))) ;; FIXME conversion for non-numeric fields
-      (%create-gc display drawable
-                  (foreign-bitfield-value 'xgcvalues-flags names)
-                  xgc))))
-
-(defcfun ("XFreeGC" free-gc) :int
-  (display-ptr :pointer)
-  (gc gcontext))
-
-
 ;;;; Chapter 8. Graphics Functions
 ;;;; =============================
 
 ;;;; Drawing Points, Lines, Rectangles, and Arcs
 ;;;; -------------------------------------------
 
-(defcstruct x-point
-  (x :short)
-  (y :short))
-
-(defcenum x-coord-mode
-  (:origin 0) :previous)
-
-(defcfun ("XDrawLine" draw-line) :int
-  (display-ptr :pointer)
-  (d drawable)
-  (gc gcontext)
-  (x1 :int)
-  (y1 :int)
-  (x2 :int)
-  (y2 :int))
-
-(defcfun ("XDrawLines" %draw-lines) :int
-  (display-ptr :pointer)
-  (d drawable)
-  (gc gcontext)
-  (points (:pointer (:struct x-point)))
-  (n-points :int)
-  (mode x-coord-mode))
-
-(defun draw-lines (display drawable gc coords)
-  (let ((n-pts (/ (length coords) 2)))
-    (with-foreign-object (xpt '(:struct x-point) n-pts)
-      (loop for px in coords by #'cddr
-            for py in (cdr coords) by #'cddr
-            for i = 0 then (1+ i)
-            do (let ((pt (mem-aptr xpt '(:struct x-point) i)))
-                 (with-foreign-slots ((x y) pt (:struct x-point))
-                   (setf x px y py))))
-      (%draw-lines display drawable gc xpt n-pts :origin))))
-
-(defcfun ("XDrawRectangle" draw-rectangle) :int
-  (display-ptr :pointer)
-  (d drawable)
-  (gc gcontext)
-  (x :int)
-  (y :int)
-  (width :uint)
-  (height :uint))
-
-(defcfun ("XDrawArc" draw-arc) :int
-  (display-ptr :pointer)
-  (d drawable)
-  (gc gcontext)
-  (x :int)
-  (y :int)
-  (width :uint)
-  (height :uint)
-  (angle1 :int)
-  (angle2 :int))
-
 ;;;; Filling Areas
 ;;;; -------------
-
-(defcfun ("XFillRectangle" fill-rectangle) :int
-  (display-ptr :pointer)
-  (d drawable)
-  (gc gcontext)
-  (x :int)
-  (y :int)
-  (width :uint)
-  (height :uint))
-
 
 ;;;; Chapter 9. Window and Session Manager Functions
 ;;;; ===============================================

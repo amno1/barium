@@ -3,7 +3,7 @@
   :version "0.1"
   :description "An X toolkit with OpenGL for Common Lisp"
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
-  :depends-on (:cffi :trivial-utf-8)
+  :depends-on (:cffi)
   :components
   ((:module "src"
     :serial t
@@ -29,7 +29,6 @@
      (:file "grid")
      (:file "canvas")
      (:file "window")
-     (:file "xft-drawable")
      (:file "label")
      (:file "button")
      (:file "entry")

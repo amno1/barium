@@ -10,7 +10,6 @@
    #:emit
    #:event-loop
    #:exit-loop
-   #:make-gc
 
    ;; Events
    #:client-message-event
@@ -58,7 +57,6 @@
    #:kbd-arbiter #:kbd-receiver
    #:canvas
    #:top-window
-   #:xft-drawable
    #:label
    #:button
    #:entry
@@ -85,7 +83,6 @@
    #:destroy
 
    ;; Utils
-   #:get-xft-font
    #:make-font
    #:select-font
    #:set-source-rgb

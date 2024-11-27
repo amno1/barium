@@ -10,7 +10,6 @@
             :components
             ((:file "package")
              (:file "test-utils")
-             (:file "x11-tests")
              (:file "top-window")
              (:file "cairo")
              (:file "fonts")
