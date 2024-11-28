@@ -58,6 +58,12 @@
   (blue cairo-double)
   (alpha cairo-double))
 
+(defcfun ("cairo_set_source_surface" set-source-surface) :void
+  (cr context)
+  (surface surface)
+  (x cairo-double)
+  (y cairo-double))
+
 (defcfun ("cairo_set_line_width" set-line-width) :void
   (cr context)
   (width cairo-double))
@@ -229,6 +235,15 @@
   (fmt format)
   (width :int)
   (height :int))
+
+(defcfun ("cairo_image_surface_create_from_png" image-surface-create-from-png) surface
+  (filename :string))
+
+(defcfun ("cairo_image_surface_get_width" image-surface-get-width) :int
+  (surface surface))
+
+(defcfun ("cairo_image_surface_get_height" image-surface-get-height) :int
+  (surface surface))
 
 
 ;; XLib surface functions (cairo-xlib.h)

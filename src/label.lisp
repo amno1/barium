@@ -41,7 +41,7 @@
      &key)
   (update-base-size l))
 
-(defmethod update-base-size (l)
+(defmethod update-base-size ((l label))
   (with-slots (font text padding) l
     (with-cairo (cr l)
       (select-font cr font)

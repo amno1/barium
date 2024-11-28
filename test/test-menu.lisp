@@ -8,6 +8,7 @@
       ("Grid 2" . #'test-grid-2-body)
       ("Grid 3" . #'test-grid-3-body)
       ("Cairo" . #'test-cairo-body)
+      ("Image" . #'test-cairo-image-body)
       ("Fonts" . #'test-fonts-body)
       ("Chessboard" . #'test-chessboard-body)
       ("GL area" . #'test-gl-body)
@@ -21,6 +22,7 @@
   (sb-profile:profile
    cairo:paint cairo:stroke-path cairo:fill-path cairo:rectangle
    cairo:select-font-face cairo:text-extents cairo:show-text
+   cairo:image-surface-create cairo:image-surface-create-from-png
    ba::process-events bind unbind emit ba::on-event
    ba::layout ba::draw ba::get-widget ba::set-geometry
    gl-make-current gl-swap-buffers)

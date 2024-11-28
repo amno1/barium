@@ -61,6 +61,7 @@
    #:button
    #:entry
    #:gl-area
+   #:image
 
    ;; Special widget methods & vars
    ;; widget:
@@ -81,6 +82,11 @@
    #:draw
    #:refresh
    #:destroy
+
+   ;; Image
+   #:get-source #:set-source
+   #:get-width #:get-height
+   #:get-surface
 
    ;; Utils
    #:make-font

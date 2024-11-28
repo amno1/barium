@@ -58,6 +58,7 @@
   (:export
    #:context-create #:context-destroy #:with-context
    #:set-source-rgb #:set-source-rgba
+   #:set-source-surface
    #:set-line-width
    #:set-dash
    #:scale
@@ -78,5 +79,7 @@
    #:surface-destroy
    #:surface-write-to-png
    #:image-surface-create
+   #:image-surface-create-from-png
+   #:image-surface-get-width #:image-surface-get-height
    #:xlib-surface-create
    #:xlib-surface-set-size))

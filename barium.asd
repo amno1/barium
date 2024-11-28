@@ -3,7 +3,7 @@
   :version "0.1"
   :description "An X toolkit with OpenGL for Common Lisp"
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
-  :depends-on (:cffi)
+  :depends-on (:cffi :trivial-garbage)
   :components
   ((:module "src"
     :serial t
@@ -32,4 +32,5 @@
      (:file "label")
      (:file "button")
      (:file "entry")
-     (:file "gl-area")))))
+     (:file "gl-area")
+     (:file "image")))))

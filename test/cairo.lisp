@@ -98,11 +98,55 @@
              (cairo:set-source-rgb cr 1.0 1.0 0.5)
              (cairo:stroke-path cr))))
 
-      (with-event (canvas exposure-event ())
+      (with-signal canvas :draw
         (update))
 
       (with-signal button :clicked
         (update)))
+
+    (grid-attach canvas 0 0 :colspan 2)
+    (grid-attach button 1 0)
+    (grid-attach close 1 1)
+
+    (grid-col-configure top-win 0 :weight 1 :min-size 100)
+    (grid-col-configure top-win 1 :weight 1 :min-size 100)
+    (grid-row-configure top-win 0 :weight 1 :min-size 30)
+    (grid-row-configure top-win 1 :weight 0 :min-size 30)
+
+    (show top-win)
+
+    (with-signal close :clicked
+      (close-window top-win))))
+
+(define-barium-test test-cairo-image ()
+  (let* ((top-win (make-instance 'top-window :title "Barium test"))
+         (canvas (make-instance 'canvas :parent top-win
+                                        :width 300 :height 300))
+         (button (make-instance 'button :parent top-win :text "Swap!"))
+         (close (make-instance 'button :parent top-win :text "Close"))
+         (path (merge-pathnames
+                (make-pathname :directory '(:relative "test")
+                               :name "Image1" :type "png")
+                (asdf:system-source-directory :barium-test)))
+         (image (make-instance 'image :source path)))
+
+    (with-signal canvas :draw
+      (with-cairo (cr canvas)
+        (let ((w (get-width image))
+              (h (get-height image)))
+          (cairo:scale cr (/ (get-width canvas) w) (/ (get-height canvas) h))
+          (cairo:set-source-surface cr (get-surface image) 0 0)
+          (cairo:paint cr))))
+
+    (with-signal button :clicked
+      (let* ((old-name (pathname-name path))
+             (new-name (if (string= old-name "Image1") "Image2" "Image1"))
+             (new-path (make-pathname :name new-name :defaults path)))
+        (setf path new-path)
+        (set-source image path)
+        (format t "~&New image: ~Ax~A source: ~A~%"
+                (get-width image) (get-height image) (get-source image))
+        (redraw canvas)))
 
     (grid-attach canvas 0 0 :colspan 2)
     (grid-attach button 1 0)

@@ -51,23 +51,17 @@ and =libGL.so=).
 
 Barium provides first-class support for creating widgets that contain
 an OpenGL context. However, to actually invoke OpenGL functions from
-Common Lisp, you also need something like =cl-opengl=. But it is
-extremely easy to install via quicklisp!
+Common Lisp, you also need something like =cl-opengl=. Just pull it in
+as a dependency via quicklisp, and you're good to go!
 
 Assuming SBCL on Linux with Quicklisp already set up:
 
-1. Clone these repos to a location of your choice:
-   - [[https://git.hq.sig7.se/barium.git]]
-   - [[https://github.com/3b/cl-opengl]]
+1. Clone the Barium source repository at [[https://git.hq.sig7.se/barium.git]]
 
-Strictly speaking, cl-opengl is optional to barium itself; however,
-one of the main points of using barium is OpenGL mixed with widgets.
-And to do anything useful with barium's GL area widget (this includes
-running the demos), you will need cl-opengl. Here's a [[https://3bb.cc/tutorials/cl-opengl/index.html][tutorial]].
+2. Create a symlink to it from ~/quicklisp/local-projects.
 
-2. Create a symlink to all of these directories from ~/quicklisp/local-projects.
-
-3. In sbcl: (ql:quickload :barium)
+3. In sbcl:
+   : (ql:quickload :barium)
 
 4. Optional, to run demo/test programs:
    : (ql:quickload :barium-test)
