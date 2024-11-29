@@ -13,6 +13,7 @@
 
 (defctype context :pointer)
 (defctype surface :pointer)
+(defctype pattern :pointer)
 
 (defcenum (status :int)
   (:success 0)
@@ -44,6 +45,10 @@
        (context-destroy ,cr-sym))))
 
 ;; Modify state
+
+(defcfun ("cairo_set_source" set-source) :void
+  (cr context)
+  (pattern pattern))
 
 (defcfun ("cairo_set_source_rgb" set-source-rgb) :void
   (cr context)
@@ -98,6 +103,22 @@
   (cr context)
   (x cairo-double)
   (y cairo-double))
+
+(defcfun ("cairo_arc" arc) :void
+  (cr context)
+  (xc cairo-double)
+  (yc cairo-double)
+  (radius cairo-double)
+  (angle1 cairo-double)
+  (angle2 cairo-double))
+
+(defcfun ("cairo_arc_negative" arc-negative) :void
+  (cr context)
+  (xc cairo-double)
+  (yc cairo-double)
+  (radius cairo-double)
+  (angle1 cairo-double)
+  (angle2 cairo-double))
 
 (defcfun ("cairo_rectangle" rectangle) :void
   (cr context)
@@ -244,6 +265,53 @@
 
 (defcfun ("cairo_image_surface_get_height" image-surface-get-height) :int
   (surface surface))
+
+
+;; Pattern creation functions
+
+(defcfun ("cairo_pattern_create_linear" pattern-create-linear) pattern
+  (x0 cairo-double)
+  (y0 cairo-double)
+  (x1 cairo-double)
+  (y1 cairo-double))
+
+(defmacro with-pattern-linear ((pat-sym &rest args) &body body)
+  `(let ((,pat-sym (pattern-create-linear ,@args)))
+     (unwind-protect
+          ,@body
+       (pattern-destroy ,pat-sym))))
+
+(defcfun ("cairo_pattern_create_radial" pattern-create-radial) pattern
+  (cx0 cairo-double)
+  (cy0 cairo-double)
+  (radius0 cairo-double)
+  (cx1 cairo-double)
+  (cy1 cairo-double)
+  (radius1 cairo-double))
+
+(defmacro with-pattern-radial ((pat-sym &rest args) &body body)
+  `(let ((,pat-sym (pattern-create-radial ,@args)))
+     (unwind-protect
+          ,@body
+       (pattern-destroy ,pat-sym))))
+
+(defcfun ("cairo_pattern_add_color_stop_rgb" pattern-add-color-stop-rgb) :void
+  (pattern pattern)
+  (offset cairo-double)
+  (red cairo-double)
+  (green cairo-double)
+  (blue cairo-double))
+
+(defcfun ("cairo_pattern_add_color_stop_rgba" pattern-add-color-stop-rgba) :void
+  (pattern pattern)
+  (offset cairo-double)
+  (red cairo-double)
+  (green cairo-double)
+  (blue cairo-double)
+  (alpha cairo-double))
+
+(defcfun ("cairo_pattern_destroy" pattern-destroy) :void
+  (pattern pattern))
 
 
 ;; XLib surface functions (cairo-xlib.h)

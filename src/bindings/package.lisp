@@ -57,13 +57,13 @@
   (:use #:cl #:cffi)
   (:export
    #:context-create #:context-destroy #:with-context
+   #:set-source
    #:set-source-rgb #:set-source-rgba
    #:set-source-surface
    #:set-line-width
    #:set-dash
    #:scale
-   #:move-to #:line-to
-   #:rectangle
+   #:move-to #:line-to #:arc #:arc-negative #:rectangle
    #:paint #:paint-with-alpha
    #:stroke-path #:stroke-preserve #:fill-path #:fill-preserve
    #:select-font-face
@@ -81,5 +81,9 @@
    #:image-surface-create
    #:image-surface-create-from-png
    #:image-surface-get-width #:image-surface-get-height
+   #:pattern-create-linear #:with-pattern-linear
+   #:pattern-create-radial #:with-pattern-radial
+   #:pattern-add-color-stop-rgb #:pattern-add-color-stop-rgba
+   #:pattern-destroy
    #:xlib-surface-create
    #:xlib-surface-set-size))

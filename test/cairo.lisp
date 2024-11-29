@@ -96,7 +96,15 @@
              (cairo:set-dash cr (list 0.01 0.05 0.02 0.03))
              (cairo:set-line-width cr 0.01)
              (cairo:set-source-rgb cr 1.0 1.0 0.5)
-             (cairo:stroke-path cr))))
+             (cairo:stroke-path cr)
+
+             ;; Gradient pattern
+             (cairo:with-pattern-radial (pat 0.8 0.2 0.03 0.7 0.3 0.3)
+               (cairo:pattern-add-color-stop-rgba pat 0 1 1 0.7 1)
+               (cairo:pattern-add-color-stop-rgba pat 1 1 1 0.7 0)
+               (cairo:set-source cr pat)
+               (cairo:arc cr 0.8 0.2 0.5 0 (* 2 pi))
+               (cairo:fill-path cr)))))
 
       (with-signal canvas :draw
         (update))
