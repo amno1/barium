@@ -27,6 +27,7 @@
      (:file "refresher")
      (:file "event-loop")
      (:file "grid")
+     (:file "container")
      (:file "canvas")
      (:file "window")
      (:file "label")

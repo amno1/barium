@@ -7,6 +7,7 @@
       ("Grid 1" . #'test-grid-body)
       ("Grid 2" . #'test-grid-2-body)
       ("Grid 3" . #'test-grid-3-body)
+      ("Container" . #'test-container-body)
       ("Cairo" . #'test-cairo-body)
       ("Image" . #'test-cairo-image-body)
       ("Fonts" . #'test-fonts-body)

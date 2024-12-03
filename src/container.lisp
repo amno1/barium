@@ -1,0 +1,23 @@
+(in-package #:barium)
+
+;; Base class for widgets that act as containers, i.e., have
+;; children and their own grid layout manager to arrange them.
+
+(defclass container (widget kbd-arbiter)
+  ((grid :initform nil :accessor grid)))
+
+(defmethod initialize-instance :after
+    ((c container)
+     &key)
+
+  (setf (grid c) (make-instance 'grid :owner c)))
+
+(defmethod on-event :before ((c container) (e map-notify-event))
+  (when (grid-widgets (grid c))
+    (setf (base-width c) (base-width (grid c))
+          (base-height c) (base-height (grid c)))
+    (set-geometry c))
+  (show c))
+
+(defmethod on-event :before ((c container) (e resize-event))
+  (on-event (grid c) e))

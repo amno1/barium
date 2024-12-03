@@ -5,6 +5,7 @@
    #:test-menu
    #:test-top-window #:test-top-window-2
    #:test-grid #:test-grid-2 #:test-grid-3
+   #:test-container
    #:test-xft #:test-fonts
    #:test-cairo
    #:test-chessboard

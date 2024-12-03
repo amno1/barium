@@ -13,11 +13,10 @@
 ;; Calling this 'window' results in an error:
 ;;   Cannot CHANGE-CLASS objects into CLASS metaobjects.
 ;; Why?
-(defclass top-window (widget kbd-arbiter)
+(defclass top-window (container)
   ((title :initarg :title :accessor window-title)
    (destroy-on-close-p :initarg :destroy-on-close-p :accessor destroy-on-close-p)
-   (exit-on-close-p :initarg :exit-on-close-p :accessor exit-on-close-p)
-   (grid :initform nil :accessor grid)))
+   (exit-on-close-p :initarg :exit-on-close-p :accessor exit-on-close-p)))
 
 (defmethod print-slots :after ((win top-window) stream)
   (with-slots (title) win
@@ -85,9 +84,7 @@
 
   (xlib:store-name (context-dpy *context*) (widget-xwin win) title)
   (xlib:set-wm-protocols (context-dpy *context*) (widget-xwin win)
-                         (list "WM_DELETE_WINDOW"))
-
-  (setf (grid win) (make-instance 'grid :owner win)))
+                         (list "WM_DELETE_WINDOW")))
 
 (defmethod set-background :after ((win top-window) background)
   (hide win)
@@ -112,9 +109,6 @@
   (with-slots (x y) e
     (setf (req-x win) x
           (req-y win) y)))
-
-(defmethod on-event :before ((win top-window) (e resize-event))
-  (on-event (grid win) e))
 
 (defmethod on-event :after ((win top-window) (e close-event))
   (when (destroy-on-close-p win)

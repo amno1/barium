@@ -11,6 +11,7 @@
             ((:file "package")
              (:file "test-utils")
              (:file "top-window")
+             (:file "container")
              (:file "cairo")
              (:file "fonts")
              (:file "chessboard")

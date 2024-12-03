@@ -17,7 +17,7 @@
      &rest args
      &key (x 0) (y 0) (font (make-font))
        (color #x000000) (text "label") (padding 0)
-       (base-width 1) (base-height 1) (x-align :left) (y-align :middle)
+       base-width base-height (x-align :left) (y-align :middle)
        (event-flags '(:structure-notify-mask
                       :exposure-mask
                       :enter-window-mask

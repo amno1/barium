@@ -54,6 +54,7 @@
 
    ;; Widget classes:
    #:widget
+   #:container
    #:kbd-arbiter #:kbd-receiver
    #:canvas
    #:top-window

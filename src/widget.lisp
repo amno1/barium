@@ -31,7 +31,7 @@
 (defmethod initialize-instance :around
     ((w widget)
      &rest args
-     &key (x 0) (y 0) req-x req-y width height base-width base-height
+     &key (x 0) (y 0) req-x req-y (width 1) (height 1) base-width base-height
        background depth visual colormap
        (event-flags '(:structure-notify-mask
                       :exposure-mask)))

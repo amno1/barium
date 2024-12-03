@@ -148,7 +148,7 @@
                               :data data)))))))
       (:configure-notify (win x y width height send-event)
        (when (or send-event ;; synthetic from WM
-                 (not (eq (class-name (class-of win)) 'ba:top-window)))
+                 (not (eq (class-name (class-of win)) 'top-window)))
          (with-widget (win w)
            (on-event (get-widget win)
                      (make-configure-notify-event
@@ -226,7 +226,7 @@
 
     ;; Destroy all top-level windows
     (loop for w being the hash-values of *widget-table* do
-      (when (eq (class-name (class-of w)) 'ba:top-window)
+      (when (eq (class-name (class-of w)) 'top-window)
         (queue-destroy w)))
 
     ;; Final round of processing events
