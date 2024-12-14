@@ -39,7 +39,8 @@
   (let* ((top-win (make-instance 'top-window :width 400 :height 430
                                              :title "Barium test"))
          (canvas (make-instance 'canvas :parent top-win :x 0 :y 0
-                                        :width 400 :height 400))
+                                        :width 400 :height 400
+                                        :buffered t)) ;; for code coverage
          (button (make-instance 'button :parent top-win :x 0 :y 400
                                         :text "Draw!"))
          (close (make-instance 'button :parent top-win :x 200 :y 400
