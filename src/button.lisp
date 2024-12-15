@@ -14,7 +14,9 @@
 (defmethod initialize-instance :around
     ((b button)
      &rest args
-     &key (text "button") (padding 7) (x-align :center) (y-align :center)
+     &key (font (get-prop-value :ui.button.font))
+       (color (get-prop-value :ui.button.text-color))
+       (text "button") (padding 7) (x-align :center) (y-align :center)
        (event-flags '(:structure-notify-mask
                       :exposure-mask
                       :enter-window-mask
@@ -25,7 +27,9 @@
                       :button-press-mask
                       :button-release-mask)))
 
-  (setf (getf args :text) text
+  (setf (getf args :font) font
+        (getf args :color) color
+        (getf args :text) text
         (getf args :padding) padding
         (getf args :x-align) x-align
         (getf args :y-align) y-align
@@ -38,25 +42,15 @@
                focus-mouse focus-key depressed key-depressed) b
     (let* ((highlight (or focus-mouse depressed))
            (impressed (or (and focus-mouse depressed) key-depressed))
-           (area-color (if highlight #xececec (widget-background b)))
-           (border-lt-color (if impressed #x8e8e8e #xffffff))
-           (border-rb-color (if impressed #xffffff #x828282)))
+           (area-color (if highlight
+                           (rgb-adjust-lumi (widget-background b) 1.1)
+                           (widget-background b)))
+           (relief (if impressed :sunken :raised)))
       (with-cairo (cr b)
-        ;; Clear background
+        ;; Clear background & draw border
         (set-source-rgb cr area-color)
         (cairo:paint cr)
-        ;; Draw right & bottom borders
-        (set-source-rgb cr border-rb-color)
-        (cairo:move-to cr 0.5 (- height 0.5))
-        (cairo:line-to cr (- width 0.5) (- height 0.5))
-        (cairo:line-to cr (- width 0.5) 0.5)
-        (cairo:stroke-path cr)
-        ;; Draw left & top borders
-        (set-source-rgb cr border-lt-color)
-        (cairo:move-to cr 0.5 (- height 1.5))
-        (cairo:line-to cr 0.5 0.5)
-        (cairo:line-to cr (- width 1.5) 0.5)
-        (cairo:stroke-path cr)
+        (draw-border cr 0 0 width height (widget-background b) 1.5 relief)
         ;; Render text
         (select-font cr font)
         (let ((tex (cairo:text-extents cr text))
@@ -65,13 +59,15 @@
             (let ((text-x (+ (text-x width tex x-align padding) offset))
                   (text-y (+ (text-y height tex y-align padding) offset)))
               (cairo:move-to cr text-x text-y)
-              (set-source-rgb cr #x000000)
+              (set-source-rgb cr (label-color b))
               (cairo:show-text cr text))))
         ;; Draw focus indicator
         (when focus-key
           (let ((offset (if impressed 2.0 3.0)))
             (cairo:rectangle cr 1.0 1.0 (- width offset) (- height offset)))
           (cairo:set-dash cr (list 1))
+          (cairo:set-line-width cr 0.9)
+          (set-source-rgb cr #x000000)
           (cairo:stroke-path cr))))))
 
 (defmethod on-event :before ((b button) (e enter-notify-event))

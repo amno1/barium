@@ -90,9 +90,11 @@
    #:get-surface
 
    ;; Utils
+   #:get-prop-value
    #:make-font
    #:select-font
-   #:set-source-rgb
+   #:set-source-rgb #:set-source-rgba
+   #:rgb-adjust-lumi
    #:text-x
    #:text-y
    ))

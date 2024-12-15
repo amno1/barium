@@ -20,8 +20,11 @@
 (defmethod initialize-instance :around
     ((e entry)
      &rest args
-     &key (font (make-font)) (text "") (chars 20) (padding 2)
-       (x-align :left) (y-align :bottom) (background #xffffff)
+     &key (font (get-prop-value :ui.entry.font))
+       (color (get-prop-value :ui.entry.text-color))
+       (text "") (chars 20) (padding 2)
+       (x-align :left) (y-align :bottom)
+       (background (get-prop-value :ui.entry.background))
        (event-flags '(:structure-notify-mask
                       :exposure-mask
                       :enter-window-mask
@@ -32,15 +35,16 @@
                       :button-press-mask
                       :button-release-mask)))
 
-    (setf (getf args :text) text
-          (getf args :padding) padding
-          (getf args :x-align) x-align
-          (getf args :y-align) y-align
-          (getf args :background) background
-          (getf args :font) font
-          (getf args :chars) chars
-          (getf args :event-flags) event-flags)
-    (apply #'call-next-method e args))
+  (setf (getf args :font) font
+        (getf args :color) color
+        (getf args :text) text
+        (getf args :padding) padding
+        (getf args :x-align) x-align
+        (getf args :y-align) y-align
+        (getf args :background) background
+        (getf args :chars) chars
+        (getf args :event-flags) event-flags)
+  (apply #'call-next-method e args))
 
 (defmethod initialize-instance :after
     ((e entry)
@@ -62,39 +66,30 @@
 (defmethod draw ((e entry))
   (with-slots (font text padding width height x-align y-align
                focus-key cursor-pos (fex font-extents)) e
-    (let* ((area-color (widget-background e))
-           (border-lt-color #x999999)
-           (border-rb-color #xe6e6e6))
+    (let ((area-color (widget-background e)))
       (with-cairo (cr e)
-        ;; Clear background
+        ;; Clear background & draw border
         (set-source-rgb cr area-color)
         (cairo:paint cr)
-        ;; Draw right & bottom borders
-        (set-source-rgb cr border-rb-color)
-        (cairo:move-to cr 0.5 (- height 0.5))
-        (cairo:line-to cr (- width 0.5) (- height 0.5))
-        (cairo:line-to cr (- width 0.5) 0.5)
-        (cairo:stroke-path cr)
-        ;; Draw left & top borders
-        (set-source-rgb cr border-lt-color)
-        (cairo:move-to cr 0.5 (- height 1.5))
-        (cairo:line-to cr 0.5 0.5)
-        (cairo:line-to cr (- width 1.5) 0.5)
-        (cairo:stroke-path cr)
+        (draw-border cr 0 0 width height area-color padding :sunken)
         ;; Render text
         (select-font cr font)
         (let* ((tex (cairo:text-extents cr text))
                (text-x (text-x width tex x-align padding))
                (text-y (+ (cairo:font-extents-ascent fex) padding)))
           (cairo:move-to cr text-x text-y)
-          (set-source-rgb cr #x000000)
+          (set-source-rgb cr (label-color e))
           (cairo:show-text cr text))
         ;; Draw cursor
         (when focus-key
           (let* ((tx (cairo:text-extents cr (subseq text 0 cursor-pos)))
-                 (cx (+ padding (cairo:text-extents-x-advance tx))))
-            (cairo:move-to cr cx (+ 1.5 padding))
-            (cairo:line-to cr cx (- height padding 1.5))
+                 (cx (+ padding 0.5
+                        (- (cairo:text-extents-x-bearing tx))
+                        (cairo:text-extents-x-advance tx))))
+            (cairo:move-to cr cx (+ 1 padding))
+            (cairo:line-to cr cx (- height padding))
+            (set-source-rgb cr (get-prop-value :ui.entry.cursor-color))
+            (cairo:set-line-width cr 1)
             (cairo:stroke-path cr)))))))
 
 (defmethod on-event :before ((e entry) (ev focus-in-event))

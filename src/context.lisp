@@ -1,5 +1,54 @@
 (in-package #:barium)
 
+;; The props registry is a hash table of entries, stored under keys
+;; that are "well known" keyword symbols e.g. :ui.widget.background.
+;; The key can be used to access the value, which is a prop-entry
+;; struct, with slots for the type, default value and current value.
+;; Barium code uses get-prop-value to get all constants governing UI
+;; look & feel; client code can also use or extend this mechanism.
+
+;; Type is a keyword symbol and can be:
+;;    :boolean
+;;    :integer
+;;    :float
+;;    :string
+;;    :color-rgb
+;;    :font (make-font with :family, :size, :weight & :slant)
+
+(defstruct prop-entry
+  (type nil :type symbol)
+  (default nil)
+  (current nil))
+
+;; It is envisioned that this might be read from an init file,
+;; potentially augmented by client application-specific files.
+(defun default-props ()
+  `(;; Key                       Type              Initial/Default
+    ( :ui.button.font            :font
+      ,(make-font :family "Liberation Sans" :size 20) )
+    ( :ui.button.text-color      :color-rgb        #x000000 )
+    ( :ui.entry.background       :color-rgb        #xffffff )
+    ( :ui.entry.cursor-color     :color-rgb        #x000000 )
+    ( :ui.entry.font             :font
+      ,(make-font :family "Liberation Sans" :size 20) )
+    ( :ui.entry.text-color       :color-rgb        #x000060 )
+    ( :ui.label.font             :font
+      ,(make-font :family "Liberation Sans" :size 20) )
+    ( :ui.label.text-color       :color-rgb        #x000000 )
+    ( :ui.widget.background      :color-rgb        #xd9d9d9 )
+    ))
+
+(defun make-props ()
+  (let ((props (make-hash-table)))
+    (loop for (key type value) in (default-props) do
+      (setf (gethash key props)
+            (make-prop-entry :type type :default value :current value)))
+    props))
+
+(defun get-prop-value (key)
+  (prop-entry-current (gethash key (context-props *context*))))
+
+
 (defvar *context* nil)
 
 (defclass context ()
@@ -9,7 +58,8 @@
    (scr :initarg :scr :accessor context-scr)
    (root :initarg :root :accessor context-root)
    (width :initarg :width :accessor context-width)
-   (height :initarg :height :accessor context-height)))
+   (height :initarg :height :accessor context-height)
+   (props :initform (make-props) :accessor context-props)))
 
 (defmethod print-object ((ctx context) stream)
   (print-unreadable-object (ctx stream :type t)

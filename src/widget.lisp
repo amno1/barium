@@ -45,7 +45,8 @@
           (getf args :height) (or height base-height)
           (getf args :base-width) (or base-width width)
           (getf args :base-height) (or base-height height)
-          (getf args :background) (or background #xd9d9d9)
+          (getf args :background) (or background
+                                      (get-prop-value :ui.widget.background))
           (getf args :depth) (or depth (xlib:default-depth dpy 0))
           (getf args :visual) (or visual (xlib:default-visual dpy 0))
           (getf args :colormap) (or colormap (xlib:default-colormap dpy 0))

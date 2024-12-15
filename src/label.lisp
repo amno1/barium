@@ -15,8 +15,9 @@
 (defmethod initialize-instance :around
     ((l label)
      &rest args
-     &key (x 0) (y 0) (font (make-font))
-       (color #x000000) (text "label") (padding 0)
+     &key (x 0) (y 0) (font (get-prop-value :ui.label.font))
+       (color (get-prop-value :ui.label.text-color))
+       (text "label") (padding 0)
        base-width base-height (x-align :left) (y-align :middle)
        (event-flags '(:structure-notify-mask
                       :exposure-mask
@@ -47,8 +48,8 @@
       (select-font cr font)
       (let ((tex (cairo:text-extents cr text)))
         (cairo:with-text-extents ((xbr ybr width height) tex)
-          (setf (base-width l) (truncate (max 1 (+ (* 2 padding) width)))
-                (base-height l) (truncate (max 1 (+ (* 2 padding) height))))))))
+          (setf (base-width l) (truncate (max 1 (+ 0.5 (* 2 padding) width)))
+                (base-height l) (truncate (max 1 (+ 0.5 (* 2 padding) height))))))))
   (redraw l))
 
 (defmethod get-text ((l label))
@@ -76,7 +77,7 @@
   (setf (label-color l) color))
 
 (defmethod draw ((l label))
-  (with-slots (font text padding) l
+  (with-slots (font text x-align y-align padding) l
     (with-cairo (cr l)
       ;; Clear background
       (set-source-rgb cr (widget-background l))
@@ -85,8 +86,8 @@
       (select-font cr font)
       (let ((tex (cairo:text-extents cr text)))
         (cairo:with-text-extents ((xbr ybr width height) tex)
-          (let ((text-x (text-x (widget-width l) tex (x-align l) padding))
-                (text-y (text-y (widget-height l) tex (y-align l) padding)))
+          (let ((text-x (text-x (widget-width l) tex x-align padding))
+                (text-y (text-y (widget-height l) tex y-align padding)))
             (cairo:move-to cr text-x text-y)
             (set-source-rgb cr (label-color l))
             (cairo:show-text cr text)))))))

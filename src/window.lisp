@@ -47,7 +47,8 @@
     ((win top-window)
      &rest args
      &key (x :center) (y :center) width height
-       (background #xd9d9d9) (title "barium")
+       (background (get-prop-value :ui.widget.background))
+       (title "barium")
        (destroy-on-close-p *destroy-on-close-p*)
        (exit-on-close-p *exit-on-close-p*)
        (event-flags '(:structure-notify-mask

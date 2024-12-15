@@ -685,17 +685,6 @@
 ;;;; Chapter 6. Color Management Functions
 ;;;; =====================================
 
-;; For now, we just treat colors as 24-bit unsigned integers.
-
-(defun color-red (color)
-  (ldb (byte 8 16) color))
-
-(defun color-green (color)
-  (ldb (byte 8 8) color))
-
-(defun color-blue (color)
-  (ldb (byte 8 0) color))
-
 ;;;; Creating, Copying and Destroying Colormaps
 ;;;; ------------------------------------------
 

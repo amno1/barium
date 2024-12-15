@@ -25,7 +25,6 @@
    #:define-cursor #:undefine-cursor
    #:intern-atom #:get-atom-name
    #:create-font-cursor #:free-cursor
-   #:color-red #:color-green #:color-blue
    #:create-colormap
    #:flush #:sync
    #:event-case
