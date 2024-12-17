@@ -40,6 +40,8 @@
    #:set-color
    #:get-text #:set-text
    #:set-font
+   #:set-padding
+   #:set-x-align #:set-y-align
 
    ;; Fixed layout:
    #:resize #:move
@@ -59,6 +61,7 @@
    #:canvas
    #:top-window
    #:label
+   #:textview
    #:button
    #:entry
    #:gl-area
@@ -75,6 +78,8 @@
    #:gl-make-current #:gl-swap-buffers
    ;; canvas:
    #:with-cairo
+   ;; textview:
+   #:set-wrap
    ;; refresher:
    #:refresh-enable #:refresh-disable #:with-refresh
 
@@ -97,4 +102,5 @@
    #:rgb-adjust-lumi
    #:text-x
    #:text-y
+   #:layout-text
    ))

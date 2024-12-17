@@ -31,6 +31,7 @@
      (:file "canvas")
      (:file "window")
      (:file "label")
+     (:file "textview")
      (:file "button")
      (:file "entry")
      (:file "gl-area")

@@ -12,8 +12,8 @@
 (defun strtok (str delim)
   (loop for start = 0 then (1+ finish)
         for finish = (position delim str :start start)
-                     collecting (subseq str start finish)
-                     until (null finish)))
+        collecting (subseq str start finish)
+        until (null finish)))
 
 
 ;; Colors as 24-bit RGB or 32-bit RGBA integers (conveniently specified in hex)
@@ -83,6 +83,10 @@
   (weight :normal :type symbol)
   (slant :normal :type symbol))
 
+(defun select-font (cr font)
+  (cairo:select-font-face cr (font-family font) (font-slant font) (font-weight font))
+  (cairo:set-font-size cr (font-size font)))
+
 (defun text-x (avail-width text-extents x-align padding)
   (cairo:with-text-extents ((xbr ybr width height) text-extents)
     (case x-align
@@ -93,21 +97,91 @@
       ((:center :middle)
        (truncate (- (/ (- avail-width width) 2) xbr))))))
 
-(defun text-y (avail-height text-extents y-align padding)
-  (cairo:with-text-extents ((xbr ybr width height) text-extents)
-    (case y-align
-      (:top
-       (- padding ybr))
-      (:bottom
-       (- avail-height ybr height padding))
+(defun text-y (avail-height font-extents text-extents y-align padding)
+  (let ((ascent (cairo:font-extents-ascent font-extents))
+        (descent (cairo:font-extents-descent font-extents))
+        (row-height (cairo:font-extents-height font-extents)))
+    (cairo:with-text-extents ((xbr ybr width height) text-extents)
+      (case y-align
+        (:top
+         (+ padding ascent))
+        (:bottom
+         (- avail-height descent padding))
       ((:center :middle)
-       (truncate (- (/ (- avail-height height) 2) ybr))))))
+       (truncate (+ (/ (- avail-height row-height) 2) ascent)))))))
 
-(defmacro select-font (cr font)
-  `(progn
-     (cairo:select-font-face ,cr (font-family ,font) (font-slant ,font)
-                             (font-weight ,font))
-     (cairo:set-font-size ,cr (font-size ,font))))
+(defun layout-line (cr x y width padding ascent line x-align)
+  (let* ((tex (cairo:text-extents cr line))
+         (text-x (+ x (text-x width tex x-align padding)))
+         (text-y (+ y ascent)))
+    (cairo:move-to cr text-x text-y)
+    (cairo:show-text cr line)))
+
+(defun wrap-line (cr width padding wrap line acc)
+  (if (= 0 (length line))
+      (nreverse acc)
+      (ecase wrap
+        (:none
+         (list line))
+        (:word
+         (loop for end = (length line) then (position #\Space line :from-end t :end end) do
+           (let* ((sl (subseq line 0 end))
+                  (tex (cairo:text-extents cr sl)))
+             (when (< (cairo:text-extents-width tex) (- width (* 2 padding)))
+               (push sl acc)
+               (return (wrap-line cr width padding wrap
+                                  (subseq line (min (length line) (1+ end)))
+                                  acc)))
+             (when (null end) ;; not a single word fits!
+               (loop for i from 2 to (length line) do
+                 (let* ((chunk (subseq line 0 i))
+                        (tex (cairo:text-extents cr chunk)))
+                   (when (> (cairo:text-extents-width tex) (- width (* 2 padding)))
+                     (decf i)
+                     (setf chunk (subseq line 0 i))
+                     (push chunk acc)
+                     (return-from wrap-line
+                       (wrap-line cr width padding wrap
+                                  (subseq line i) acc)))))
+               (return (nreverse acc))))))
+        (:char
+         (loop for i from 2 to (length line) do
+           (let* ((chunk (subseq line 0 i))
+                  (tex (cairo:text-extents cr chunk)))
+             (when (> (cairo:text-extents-width tex) (- width (* 2 padding)))
+               (decf i)
+               (setf chunk (subseq line 0 i))
+               (push chunk acc)
+               (return-from wrap-line
+                 (wrap-line cr width padding wrap
+                            (subseq line i) acc)))))
+         (push line acc)
+         (return-from wrap-line
+           (wrap-line cr width padding wrap nil acc))))))
+
+(defun wrap-lines (cr width padding wrap lines)
+  (mapcan #'(lambda (l) (wrap-line cr width padding wrap l nil)) lines))
+
+(defun layout-text (cr x y width height padding text wrap x-align y-align)
+  "Using cairo context cr, layout multi-line text with given wrap mode and
+x- and y-alignment within the rectangle defined by x, y, width and height,
+using the current font settings of cr."
+  (let* ((fex (cairo:font-extents cr))
+         (rh (cairo:font-extents-height fex))
+         (ascent (cairo:font-extents-ascent fex))
+         (hard-lines (strtok text #\Newline))
+         (lines (wrap-lines cr width padding wrap hard-lines))
+         (y-offset (ecase y-align
+                     (:top
+                      padding)
+                     (:bottom
+                      (- height padding (* (length lines) rh)))
+                     ((:center :middle)
+                      (/ (- height (* (length lines) rh)) 2)))))
+    (loop for l in lines
+          for i = 0 then (1+ i)
+          do (layout-line cr x (+ y y-offset (* i rh))
+                          width padding ascent l x-align))))
 
 
 ;; Widget drawing helpers

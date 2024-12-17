@@ -23,7 +23,7 @@
      &key (font (get-prop-value :ui.entry.font))
        (color (get-prop-value :ui.entry.text-color))
        (text "") (chars 20) (padding 2)
-       (x-align :left) (y-align :bottom)
+       (x-align :left) (y-align :middle)
        (background (get-prop-value :ui.entry.background))
        (event-flags '(:structure-notify-mask
                       :exposure-mask
@@ -74,9 +74,10 @@
         (draw-border cr 0 0 width height area-color padding :sunken)
         ;; Render text
         (select-font cr font)
-        (let* ((tex (cairo:text-extents cr text))
+        (let* ((fex (cairo:font-extents cr))
+               (tex (cairo:text-extents cr text))
                (text-x (text-x width tex x-align padding))
-               (text-y (+ (cairo:font-extents-ascent fex) padding)))
+               (text-y (text-y height fex tex y-align padding)))
           (cairo:move-to cr text-x text-y)
           (set-source-rgb cr (label-color e))
           (cairo:show-text cr text))

@@ -19,4 +19,5 @@
              (:file "gl-array")
              (:file "gl-gears")
              (:file "gl-shader-vao")
+             (:file "textview")
              (:file "test-menu")))))

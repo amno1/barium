@@ -6,10 +6,11 @@
    #:test-top-window #:test-top-window-2
    #:test-grid #:test-grid-2 #:test-grid-3
    #:test-container
-   #:test-xft #:test-fonts
+   #:test-fonts
    #:test-cairo
    #:test-chessboard
    #:test-gl #:test-gl-2
    #:test-gl-array
    #:test-gl-gears
-   #:test-gl-shader-vao))
+   #:test-gl-shader-vao
+   #:test-textview))

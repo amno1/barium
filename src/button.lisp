@@ -16,7 +16,7 @@
      &rest args
      &key (font (get-prop-value :ui.button.font))
        (color (get-prop-value :ui.button.text-color))
-       (text "button") (padding 7) (x-align :center) (y-align :center)
+       (text "button") (padding 5) (x-align :center) (y-align :center)
        (event-flags '(:structure-notify-mask
                       :exposure-mask
                       :enter-window-mask
@@ -53,14 +53,14 @@
         (draw-border cr 0 0 width height (widget-background b) 1.5 relief)
         ;; Render text
         (select-font cr font)
-        (let ((tex (cairo:text-extents cr text))
-              (offset (if impressed 1 0)))
-          (cairo:with-text-extents ((xbr ybr) tex)
-            (let ((text-x (+ (text-x width tex x-align padding) offset))
-                  (text-y (+ (text-y height tex y-align padding) offset)))
-              (cairo:move-to cr text-x text-y)
-              (set-source-rgb cr (label-color b))
-              (cairo:show-text cr text))))
+        (let* ((fex (cairo:font-extents cr))
+               (tex (cairo:text-extents cr text))
+               (offset (if impressed 1 0))
+               (text-x (+ (text-x width tex x-align padding) offset))
+               (text-y (+ (text-y height fex tex y-align padding) offset)))
+          (cairo:move-to cr text-x text-y)
+          (set-source-rgb cr (label-color b))
+          (cairo:show-text cr text))
         ;; Draw focus indicator
         (when focus-key
           (let ((offset (if impressed 2.0 3.0)))

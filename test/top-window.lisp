@@ -85,7 +85,8 @@
                                                               :size 24
                                                               :weight :bold
                                                               :slant :italic)
-                                             :padding 10 :text "Close me!")))
+                                             :padding 10 :y-align :bottom
+                                             :text "Close me!")))
              (with-event (tw close-event ())
                (destroy-win tw "Window closed"))
              (with-event (tw button-release-event ())
