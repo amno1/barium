@@ -35,7 +35,7 @@
    #:redraw
    #:show #:hide
    #:get-x #:get-y #:get-width #:get-height
-   #:set-cursor
+   #:set-cursor #:unset-cursor
    #:get-background #:set-background
    #:set-color
    #:get-text #:set-text

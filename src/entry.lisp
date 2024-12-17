@@ -9,8 +9,7 @@
 
 (defclass entry (label kbd-receiver)
   ((focus-key :initform nil :accessor entry-focus-key)
-   (cursor-pos :initform 0 :accessor entry-cursor-pos)
-   (font-extents :initform nil :accessor entry-font-extents)))
+   (cursor-pos :initform 0 :accessor entry-cursor-pos)))
 
 (defmethod print-slots :after ((e entry) stream)
   (with-slots (focus-key cursor-pos) e
@@ -55,8 +54,7 @@
       (let* ((fex (cairo:font-extents cr))
              (height (cairo:font-extents-height fex))
              (xadv (cairo:font-extents-max-x-advance fex)))
-        (setf (entry-font-extents e) fex
-              (base-width e) (truncate (max 1 (+ (* 2 padding) (* chars xadv))))
+        (setf (base-width e) (truncate (max 1 (+ (* 2 padding) (* chars xadv))))
               (base-height e) (truncate (max 1 (+ (* 2 padding) height)))))))
   (set-cursor e :xc-xterm))
 
@@ -65,7 +63,7 @@
 
 (defmethod draw ((e entry))
   (with-slots (font text padding width height x-align y-align
-               focus-key cursor-pos (fex font-extents)) e
+               focus-key cursor-pos) e
     (let ((area-color (widget-background e)))
       (with-cairo (cr e)
         ;; Clear background & draw border

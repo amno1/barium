@@ -168,6 +168,10 @@
          (cursor (xlib:create-font-cursor dpy shape)))
     (xlib:define-cursor dpy (widget-xwin w) cursor)))
 
+(defmethod unset-cursor ((w widget))
+  (let* ((dpy (context-dpy *context*)))
+    (xlib:undefine-cursor dpy (widget-xwin w))))
+
 (defmethod get-background ((w widget))
   (widget-background w))
 
