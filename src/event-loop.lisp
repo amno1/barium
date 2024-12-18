@@ -189,10 +189,17 @@
           w (make-button-release-event :state state :button button :x x :y y))))
       (:key-press (win state keycode x y)
        (with-widget (win w)
-         (multiple-value-bind (text keysym) (xlib:lookup-string evt)
-           (on-event w (make-key-press-event
-                        :state state :keycode keycode :keysym keysym
-                        :text text :x x :y y)))))
+         (if (widget-xic w)
+             (unless (xlib:filter-event evt win)
+               (multiple-value-bind (text keysym)
+                   (xlib:xmb-lookup-string (widget-xic w) evt)
+                 (on-event w (make-key-press-event
+                              :state state :keycode keycode :keysym keysym
+                              :text text :x x :y y))))
+             (multiple-value-bind (text keysym) (xlib:lookup-string evt)
+               (on-event w (make-key-press-event
+                            :state state :keycode keycode :keysym keysym
+                            :text text :x x :y y))))))
       (:key-release (win state keycode x y)
        (with-widget (win w)
          (multiple-value-bind (text keysym) (xlib:lookup-string evt)

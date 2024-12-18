@@ -76,6 +76,7 @@
   (display-name :string))
 
 (defun open-display (&optional (display-name (null-pointer)))
+  (posix:setlocale posix:LC_ALL "")
   ;; FIXME: only do this once (but at least once per image load, so not at toplevel)
   (set-error-handler (callback x-error-handler))
   (let ((display (%open-display display-name)))
@@ -1392,6 +1393,111 @@
 ;;;; Chapter 13. Locales and Internationalized Text Functions
 ;;;; ========================================================
 
+(defctype xim :pointer)
+(defctype xic :pointer)
+
+;;;; Input Methods
+;;;; -------------
+
+;; Input Method Functions
+
+(defcfun ("XOpenIM" %open-im) xim
+  (display-ptr :pointer)
+  (db :pointer)
+  (res-name :pointer)
+  (res-class :pointer))
+
+(defun open-im (display)
+  (%open-im display (null-pointer) (null-pointer) (null-pointer)))
+
+(defcfun ("XGetIMValues" get-im-values) (:pointer :char)
+  (xim xim)
+  &rest)
+
+(defctype xim-style :unsigned-long)
+
+(defbitfield xim-style-flags
+  (:preedit-area      #x0001)
+  (:preedit-callbacks #x0002)
+  (:preedit-position  #x0004)
+  (:preedit-nothing   #x0008)
+  (:preedit-none      #x0010)
+  (:status-area       #x0100)
+  (:status-callbacks  #x0200)
+  (:status-nothing    #x0400)
+  (:status-none       #x0800))
+
+(defcstruct xim-styles
+  (count :unsigned-short)
+  (styles (:pointer xim-style)))
+
+(defun xim-query-input-style (xim)
+  (with-foreign-object (ximsp '(:pointer (:struct xim-styles)))
+    (get-im-values xim
+                   :string "queryInputStyle" :pointer ximsp
+                   :pointer (null-pointer))
+    (let ((xims (mem-aref ximsp '(:pointer (:struct xim-styles)))))
+      (with-foreign-slots ((count styles) xims (:struct xim-styles))
+        (prog1
+            (loop for i below count
+                  collect (cons i (foreign-bitfield-symbols
+                                   'xim-style-flags
+                                   (mem-aref styles 'xim-style i))))
+          (free xims))))))
+
+(defun xim-has-input-style (xim input-style)
+  (let ((styles (xim-query-input-style xim)))
+    (loop for (idx . s) in styles
+          when (equal s input-style)
+            return t)))
+
+;; Input Context Functions
+
+(defcfun ("XCreateIC" %create-ic) xic
+  (xim xim)
+  &rest)
+
+(defun create-ic (xim input-style win)
+  (%create-ic xim
+              :string "inputStyle" xim-style (foreign-bitfield-value
+                                              'xim-style-flags input-style)
+              :string "clientWindow" window win
+              :string "focusWindow" window win
+              :pointer (null-pointer)))
+
+(defcfun ("XDestroyIC" destroy-ic) :void
+  (xic xic))
+
+;; Event Filtering
+
+(defcfun ("XFilterEvent" filter-event) :boolean
+  (evt (:pointer (:union x-event)))
+  (win window))
+
+;; Getting Keyboard Input
+
+(defcfun ("XmbLookupString" %xmb-lookup-string) :int
+  (xic xic)
+  (evt (:pointer (:struct x-key-event)))
+  (buffer-return :pointer)
+  (bytes-buffer :int)
+  (keysym-return :pointer)
+  (status-return :pointer))
+
+(defun xmb-lookup-string (xic key-event)
+  "Returns the (composed) input string corresponding to a keypress."
+  (with-foreign-objects ((buffer :char 32) (keysym 'x-keysym-value) (status :int))
+    (loop for i below 32 do (setf (mem-aref buffer :char i) 0))
+    (%xmb-lookup-string xic key-event buffer 32 keysym status)
+    (let ((string (or (ignore-errors (foreign-string-to-lisp buffer))
+                      (format nil "decoding error?~s"
+                              (foreign-string-to-lisp buffer))))
+          (value (mem-ref keysym :uint32)))
+      (values (if (zerop (length string)) nil string)
+              (or (foreign-enum-keyword 'x-keysym-value value :errorp nil)
+                  value)))))
+
+;; XmbLookupString
 
 ;;;; Chapter 14. Inter-Client Communication Functions
 ;;;; ================================================
@@ -1531,10 +1637,8 @@
 (defun lookup-string (key-event)
   "Returns the input string corresponding to a keypress."
   (with-foreign-objects ((buffer :char 32) (keysym 'x-keysym-value))
-    #+ccl(loop for i below 32 do (setf (mem-aref buffer :char i) 0)) ;; buffer is not zeroed in cll
+    (loop for i below 32 do (setf (mem-aref buffer :char i) 0))
     (%lookup-string key-event buffer 32 keysym (null-pointer))
-    ;; FIXME: handle decoding error properly (or use babel so we can
-    ;; pass no-error flag?)
     (let ((string (or (ignore-errors (foreign-string-to-lisp buffer))
                       (format nil "decoding error?~s"
                               (foreign-string-to-lisp buffer :encoding :latin1))))

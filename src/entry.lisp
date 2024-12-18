@@ -48,6 +48,7 @@
 (defmethod initialize-instance :after
     ((e entry)
      &key chars)
+  (make-xic e)
   (with-slots (font padding) e
     (with-cairo (cr e)
       (select-font cr font)

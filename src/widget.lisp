@@ -4,6 +4,7 @@
 
 (defclass widget ()
   ((xwin :initarg :xwin :accessor widget-xwin)
+   (xic :initform nil :accessor widget-xic)
    (mapped :initform nil :accessor widget-mapped)
    (parent :initarg :parent :accessor widget-parent)
    (x :initarg :x :accessor widget-x)
@@ -294,3 +295,11 @@
 
 (defmethod on-event ((w widget) (e exposure-event))
   (redraw w))
+
+(defmethod make-xic ((w widget))
+  (let* ((xim (context-xim *context*))
+         (style '(:preedit-nothing :status-nothing))
+         (xic (xlib:create-ic xim style (widget-xwin w))))
+    (trivial-garbage:finalize w (lambda ()
+                                  (xlib:destroy-ic xic)))
+    (setf (widget-xic w) xic)))

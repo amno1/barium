@@ -59,6 +59,7 @@
    (root :initarg :root :accessor context-root)
    (width :initarg :width :accessor context-width)
    (height :initarg :height :accessor context-height)
+   (xim :initarg :xim :accessor context-xim)
    (props :initform (make-props) :accessor context-props)))
 
 (defmethod print-object ((ctx context) stream)
@@ -73,6 +74,7 @@
             (root (xlib:default-root-window dpy))
             (width (xlib:display-width dpy screen))
             (height (xlib:display-height dpy screen))
+            (xim (xlib:open-im dpy))
             (*widget-table* (make-hash-table))
             (*context* (make-instance 'context
                                       :display nil
@@ -81,7 +83,8 @@
                                       :scr nil
                                       :root root
                                       :width width
-                                      :height height))
+                                      :height height
+                                      :xim xim))
             ;; FIXME: these are defvar'd in event-loop.
             ;; Perhaps they should be part of the context?
             (*refresh-list* nil)
@@ -90,4 +93,7 @@
             (*set-geometry-list* nil)
             (*redraw-list* nil)
             (*destroy-list* nil))
+       (format t "XIM: ~A~%" xim)
+       (format t "Has input style: ~A~%" (xlib:xim-has-input-style
+                                          xim '(:preedit-nothing :status-nothing)))
        ,@body)))

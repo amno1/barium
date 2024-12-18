@@ -3,7 +3,9 @@
 (defpackage :posix
   (:use #:cl #:cffi)
   (:export
-   #:poll))
+   #:poll
+   #:LC_ALL
+   #:setlocale))
 
 (defpackage :xlib
   (:use #:cl #:cffi)
@@ -29,6 +31,10 @@
    #:flush #:sync
    #:event-case
    #:set-input-focus
+   #:open-im #:get-im-values
+   #:xim-query-input-style #:xim-has-input-style
+   #:create-ic #:destroy-ic
+   #:filter-event #:xmb-lookup-string
    #:store-name
    #:set-wm-protocols
    #:client-message-get-protocol-event

@@ -42,3 +42,13 @@
                         (push (cons fd revents) outfds)
                         (decf err))))))
         outfds))))
+
+(defcfun ("setlocale" %setlocale) (:pointer :char)
+  (category :int)
+  (locale :pointer))
+
+(defconstant LC_ALL 0)
+
+(defun setlocale (category locale)
+  (with-foreign-string (loc locale)
+    (foreign-string-to-lisp (%setlocale category loc))))
