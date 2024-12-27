@@ -1487,8 +1487,8 @@
 (defun xmb-lookup-string (xic key-event)
   "Returns the (composed) input string corresponding to a keypress."
   (with-foreign-objects ((buffer :char 32) (keysym 'x-keysym-value) (status :int))
-    (loop for i below 32 do (setf (mem-aref buffer :char i) 0))
-    (%xmb-lookup-string xic key-event buffer 32 keysym status)
+    (let ((len (%xmb-lookup-string xic key-event buffer 32 keysym status)))
+      (setf (mem-aref buffer :char len) 0))
     (let ((string (or (ignore-errors (foreign-string-to-lisp buffer))
                       (format nil "decoding error?~s"
                               (foreign-string-to-lisp buffer))))
@@ -1637,8 +1637,8 @@
 (defun lookup-string (key-event)
   "Returns the input string corresponding to a keypress."
   (with-foreign-objects ((buffer :char 32) (keysym 'x-keysym-value))
-    (loop for i below 32 do (setf (mem-aref buffer :char i) 0))
-    (%lookup-string key-event buffer 32 keysym (null-pointer))
+    (let ((len (%lookup-string key-event buffer 32 keysym (null-pointer))))
+      (setf (mem-aref buffer :char len) 0))
     (let ((string (or (ignore-errors (foreign-string-to-lisp buffer))
                       (format nil "decoding error?~s"
                               (foreign-string-to-lisp buffer :encoding :latin1))))
