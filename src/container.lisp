@@ -3,7 +3,7 @@
 ;; Base class for widgets that act as containers, i.e., have
 ;; children and their own grid layout manager to arrange them.
 
-(defclass container (widget kbd-arbiter)
+(defclass container (widget)
   ((grid :initform nil :accessor grid)))
 
 (defmethod initialize-instance :after

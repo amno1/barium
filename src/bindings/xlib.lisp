@@ -1382,7 +1382,7 @@
   (time x-time))
 
 (defun set-input-focus (display window)
-  (%set-input-focus display window :root 0))
+  (%set-input-focus display window :parent 0))
 
 (defcfun ("XGetInputFocus" get-input-focus) :void
   (display :pointer)

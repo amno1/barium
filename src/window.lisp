@@ -13,7 +13,7 @@
 ;; Calling this 'window' results in an error:
 ;;   Cannot CHANGE-CLASS objects into CLASS metaobjects.
 ;; Why?
-(defclass top-window (container)
+(defclass top-window (container kbd-arbiter)
   ((title :initarg :title :accessor window-title)
    (destroy-on-close-p :initarg :destroy-on-close-p :accessor destroy-on-close-p)
    (exit-on-close-p :initarg :exit-on-close-p :accessor exit-on-close-p)))
