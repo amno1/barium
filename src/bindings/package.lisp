@@ -36,8 +36,8 @@
    #:create-ic #:destroy-ic
    #:filter-event #:xmb-lookup-string
    #:store-name
-   #:set-wm-protocols
-   #:client-message-get-protocol-event
+   #:set-wm-protocols #:set-wm-hints
+   #:client-message-get-protocol-event #:client-message-get-timestamp
    #:lookup-string))
 
 (defpackage :xft

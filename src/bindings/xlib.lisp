@@ -1381,8 +1381,8 @@
   (revert-to revert-to)
   (time x-time))
 
-(defun set-input-focus (display window)
-  (%set-input-focus display window :parent 0))
+(defun set-input-focus (display window &optional (ts 0))
+  (%set-input-focus display window :parent ts))
 
 (defcfun ("XGetInputFocus" get-input-focus) :void
   (display :pointer)
@@ -1609,6 +1609,58 @@
 (defun client-message-get-protocol-event (data)
   (with-foreign-slots ((l) data (:union x-client-message-event-data))
     (mem-aref l :long 0)))
+
+(defun client-message-get-timestamp (data)
+  (with-foreign-slots ((l) data (:union x-client-message-event-data))
+    (mem-aref l :long 1)))
+
+(defcenum (x-wm-initial-state :int)
+  (:withdrawn 0)
+  (:normal 1)
+  (:iconic 3))
+
+(defcstruct x-wm-hints
+  (flags :long)
+  (input :boolean)
+  (initial-state x-wm-initial-state)
+  (icon-pixmap pixmap)
+  (icon-window window)
+  (icon-x :int)
+  (icon-y :int)
+  (icon-mask pixmap)
+  (window-group xid))
+
+(defbitfield x-wm-hints-mask :long
+  (:input           #x0001)
+  (:initial-state   #x0002)
+  (:icon-pixmap     #x0004)
+  (:icon-window     #x0008)
+  (:icon-position   #x0010)
+  (:icon-mask       #x0020)
+  (:window-group    #x0040)
+  ;; Mind the gap - place of MessageHint (obsolete)
+  (:urgency         #x0100))
+
+(defcfun ("XSetWMHints" %set-wm-hints) :int
+  (display-ptr :pointer)
+  (win window)
+  (hints (:pointer (:struct x-wm-hints))))
+
+(defun set-wm-hints (display window &rest attrs)
+  (with-foreign-object (hints '(:struct x-wm-hints))
+    (let (mask)
+      (loop for attr in attrs by #'cddr
+            for value in (cdr attrs) by #'cddr do
+              (setf mask (nunion mask
+                                 (case attr
+                                   ((:icon-x :icon-y) (list :icon-position))
+                                   (t (list attr)))))
+              (let ((k (intern (subseq (format nil "~s" attr) 1) 'xlib)))
+                (setf (foreign-slot-value hints '(:struct x-wm-hints) k) value)))
+      (setf (foreign-slot-value hints '(:struct x-wm-hints) 'flags)
+            (foreign-bitfield-value 'x-wm-hints-mask mask))
+      (%set-wm-hints display window hints))))
+
 
 ;;;; Client to Session Manager Communication
 ;;;; ---------------------------------------

@@ -137,15 +137,21 @@
     (xlib:event-case (dpy (max 0.001 timeout) evt)
       (:client-message (win message-type format data)
        (let ((wm-protos (xlib:intern-atom dpy "WM_PROTOCOLS" t))
-             (wm-del-win (xlib:intern-atom dpy "WM_DELETE_WINDOW" t)))
+             (wm-del-win (xlib:intern-atom dpy "WM_DELETE_WINDOW" t))
+             (wm-take-focus (xlib:intern-atom dpy "WM_TAKE_FOCUS" t)))
          (with-widget (win w)
            (let ((proto-evt (xlib:client-message-get-protocol-event data)))
-             (if (and (eql message-type wm-protos) (eql proto-evt wm-del-win))
-                 (on-event w (make-close-event))
-                 (on-event w (make-client-message-event
-                              :msgtype message-type
-                              :format format
-                              :data data)))))))
+             (cond
+               ((and (eql message-type wm-protos) (eql proto-evt wm-del-win))
+                (close-window w))
+               ((and (eql message-type wm-protos) (eql proto-evt wm-take-focus))
+                (let ((ts (xlib:client-message-get-timestamp data)))
+                  (xlib:set-input-focus dpy win ts)))
+               (t
+                (on-event w (make-client-message-event
+                             :msgtype message-type
+                             :format format
+                             :data data))))))))
       (:configure-notify (win x y width height send-event)
        (when (or send-event ;; synthetic from WM
                  (not (eq (class-name (class-of win)) 'top-window)))

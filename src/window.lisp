@@ -83,9 +83,11 @@
     ((win top-window)
      &key title)
 
-  (xlib:store-name (context-dpy *context*) (widget-xwin win) title)
-  (xlib:set-wm-protocols (context-dpy *context*) (widget-xwin win)
-                         (list "WM_DELETE_WINDOW")))
+  (let ((dpy (context-dpy *context*))
+        (xwin (widget-xwin win)))
+    (xlib:store-name dpy xwin title)
+    (xlib:set-wm-protocols dpy xwin (list "WM_DELETE_WINDOW" "WM_TAKE_FOCUS"))
+    (xlib:set-wm-hints dpy xwin :input t :initial-state :normal)))
 
 (defmethod set-background :after ((win top-window) background)
   (hide win)
