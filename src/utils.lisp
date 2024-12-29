@@ -117,50 +117,40 @@
     (cairo:move-to cr text-x text-y)
     (cairo:show-text cr line)))
 
-(defun wrap-line (cr width padding wrap line acc)
+(defun wrap-line-fit-chars (cr width wrap line acc)
+  (loop for i from (length line) downto 1 do
+    (let* ((chunk (subseq line 0 i))
+           (tex (cairo:text-extents cr chunk)))
+      (when (or (= i 1) (<= (cairo:text-extents-width tex) width))
+        (push chunk acc)
+        (return (wrap-line cr width wrap (subseq line i) acc))))))
+
+(defun wrap-line (cr width wrap line acc)
+  "Using cairo context cr, wrap a single line into a list of lines according
+to the available width (which is already adjusted to reflect any padding) and
+wrap mode."
   (if (= 0 (length line))
       (nreverse acc)
       (ecase wrap
         (:none
          (list line))
         (:word
-         (loop for end = (length line) then (position #\Space line :from-end t :end end) do
+         (loop for end = (length line)
+                 then (position #\Space line :from-end t :end end) do
            (let* ((sl (subseq line 0 end))
                   (tex (cairo:text-extents cr sl)))
-             (when (< (cairo:text-extents-width tex) (- width (* 2 padding)))
+             (when (<= (cairo:text-extents-width tex) width)
                (push sl acc)
-               (return (wrap-line cr width padding wrap
+               (return (wrap-line cr width wrap
                                   (subseq line (min (length line) (1+ end)))
                                   acc)))
              (when (null end) ;; not a single word fits!
-               (loop for i from 2 to (length line) do
-                 (let* ((chunk (subseq line 0 i))
-                        (tex (cairo:text-extents cr chunk)))
-                   (when (> (cairo:text-extents-width tex) (- width (* 2 padding)))
-                     (decf i)
-                     (setf chunk (subseq line 0 i))
-                     (push chunk acc)
-                     (return-from wrap-line
-                       (wrap-line cr width padding wrap
-                                  (subseq line i) acc)))))
-               (return (nreverse acc))))))
+               (return (wrap-line-fit-chars cr width wrap line acc))))))
         (:char
-         (loop for i from 2 to (length line) do
-           (let* ((chunk (subseq line 0 i))
-                  (tex (cairo:text-extents cr chunk)))
-             (when (> (cairo:text-extents-width tex) (- width (* 2 padding)))
-               (decf i)
-               (setf chunk (subseq line 0 i))
-               (push chunk acc)
-               (return-from wrap-line
-                 (wrap-line cr width padding wrap
-                            (subseq line i) acc)))))
-         (push line acc)
-         (return-from wrap-line
-           (wrap-line cr width padding wrap nil acc))))))
+         (wrap-line-fit-chars cr width wrap line acc)))))
 
-(defun wrap-lines (cr width padding wrap lines)
-  (mapcan #'(lambda (l) (wrap-line cr width padding wrap l nil)) lines))
+(defun wrap-lines (cr width wrap lines)
+  (mapcan #'(lambda (l) (wrap-line cr width wrap l nil)) lines))
 
 (defun layout-text (cr x y width height padding text wrap x-align y-align)
   "Using cairo context cr, layout multi-line text with given wrap mode and
@@ -170,7 +160,7 @@ using the current font settings of cr."
          (rh (cairo:font-extents-height fex))
          (ascent (cairo:font-extents-ascent fex))
          (hard-lines (strtok text #\Newline))
-         (lines (wrap-lines cr width padding wrap hard-lines))
+         (lines (wrap-lines cr (- width (* 2 padding)) wrap hard-lines))
          (y-offset (ecase y-align
                      (:top
                       padding)
