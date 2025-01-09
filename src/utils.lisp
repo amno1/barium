@@ -122,25 +122,26 @@
     (let* ((chunk (subseq line 0 i))
            (tex (cairo:text-extents cr chunk)))
       (when (or (= i 1) (<= (cairo:text-extents-width tex) width))
-        (push chunk acc)
+        (push (cons chunk (if (= i (length line)) :eol :char-wrap)) acc)
         (return (wrap-line cr width wrap (subseq line i) acc))))))
 
 (defun wrap-line (cr width wrap line acc)
   "Using cairo context cr, wrap a single line into a list of lines according
 to the available width (which is already adjusted to reflect any padding) and
-wrap mode."
+wrap mode. Each item in the resulting list is a pair of string and reason for
+line ending, the latter being one of :char-wrap, :word-wrap and :eol."
   (if (= 0 (length line))
       (nreverse acc)
       (ecase wrap
         (:none
-         (list line))
+         (list (cons line :eol)))
         (:word
          (loop for end = (length line)
                  then (position #\Space line :from-end t :end end) do
            (let* ((sl (subseq line 0 end))
                   (tex (cairo:text-extents cr sl)))
              (when (<= (cairo:text-extents-width tex) width)
-               (push sl acc)
+               (push (cons sl (if (= end (length line)) :eol :word-wrap)) acc)
                (return (wrap-line cr width wrap
                                   (subseq line (min (length line) (1+ end)))
                                   acc)))
@@ -150,7 +151,7 @@ wrap mode."
          (wrap-line-fit-chars cr width wrap line acc)))))
 
 (defun wrap-lines (cr width wrap lines)
-  (mapcan #'(lambda (l) (wrap-line cr width wrap l nil)) lines))
+  (mapcan #'(lambda (ln) (wrap-line cr width wrap ln nil)) lines))
 
 (defun layout-text (cr x y width height padding text wrap x-align y-align)
   "Using cairo context cr, layout multi-line text with given wrap mode and
@@ -168,10 +169,10 @@ using the current font settings of cr."
                       (- height padding (* (length lines) rh)))
                      ((:center :middle)
                       (/ (- height (* (length lines) rh)) 2)))))
-    (loop for l in lines
+    (loop for (ln . br) in lines
           for i = 0 then (1+ i)
           do (layout-line cr x (+ y y-offset (* i rh))
-                          width padding ascent l x-align))))
+                          width padding ascent ln x-align))))
 
 
 ;; Widget drawing helpers
