@@ -20,4 +20,5 @@
              (:file "gl-gears")
              (:file "gl-shader-vao")
              (:file "textview")
+             (:file "textedit")
              (:file "test-menu")))))

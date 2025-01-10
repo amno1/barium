@@ -88,14 +88,14 @@
   (cairo:set-font-size cr (font-size font)))
 
 (defun text-x (avail-width text-extents x-align padding)
-  (cairo:with-text-extents ((xbr ybr width height) text-extents)
+  (cairo:with-text-extents ((xbr ybr width height xadv) text-extents)
     (case x-align
       (:left
-       (- padding xbr))
+       padding)
       (:right
-       (- avail-width width padding))
+       (- avail-width xadv padding))
       ((:center :middle)
-       (truncate (- (/ (- avail-width width) 2) xbr))))))
+       (truncate (/ (- avail-width xadv) 2))))))
 
 (defun text-y (avail-height font-extents text-extents y-align padding)
   (let ((ascent (cairo:font-extents-ascent font-extents))
@@ -121,7 +121,7 @@
   (loop for i from (length line) downto 1 do
     (let* ((chunk (subseq line 0 i))
            (tex (cairo:text-extents cr chunk)))
-      (when (or (= i 1) (<= (cairo:text-extents-width tex) width))
+      (when (or (= i 1) (<= (cairo:text-extents-x-advance tex) width))
         (push (cons chunk (if (= i (length line)) :eol :char-wrap)) acc)
         (return (wrap-line cr width wrap (subseq line i) acc))))))
 
@@ -131,7 +131,9 @@ to the available width (which is already adjusted to reflect any padding) and
 wrap mode. Each item in the resulting list is a pair of string and reason for
 line ending, the latter being one of :char-wrap, :word-wrap and :eol."
   (if (= 0 (length line))
-      (nreverse acc)
+      (if (null acc)
+          (list (cons "" :eol))
+          (nreverse acc))
       (ecase wrap
         (:none
          (list (cons line :eol)))
@@ -140,7 +142,7 @@ line ending, the latter being one of :char-wrap, :word-wrap and :eol."
                  then (position #\Space line :from-end t :end end) do
            (let* ((sl (subseq line 0 end))
                   (tex (cairo:text-extents cr sl)))
-             (when (<= (cairo:text-extents-width tex) width)
+             (when (<= (cairo:text-extents-x-advance tex) width)
                (push (cons sl (if (= end (length line)) :eol :word-wrap)) acc)
                (return (wrap-line cr width wrap
                                   (subseq line (min (length line) (1+ end)))
@@ -153,6 +155,15 @@ line ending, the latter being one of :char-wrap, :word-wrap and :eol."
 (defun wrap-lines (cr width wrap lines)
   (mapcan #'(lambda (ln) (wrap-line cr width wrap ln nil)) lines))
 
+(defun row-y-offset (y-align padding height n-lines row-height)
+  (ecase y-align
+    (:top
+     padding)
+    (:bottom
+     (- height padding (* n-lines row-height)))
+    ((:center :middle)
+     (/ (- height (* n-lines row-height)) 2))))
+
 (defun layout-text (cr x y width height padding text wrap x-align y-align)
   "Using cairo context cr, layout multi-line text with given wrap mode and
 x- and y-alignment within the rectangle defined by x, y, width and height,
@@ -162,17 +173,22 @@ using the current font settings of cr."
          (ascent (cairo:font-extents-ascent fex))
          (hard-lines (strtok text #\Newline))
          (lines (wrap-lines cr (- width (* 2 padding)) wrap hard-lines))
-         (y-offset (ecase y-align
-                     (:top
-                      padding)
-                     (:bottom
-                      (- height padding (* (length lines) rh)))
-                     ((:center :middle)
-                      (/ (- height (* (length lines) rh)) 2)))))
+         (y-offset (row-y-offset y-align padding height (length lines) rh)))
     (loop for (ln . br) in lines
           for i = 0 then (1+ i)
           do (layout-line cr x (+ y y-offset (* i rh))
                           width padding ascent ln x-align))))
+
+
+(defun find-pos-in-line (cr x line)
+  "Return character position best matching x offset from left of line."
+  (let* ((char-xs (loop for i from 0 to (length line)
+                        collect (cairo:text-extents-x-advance
+                                 (cairo:text-extents cr (subseq line 0 i)))))
+         (bounds (cdr (mapcar #'(lambda (x y) (truncate (/ (+ x y) 2)))
+                              char-xs (cons 0 char-xs)))))
+    (or (position x bounds :test #'<=)
+        (length line))))
 
 
 ;; Widget drawing helpers

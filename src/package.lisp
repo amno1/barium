@@ -61,7 +61,7 @@
    #:canvas
    #:top-window
    #:label
-   #:textview
+   #:textview #:textedit
    #:button
    #:entry
    #:gl-area

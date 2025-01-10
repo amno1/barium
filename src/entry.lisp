@@ -84,7 +84,6 @@
         (when focus-key
           (let* ((tx (cairo:text-extents cr (subseq text 0 cursor-pos)))
                  (cx (+ padding 0.5
-                        (- (cairo:text-extents-x-bearing tx))
                         (cairo:text-extents-x-advance tx))))
             (cairo:move-to cr cx (+ 1 padding))
             (cairo:line-to cr cx (- height padding))
@@ -105,31 +104,24 @@
     (with-slots (x) ev
       (with-cairo (cr e)
         (select-font cr font)
-        (let* ((click-x (- x padding))
-               (char-xs (loop for i from 0 to (length text)
-                              collect (cairo:text-extents-x-advance
-                                       (cairo:text-extents cr (subseq text 0 i)))))
-               (bounds (cdr (mapcar #'(lambda (x y) (truncate (/ (+ x y) 2)))
-                                    char-xs (cons 0 char-xs)))))
-          (setf cursor-pos (or (position click-x bounds :test #'<=)
-                               (length text)))))))
+        (setf cursor-pos (find-pos-in-line cr (- x padding) text)))))
   (redraw e))
 
 (defmethod on-event :before ((e entry) (ev button-release-event)))
 
-(defun cursor-left (e)
+(defmethod cursor-left ((e entry))
   (with-slots (cursor-pos) e
     (when (> cursor-pos 0)
       (decf cursor-pos)
       (redraw e))))
 
-(defun cursor-right (e)
+(defmethod cursor-right ((e entry))
   (with-slots (cursor-pos text) e
     (when (< cursor-pos (length text))
       (incf cursor-pos)
       (redraw e))))
 
-(defun insert-character (e ch)
+(defmethod insert-character ((e entry) ch)
   (with-slots (cursor-pos text) e
     (setf text (concatenate 'string
                             (subseq text 0 cursor-pos)
@@ -137,7 +129,7 @@
                             (subseq text cursor-pos)))
     (cursor-right e)))
 
-(defun backspace-character (e)
+(defmethod backspace-character ((e entry))
   (with-slots (cursor-pos text) e
     (when (> cursor-pos 0)
       (setf text (concatenate 'string
@@ -145,7 +137,7 @@
                               (subseq text cursor-pos)))
       (cursor-left e))))
 
-(defun delete-character (e)
+(defmethod delete-character ((e entry))
   (with-slots (cursor-pos text) e
     (when (< cursor-pos (length text))
       (setf text (concatenate 'string
@@ -154,7 +146,7 @@
       (redraw e))))
 
 (defmethod on-event :before ((e entry) (ev key-press-event))
-  (format t "entry: ~A~%" ev)
+  ;;(format t "entry: ~A~%" ev)
   (with-slots (state (kc keycode) (ksym keysym) text) ev
     (cond ((eq ksym :backspace)
            (backspace-character e))

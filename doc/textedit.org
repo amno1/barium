@@ -1,0 +1,52 @@
+- based on textview (provides wrap mode field)
+  - in turn based on label (text, font, padding, x-align, y-align)
+- also inherit from kbd-receiver
+- own fields:
+  - focus-key (boolean to indicate whether widget has keyboard focus)
+  - cursor position:
+    We need multiple representations with conversion functions between them:
+    - cursor-pos: flat zero-based index into text
+    - cursor-row: number of visible row the cursor is in
+    - cursor-col: number of characters left of cursor in its current row
+    - cursor-x: x coordinate of cursor position within widget
+    - cursor-y: y coordinate of cursor position within widget
+
+The source of truth regarding the contents of the widget is the text
+field. This is a flat string containing newline characters encoding
+hard line breaks, as well as spaces where soft breaks might occur when
+wrapping the text for display. Breaks might also occur between any two
+characters in char-wrap mode, or in pathological cases where a
+word-wrap boundary does not exist (narrow widget plus very long words
+such as e.g., URLs).
+
+When converting the text to a list of wrapped lines via wrap-lines,
+hard line breaks and spaces causing soft breaks are discarded. But
+they need to be accounted for, e.g., when the user hits Backspace at
+the very beginning of a line, the previous line's terminating newline
+character must be removed and the lines thus reflowed. Similarly,
+deleting the space where a long line was wrapped needs to be possible
+even though that space is technically no longer part of the displayed
+text. Thus, it is clear that for each displayed line, we need to
+maintain the precise reason for its ending (encoding its relationship
+with the next line): EOL (normal line ending with an assumed newline
+character at the end); CHAR-WRAP (the next line is a logical
+continuation with no breaking character); or WORD-WRAP (the next line
+is a logical continuation with an assumed space in between, at which
+the line was broken).
+
+With these annotations in place, it becomes straightforward to derive
+all other cursor positions from cursor-pos, as we can simply count the
+characters consumed by each visible line: length of string, plus one
+if the "break reason" is EOL or WORD-WRAP, zero if CHAR-WRAP. From the
+first line downwards, we compute the cumulative number of characters
+and thus arrive at cursor-row and cursor-col corresponding to
+cursor-pos. cursor-x and cursor-y are trivial based on these.
+
+Thus, we maintain cursor-pos as the "source of truth" for cursor
+position. When it changes, the rest is re-calculated. This makes it
+easy to implement character insertions and deletions, plus left/right
+cursor movements.  Moving the cursor up/down is a bit more tricky: we
+seek a new cursor-pos based on a modified cursor-row, minimizing the
+delta in cursor-x. Finally, mouse clicks on an (x,y) coordinate need
+to be converted into a cursor-pos to be able to place the cursor at
+the clicked position.
