@@ -799,6 +799,21 @@
 
 (defctype x-time :unsigned-long)
 
+(defbitfield (x-kb-state :unsigned-int)
+  (:shift           #x0001)
+  (:lock            #x0002)
+  (:control         #x0004)
+  (:alt             #x0008)
+  (:mod2            #x0010)
+  (:mod3            #x0020)
+  (:mod4            #x0040)
+  (:mod5            #x0080)
+  (:button1         #x0100)
+  (:button2         #x0200)
+  (:button3         #x0400)
+  (:button4         #x0800)
+  (:button5         #x1000))
+
 (defcstruct x-key-event
   (type :int)
   (serial :unsigned-long)
@@ -810,7 +825,7 @@
   (time x-time)
   (x :int) (y :int)
   (x-root :int) (y-root :int)
-  (state :unsigned-int)
+  (state x-kb-state)
   (keycode :unsigned-int)
   (same-screen :boolean))
 
@@ -828,7 +843,7 @@
   (time x-time)
   (x :int) (y :int)
   (x-root :int) (y-root :int)
-  (state :unsigned-int)
+  (state x-kb-state)
   (button :unsigned-int)
   (same-screen :boolean))
 
@@ -846,7 +861,7 @@
   (time x-time)
   (x :int) (y :int)
   (x-root :int) (y-root :int)
-  (state :unsigned-int)
+  (state x-kb-state)
   (is-hint :char)
   (same-screen :boolean))
 
@@ -867,7 +882,7 @@
   (detail :int)
   (same-screen :boolean)
   (focus :boolean)
-  (state :unsigned-int))
+  (state x-kb-state))
 
 (defctype x-enter-window-event (:struct x-crossing-event))
 (defctype x-leave-window-event (:struct x-crossing-event))

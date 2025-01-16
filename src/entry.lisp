@@ -157,7 +157,8 @@
           ((eq ksym :right)
            (cursor-right e))
           ((and (stringp text)
-                (zerop (logand state (logior 4 8))))
+                (not (member :control state))
+                (not (member :alt state)))
            (insert-character e (char text 0)))
           (t
            (format t "kc=~A -> ks=~A text=~A~%" kc ksym text)))))

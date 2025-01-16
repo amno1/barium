@@ -23,9 +23,9 @@
 
 (defmethod on-event :around ((w kbd-receiver) (e key-press-event))
   (with-slots (state keysym) e
-    (cond ((and (= state 0) (eq keysym :tab)) ;; TAB
+    (cond ((and (null state) (eq keysym :tab)) ;; TAB
            (kbd-arbiter-focus-next (slot-value w 'kbd-arbiter)))
-          ((and (= state 1) (eq keysym :iso-left-tab)) ;; Shift-TAB
+          ((and (equal state '(:shift)) (eq keysym :iso-left-tab)) ;; Shift-TAB
            (kbd-arbiter-focus-prev (slot-value w 'kbd-arbiter)))
           (t
            (call-next-method)))))
@@ -58,9 +58,9 @@
 
 (defmethod on-event :around ((arb kbd-arbiter) (e key-press-event))
   (with-slots (state keysym) e
-    (cond ((and (= state 0) (eq keysym :tab)) ;; TAB
+    (cond ((and (null state) (eq keysym :tab)) ;; TAB
            (kbd-arbiter-focus-first arb))
-          ((and (= state 1) (eq keysym :iso-left-tab)) ;; Shift-TAB
+          ((and (equal state '(:shift)) (eq keysym :iso-left-tab)) ;; Shift-TAB
            (kbd-arbiter-focus-last arb))
           (t
            (call-next-method)))))

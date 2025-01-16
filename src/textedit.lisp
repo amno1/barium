@@ -255,7 +255,8 @@
           ((eq ksym :return)
            (insert-character te #\Newline))
           ((and (stringp text)
-                (zerop (logand state (logior 4 8))))
+                (not (member :control state))
+                (not (member :alt state)))
            (insert-character te (char text 0)))
           (t
            (format t "kc=~A -> ks=~A text=~A~%" kc ksym text)))))
