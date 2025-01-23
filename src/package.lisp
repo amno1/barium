@@ -48,6 +48,7 @@
    #:set-x #:set-y #:set-width #:set-height
 
    ;; Grid layout manager:
+   #:base-height #:base-width
    #:grid-attach
    #:grid-detach
    #:grid-configure
@@ -64,6 +65,8 @@
    #:textview #:textedit
    #:button
    #:entry
+   #:hscrollbar
+   #:vscrollbar
    #:gl-area
    #:image
 
@@ -80,6 +83,12 @@
    #:with-cairo
    ;; textview:
    #:set-wrap
+   ;; scrollbar:
+   #:set-min #:set-max #:set-current #:set-page #:set-step
+   #:hscrollable #:hscrollbar-bind
+   #:vscrollable #:vscrollbar-bind
+   #:x-scroll #:y-scroll
+   #:set-x-scroll #:set-y-scroll
    ;; refresher:
    #:refresh-enable #:refresh-disable #:with-refresh
 

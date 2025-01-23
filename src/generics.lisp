@@ -60,6 +60,7 @@
 (defstruct button-release-event state button x y)
 (defstruct key-press-event state keycode keysym text x y)
 (defstruct key-release-event state keycode keysym text x y)
+(defstruct motion-notify-event state button x y)
 
 ;; Derived or synthesized events
 (defstruct relocate-event x y)

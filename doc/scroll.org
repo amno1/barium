@@ -1,0 +1,67 @@
+* Scrolling
+
+Horizontal and Vertical Scrollbars are generic, standalone widgets not
+intrinsically part of any greater (scrollable) widget. They inherit
+from canvas (as usual for all non-GL widgets) for graphics output.
+
+Here is the anatomy of a vertical scrollbar (capitalized words
+correspond to scrollbar slots):
+
+:     ^     <- up-arrow (clicking it will decrease CURRENT by STEP)
+:     |     <- top of track: MIN value
+:     |
+:     |     <- track (above thumb)
+:     |
+:    [#]    <- CURRENT value (top of thumb)
+:    [#]
+:    [#]    <- thumb: its height represents PAGE
+:    [#]
+:     |
+:     |
+:     |     <- bottom of track: MAX value
+:     V     <- down-arrow (clicking it will increase CURRENT by STEP)
+
+On the most general level, scrollbars simply provide the user with the
+graphical means to easily select a PAGE-sized narrow range starting at
+CURRENT within a wider range between MIN and MAX. They also have a
+STEP size defined. All five quantities (MIN, MAX, PAGE, STEP, CURRENT)
+can be specified at object creation and altered later by the user. The
+order of such operations is significant, as the scrollbar maintains
+consistency at all times. Therefore, it is advised to alter slots in
+the previously listed order.
+
+Additionally, the scrollbar they can be made to listen to events or
+signals carrying information that changes their range; they can also
+emit signals themselves to communicate that the set value has changed.
+These properties can also be set and retrieved via accessor methods.
+
+Scrollbars can be used as general 'sliders' whenever a range selector
+is desired. However, their most common use is hooking them up with
+some other widget to control their horizontal or vertical offset.  For
+this purpose, Barium provides hscrollable and vscrollable, classes
+that scrollable widgets should inherit from. This endows them with
+slots x-scroll and y-scroll, respectively, and the ability to hook
+them up with a corresponding scrollbar via calling hscrollbar-bind or
+vscrollbar-bind. These methods do the 'event wiring' (all of which
+could be done 'by hand') to propagate changes back and forth.
+
+To make a widget scrollable:
+- Inherit from one or both of hscrollable and vscrollable as desired.
+- Maintain one or both of base-width and base-height (as appropriate)
+  at the desired 'full-size' value (which may change in response to
+  user interaction, loaded data etc.), i.e., the size at which there
+  would be no need for any scrolling to see the widget's full content.
+- When generating graphic output, take into account the value of
+  x-scroll and/or y-scroll (as appropriate), reflecting the pixel
+  offsets dictated by the scrollbars. Note that there is no baked-in
+  way to support this in a generic way without cooperation from the
+  scrolled widget, because most widgets will have some static parts
+  (e.g., a border) that should be drawn regardless of the scroll
+  offset. Only some data-driven 'content' will usually be scrolled.
+- Usually, a set-{x,y}-scroll :after method is desired where the
+  widget redraws itself, to make changes in the scrollbar position
+  immediately visible to the user.
+
+To use a scrollable widget:
+- Hook it up with a scrollbar of appropriate type using the methods
+  hscrollbar-bind and vscrollbar-bind.

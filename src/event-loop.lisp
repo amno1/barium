@@ -211,7 +211,11 @@
          (multiple-value-bind (text keysym) (xlib:lookup-string evt)
            (on-event w (make-key-release-event
                         :state state :keycode keycode :keysym keysym
-                        :text text :x x :y y))))))))
+                        :text text :x x :y y)))))
+      (:motion-notify (win state x y)
+       (with-widget (win w)
+         (on-event
+          w (make-motion-notify-event :state state :x x :y y)))))))
 
 (defun event-loop ()
   (let ((dpy (context-dpy *context*))

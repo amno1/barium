@@ -13,4 +13,5 @@
    #:test-gl-array
    #:test-gl-gears
    #:test-gl-shader-vao
-   #:test-textview #:test-textedit))
+   #:test-textview #:test-textedit
+   #:test-scrollbar))

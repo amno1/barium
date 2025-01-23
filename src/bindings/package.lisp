@@ -67,8 +67,10 @@
    #:set-source-surface
    #:set-line-width
    #:set-dash
-   #:scale
-   #:move-to #:line-to #:arc #:arc-negative #:rectangle
+   #:scale #:translate
+   #:move-to #:line-to #:rel-move-to #:rel-line-to
+   #:arc #:arc-negative #:rectangle
+   #:close-path
    #:paint #:paint-with-alpha
    #:stroke-path #:stroke-preserve #:fill-path #:fill-preserve
    #:select-font-face

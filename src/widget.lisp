@@ -273,6 +273,9 @@
       (when (or (/= width current-width) (/= height current-height))
         (on-event w (make-resize-event :width width :height height))))))
 
+(defmethod on-event :after ((w widget) (e resize-event))
+  (emit w :resized))
+
 (defmethod on-event ((w widget) (e destroy-notify-event))
   (loop ;; recurse on all children
     for k being the hash-keys in *widget-table* using (hash-value v)

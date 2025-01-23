@@ -91,6 +91,11 @@
   (sx cairo-double)
   (sy cairo-double))
 
+(defcfun ("cairo_translate" translate) :void
+  (cr context)
+  (tx cairo-double)
+  (ty cairo-double))
+
 
 ;; Path creation functions
 
@@ -100,6 +105,16 @@
   (y cairo-double))
 
 (defcfun ("cairo_line_to" line-to) :void
+  (cr context)
+  (x cairo-double)
+  (y cairo-double))
+
+(defcfun ("cairo_rel_move_to" rel-move-to) :void
+  (cr context)
+  (x cairo-double)
+  (y cairo-double))
+
+(defcfun ("cairo_rel_line_to" rel-line-to) :void
   (cr context)
   (x cairo-double)
   (y cairo-double))
@@ -126,6 +141,9 @@
   (y cairo-double)
   (width cairo-double)
   (height cairo-double))
+
+(defcfun ("cairo_close_path" close-path) :void
+  (cr context))
 
 
 ;; Painting functions
