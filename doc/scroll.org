@@ -65,3 +65,14 @@ To make a widget scrollable:
 To use a scrollable widget:
 - Hook it up with a scrollbar of appropriate type using the methods
   hscrollbar-bind and vscrollbar-bind.
+
+An interesting problem is how the widget can scroll itself (e.g., a
+multi-line textedit widget would like to keep its cursor within the
+visible area). This can be done simply by "manually" updating the
+x-scroll / y-scroll field (inherited from the hscrollable or
+vscrollable superclass) and then emitting an :x-scroll-changed /
+:y-scroll-changed signal. The latter will notify the scrollbar, which
+will read the value of this field and update itself, possibly limiting
+the scroll value to within scrollable bounds, in turn updating the
+field if such a limiting operation was enforced (so as to keep the
+widget in sync).

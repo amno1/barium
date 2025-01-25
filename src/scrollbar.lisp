@@ -206,6 +206,8 @@
     (update)
     (with-signal client :base-height-changed (update))
     (with-signal client :resized (update))
+    (with-signal client :y-scroll-changed
+      (set-current vs (y-scroll client)))
     (with-signal vs :value-changed
       (with-slots (current) vs
         (set-y-scroll client current)))))
