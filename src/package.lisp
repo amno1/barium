@@ -112,4 +112,5 @@
    #:text-x
    #:text-y
    #:layout-text
+   #:draw-border
    ))

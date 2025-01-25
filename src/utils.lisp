@@ -207,29 +207,29 @@ the widget's background color should be used here."
        (cairo:set-line-width cr border-width)
        ;; Draw right & bottom borders
        (set-source-rgb cr dark)
-       (cairo:move-to cr (+ x hw) (+ y height (- hw)))
-       (cairo:line-to cr (+ x width (- hw)) (+ y height (- hw)))
-       (cairo:line-to cr (+ x width (- hw)) (+ y hw))
+       (cairo:move-to cr (+ x hw) (+ y height (- border-width)))
+       (cairo:line-to cr (+ x width (- border-width)) (+ y height (- border-width)))
+       (cairo:line-to cr (+ x width (- border-width)) (+ y hw))
        (cairo:stroke-path cr)
        ;; Draw left & top borders
        (set-source-rgb cr light)
-       (cairo:move-to cr (+ x hw) (+ y height (- hw) -1))
+       (cairo:move-to cr (+ x hw) (+ y height (- border-width)))
        (cairo:line-to cr (+ x hw) (+ y hw))
-       (cairo:line-to cr (+ x width (- hw 1)) (+ y hw))
+       (cairo:line-to cr (+ x width (- border-width)) (+ y hw))
        (cairo:stroke-path cr))
       (:sunken
        (cairo:set-line-width cr border-width)
        ;; Draw right & bottom borders
        (set-source-rgb cr light)
-       (cairo:move-to cr (+ x hw) (+ y height (- hw)))
-       (cairo:line-to cr (+ x width (- hw)) (+ y height (- hw)))
-       (cairo:line-to cr (+ x width (- hw)) (+ y hw))
+       (cairo:move-to cr (+ x hw) (+ y height (- border-width)))
+       (cairo:line-to cr (+ x width (- border-width)) (+ y height (- border-width)))
+       (cairo:line-to cr (+ x width (- border-width)) (+ y hw))
        (cairo:stroke-path cr)
        ;; Draw left & top borders
        (set-source-rgb cr dark)
-       (cairo:move-to cr (+ x hw) (+ y height (- hw)))
+       (cairo:move-to cr (+ x hw) (+ y height (- border-width)))
        (cairo:line-to cr (+ x hw) (+ y hw))
-       (cairo:line-to cr (+ x width (- hw) -1) (+ y hw))
+       (cairo:line-to cr (+ x width (- border-width)) (+ y hw))
        (cairo:stroke-path cr))
       (:ridge
        'nyi)
@@ -238,5 +238,7 @@ the widget's background color should be used here."
       (:solid
        (cairo:set-line-width cr border-width)
        (set-source-rgb cr border-color)
-       (cairo:rectangle cr (+ x hw) (+ y hw) (+ x width (- hw)) (+ y height (- hw)))
+       (cairo:rectangle cr (+ x hw) (+ y hw)
+                        (+ x width (- border-width))
+                        (+ y height (- border-width)))
        (cairo:stroke-path cr)))))
