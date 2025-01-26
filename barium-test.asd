@@ -22,4 +22,5 @@
              (:file "textview")
              (:file "textedit")
              (:file "scrollbar")
+             (:file "scrollbox")
              (:file "test-menu")))))

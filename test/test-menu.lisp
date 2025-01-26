@@ -15,6 +15,7 @@
       ("Textview" . #'test-textview-body)
       ("Textedit" . #'test-textedit-body)
       ("Scrollbar" . #'test-scrollbar-body)
+      ("Scrollbox" . #'test-scrollbox-body)
       ("GL area" . #'test-gl-body)
       ("GL two areas" . #'test-gl-2-body)
       ("GL array" . #'test-gl-array-body)

@@ -1,4 +1,4 @@
-* Scrolling
+* Scrollbars
 
 Horizontal and Vertical Scrollbars are generic, standalone widgets not
 intrinsically part of any greater (scrollable) widget. They inherit
@@ -30,10 +30,10 @@ order of such operations is significant, as the scrollbar maintains
 consistency at all times. Therefore, it is advised to alter slots in
 the previously listed order.
 
-Additionally, the scrollbar they can be made to listen to events or
-signals carrying information that changes their range; they can also
-emit signals themselves to communicate that the set value has changed.
-These properties can also be set and retrieved via accessor methods.
+Additionally, scrollbars can be made to listen to events or signals
+carrying information that changes their range; they also emit signals
+themselves to communicate that the set value has changed.  These
+properties can also be set and retrieved via accessor methods.
 
 Scrollbars can be used as general 'sliders' whenever a range selector
 is desired. However, their most common use is hooking them up with
@@ -51,13 +51,14 @@ To make a widget scrollable:
   at the desired 'full-size' value (which may change in response to
   user interaction, loaded data etc.), i.e., the size at which there
   would be no need for any scrolling to see the widget's full content.
-- When generating graphic output, take into account the value of
-  x-scroll and/or y-scroll (as appropriate), reflecting the pixel
-  offsets dictated by the scrollbars. Note that there is no baked-in
-  way to support this in a generic way without cooperation from the
-  scrolled widget, because most widgets will have some static parts
-  (e.g., a border) that should be drawn regardless of the scroll
-  offset. Only some data-driven 'content' will usually be scrolled.
+- When generating graphic output or interpreting coordinates of mouse
+  click events etc, take into account the value of x-scroll and/or
+  y-scroll (as appropriate), reflecting the pixel offsets dictated by
+  the scrollbars. Note that there is no baked-in way to support this
+  in a generic way without cooperation from the scrolled widget,
+  because most widgets will have some static parts (e.g., a border)
+  that should be drawn regardless of the scroll offset. Only some
+  data-driven 'content' will usually be scrolled.
 - Usually, a set-{x,y}-scroll :after method is desired where the
   widget redraws itself, to make changes in the scrollbar position
   immediately visible to the user.
@@ -76,3 +77,19 @@ will read the value of this field and update itself, possibly limiting
 the scroll value to within scrollable bounds, in turn updating the
 field if such a limiting operation was enforced (so as to keep the
 widget in sync).
+
+* Scrollbox
+
+The scrollbox widget facilitates the common task of packaging a client
+widget together with a horizontal or vertical scrollbar (or both). One
+benefit is that a scrollbox shields the outer container hierarchy from
+base-size changes of its client, avoiding geometry changes that would
+happen if a 'naked' scrollable widget would be put in a grid layout.
+
+To use a scrollable client widget within a scrollbox:
+- Create the scrollbox, setting its :width and :height to sensible
+  values. Set :hscroll and/or :vscroll to t to enable each scroll
+  direction as desired. Set :sb-size to the desired scrollbar width.
+- Create the client, passing the scrollbox as its :parent.
+- Call (set-client scrollbox client) to wire up the two widgets with
+  each other.

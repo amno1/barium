@@ -37,5 +37,6 @@
      (:file "textview")
      (:file "textedit")
      (:file "scrollbar")
+     (:file "scrollbox")
      (:file "gl-area")
      (:file "image")))))

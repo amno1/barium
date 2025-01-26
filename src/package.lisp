@@ -65,8 +65,7 @@
    #:textview #:textedit
    #:button
    #:entry
-   #:hscrollbar
-   #:vscrollbar
+   #:hscrollbar #:vscrollbar #:scrollbox
    #:gl-area
    #:image
 
@@ -89,6 +88,9 @@
    #:vscrollable #:vscrollbar-bind
    #:x-scroll #:y-scroll
    #:set-x-scroll #:set-y-scroll
+   ;; scrollbox:
+   #:get-hscrollbar #:get-vscrollbar
+   #:get-client #:set-client
    ;; refresher:
    #:refresh-enable #:refresh-disable #:with-refresh
 

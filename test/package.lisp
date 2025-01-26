@@ -14,4 +14,4 @@
    #:test-gl-gears
    #:test-gl-shader-vao
    #:test-textview #:test-textedit
-   #:test-scrollbar))
+   #:test-scrollbar #:test-scrollbox))
