@@ -15,6 +15,7 @@
 ;; Why?
 (defclass top-window (container kbd-arbiter)
   ((title :initarg :title :accessor window-title)
+   (popup-for :initarg :popup-for :accessor popup-for)
    (destroy-on-close-p :initarg :destroy-on-close-p :accessor destroy-on-close-p)
    (exit-on-close-p :initarg :exit-on-close-p :accessor exit-on-close-p)))
 
@@ -51,6 +52,8 @@
        (title "barium")
        (destroy-on-close-p *destroy-on-close-p*)
        (exit-on-close-p *exit-on-close-p*)
+       (popup-for nil)
+       (override-redirect nil)
        (event-flags '(:structure-notify-mask
                       :exposure-mask
                       :enter-window-mask
@@ -63,7 +66,8 @@
 
   (let* ((base-width (or width 16))
          (base-height (or height 16))
-         (root (make-instance 'root-window :xwin (context-root *context*))))
+         (root (make-instance 'root-window :xwin (context-root *context*)))
+         (ored (if popup-for t override-redirect)))
 
     (setf (getf args :parent) root
           (getf args :x) (resolve-x x base-width)
@@ -74,6 +78,8 @@
           (getf args :req-height) height
           (getf args :background) (resolve-background background)
           (getf args :title) title
+          (getf args :popup-for) popup-for
+          (getf args :override-redirect) ored
           (getf args :event-flags) event-flags
           (getf args :destroy-on-close-p) destroy-on-close-p
           (getf args :exit-on-close-p) exit-on-close-p)
@@ -81,13 +87,26 @@
 
 (defmethod initialize-instance :after
     ((win top-window)
-     &key title)
+     &key parent title x y
+       popup-for transient-for)
 
   (let ((dpy (context-dpy *context*))
         (xwin (widget-xwin win)))
     (xlib:store-name dpy xwin title)
     (xlib:set-wm-protocols dpy xwin (list "WM_DELETE_WINDOW" "WM_TAKE_FOCUS"))
-    (xlib:set-wm-hints dpy xwin :input t :initial-state :normal)))
+    (xlib:set-wm-hints dpy xwin :input t :initial-state :normal)
+    (when (or popup-for transient-for)
+      (setf (destroy-on-close-p win) t
+            (exit-on-close-p win) nil))
+    (when popup-for
+      (let ((tcoords (xlib:translate-coordinates
+                      dpy (widget-xwin popup-for)
+                      (widget-xwin parent) x y)))
+        (set-x win (getf tcoords :x))
+        (set-y win (getf tcoords :y))
+        (set-geometry win)))
+    (when transient-for
+      (xlib:set-transient-for-hint dpy xwin (widget-xwin transient-for)))))
 
 (defmethod set-background :after ((win top-window) background)
   (hide win)
@@ -105,7 +124,9 @@
       (set-y win y)
       (setf (base-width win) width
             (base-height win) height)
-      (set-geometry win))))
+      (set-geometry win)))
+  (when (popup-for win)
+    (grab-input win)))
 
 ;; Accept whatever position
 (defmethod on-event :before ((win top-window) (e relocate-event))
@@ -114,6 +135,8 @@
           (req-y win) y)))
 
 (defmethod on-event :after ((win top-window) (e close-event))
+  (when (popup-for win)
+    (ungrab-input win))
   (when (destroy-on-close-p win)
     (queue-destroy win))
   (when (exit-on-close-p win)

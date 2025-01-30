@@ -23,6 +23,7 @@
    #:map-window #:map-subwindows
    #:unmap-window #:unmap-subwindows
    #:get-geometry #:set-geometry
+   #:translate-coordinates #:query-pointer
    #:set-window-background
    #:define-cursor #:undefine-cursor
    #:intern-atom #:get-atom-name
@@ -30,6 +31,8 @@
    #:create-colormap
    #:flush #:sync
    #:event-case
+   #:grab-pointer #:ungrab-pointer
+   #:grab-keyboard #:ungrab-keyboard
    #:set-input-focus
    #:open-im #:get-im-values
    #:xim-query-input-style #:xim-has-input-style
@@ -38,6 +41,7 @@
    #:store-name
    #:set-wm-protocols #:set-wm-hints
    #:client-message-get-protocol-event #:client-message-get-timestamp
+   #:set-transient-for-hint
    #:lookup-string))
 
 (defpackage :xft

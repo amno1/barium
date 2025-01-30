@@ -60,7 +60,8 @@
    (width :initarg :width :accessor context-width)
    (height :initarg :height :accessor context-height)
    (xim :initarg :xim :accessor context-xim)
-   (props :initform (make-props) :accessor context-props)))
+   (props :initform (make-props) :accessor context-props)
+   (grabstack :initform nil :accessor context-grabstack)))
 
 (defmethod print-object ((ctx context) stream)
   (print-unreadable-object (ctx stream :type t)

@@ -335,18 +335,20 @@
 
 (defun create-window (dpy parent x y width height
                       background depth visual colormap
-                      event-flags)
+                      ovr-redirect event-flags)
   (with-foreign-object (win-attrs '(:struct set-window-attributes))
-    (with-foreign-slots ((cmap event-mask bg-pixel border-pixel)
+    (with-foreign-slots ((cmap override-redirect event-mask bg-pixel border-pixel)
                          win-attrs (:struct set-window-attributes))
       (setf cmap colormap
+            override-redirect ovr-redirect
             event-mask (foreign-bitfield-value 'x-event-mask-flags event-flags)
             bg-pixel background
             border-pixel 0)
       (%create-window
        dpy parent x y width height 0 ; border-width
        depth :input-output visual
-       '(:cw-colormap :cw-event-mask :cw-border-pixel :cw-back-pixel)
+       '(:cw-colormap :cw-override-redirect :cw-event-mask
+         :cw-border-pixel :cw-back-pixel)
        win-attrs))))
 
 (defcfun ("XCreateSimpleWindow" create-simple-window) window
@@ -593,7 +595,7 @@
 ;;;; Translating Screen Coordinates
 ;;;; ------------------------------
 
-(defcfun ("XTranslateCoordinates" translate-coordinates) :int
+(defcfun ("XTranslateCoordinates" %translate-coordinates) :int
   (display-ptr :pointer)
   (src-w window)
   (dest-w window)
@@ -603,10 +605,16 @@
   (dest-y-return (:pointer :int))
   (child-return (:pointer window)))
 
-(defcfun ("XQueryPointer" query-pointer) :int
+(defun translate-coordinates (dpy src-w dest-w src-x src-y)
+  (with-foreign-objects ((x :int) (y :int) (child 'window))
+    (%translate-coordinates dpy src-w dest-w src-x src-y x y child)
+    (list :x (mem-ref x :int)
+          :y (mem-ref y :int)
+          :child (mem-ref child 'window))))
+
+(defcfun ("XQueryPointer" %query-pointer) :int
   (display-ptr :pointer)
   (win window)
-  (dest-w window)
   (root-return (:pointer window))
   (child-return (:pointer window))
   (root-x-return (:pointer :int))
@@ -614,6 +622,19 @@
   (win-x-return (:pointer :int))
   (win-y-return (:pointer :int))
   (mask-return (:pointer :unsigned-int)))
+
+(defun query-pointer (dpy win)
+  (with-foreign-objects ((root 'window) (child 'window)
+                         (rx :int) (ry :int) (wx :int) (wy :int)
+                         (mask :unsigned-int))
+    (%query-pointer dpy win root child rx ry wx wy mask)
+    (list :root (mem-ref root 'window)
+          :child (mem-ref child 'window)
+          :root-x (mem-ref rx :int)
+          :root-y (mem-ref ry :int)
+          :win-x (mem-ref wx :int)
+          :win-y (mem-ref wy :int)
+          :mask (mem-ref mask :unsigned-int))))
 
 ;;;; Properties and Atoms
 ;;;; --------------------
@@ -1357,9 +1378,6 @@
 ;;;; Chapter 12. Input Device Functions
 ;;;; ==================================
 
-;;;; Pointer Grabbing
-;;;; ----------------
-
 (defcenum (grab-mode :int)
   (:grab-mode-sync 0)
   (:grab-mode-async 1)
@@ -1373,8 +1391,38 @@
   (:grab-not-viewable  3)
   (:grab-frozen        4))
 
+;;;; Pointer Grabbing
+;;;; ----------------
+
+(defcfun ("XGrabPointer" grab-pointer) grab-status
+  (display-ptr :pointer)
+  (grab-win window)
+  (owner-events :boolean)
+  (event-mask :unsigned-int)
+  (pointer-mode grab-mode)
+  (keyboard-mode grab-mode)
+  (confine-to window)
+  (cursor cursor)
+  (time x-time))
+
+(defcfun ("XUngrabPointer" ungrab-pointer) :int
+  (display-ptr :pointer)
+  (time x-time))
+
 ;;;; Keyboard Grabbing
 ;;;; -----------------
+
+(defcfun ("XGrabKeyboard" grab-keyboard) grab-status
+  (display-ptr :pointer)
+  (grab-win window)
+  (owner-events :boolean)
+  (pointer-mode grab-mode)
+  (keyboard-mode grab-mode)
+  (time x-time))
+
+(defcfun ("XUngrabKeyboard" ungrab-keyboard) :int
+  (display-ptr :pointer)
+  (time x-time))
 
 ;;;; Resuming Event Processing
 ;;;; -------------------------
@@ -1675,6 +1723,12 @@
       (setf (foreign-slot-value hints '(:struct x-wm-hints) 'flags)
             (foreign-bitfield-value 'x-wm-hints-mask mask))
       (%set-wm-hints display window hints))))
+
+
+(defcfun ("XSetTransientForHint" set-transient-for-hint) :int
+  (display-ptr :pointer)
+  (win window)
+  (prop-win window))
 
 
 ;;;; Client to Session Manager Communication

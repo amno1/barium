@@ -44,6 +44,62 @@
     (format t "Created: ~A~%" top-win)
     (show top-win)))
 
+(define-barium-test test-transient-and-popup-window ()
+  (labels
+      ((make-popup (pw x y)
+         (let* ((first-release t)
+                (bgcolor (random #x1000000))
+                (popup (make-instance
+                        'top-window :x x :y y
+                                    :width 200 :height 200
+                                    :title "Barium test"
+                                    :background bgcolor
+                                    :popup-for pw))
+                (pbtn (make-instance 'button :parent popup :x 30 :y 30
+                                             :text "Button in popup")))
+           (make-instance 'label :parent popup :x 30 :y 120
+                                 :background bgcolor
+                                 :text "Right-click me...")
+           (with-signal pbtn :clicked
+             (format t "Popup button clicked~%"))
+           (with-event (popup button-press-event (button x y))
+             (format t "Popup: button press ~A at ~A,~A~%" button x y)
+             (cond ((= button 3)
+                    (make-popup popup x y))))
+           (with-event (popup button-release-event (button x y))
+             (if first-release
+                 (setf first-release nil)
+                 (progn
+                   (format t "Popup: button release ~A at ~A,~A~%" button x y)
+                   (close-window popup))))
+           (with-event (popup close-event ())
+             (format t "Popup window closed~%"))
+           (show popup))))
+
+    (let* ((top-win (make-instance 'top-window :width 300 :height 300
+                                               :title "Barium test"))
+           (btn (make-instance 'button :parent top-win :x 30 :y 130
+                                       :text "Create transient window")))
+
+      (make-instance 'label :parent top-win :x 30 :y 50
+                            :text "Right-click for popup window")
+
+      (with-signal btn :clicked
+        (let ((trwin (make-instance 'top-window :width 200 :height 160
+                                                :title "Barium test"
+                                                :transient-for top-win)))
+          (make-instance 'label :parent trwin :x 25 :y 60
+                                :text "Transient window")
+          (with-event (trwin close-event ())
+            (format t "Transient window closed~%"))
+          (show trwin)))
+
+      (with-event (top-win button-press-event (button x y))
+        (cond ((= button 3)
+               (make-popup top-win x y))))
+
+      (show top-win))))
+
 (define-barium-test test-multiple-top-windows ()
   (let (tws)
     (labels

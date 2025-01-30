@@ -73,6 +73,7 @@
    ;; widget:
    #:widget-xwin
    #:destroy-widget
+   #:grab-input #:ungrab-input
    ;; top-window:
    #:close-window
    #:*destroy-on-close-p* #:*exit-on-close-p*

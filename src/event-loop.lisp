@@ -120,11 +120,39 @@
       (destroy w))
     (setf *destroy-list* nil)))
 
+(defun containing-widget (c wp w)
+  "Return w if c is (direct or indirect) parent of w; c otherwise."
+  (cond
+    ((eq (class-name (class-of wp)) 'root-window)
+     c)
+    ((eq c wp)
+      w)
+    (t
+     (containing-widget c (widget-parent wp) w))))
+
+(defun grab-redirect (w)
+  "Return w if it is equal to, or contained by, the current top of grab-stack;
+also return w if the grab-stack is empty. Otherwise return the current top of
+grab-stack."
+  (when w
+    (let ((gw (car (context-grabstack *context*))))
+      (if (null gw)
+          w
+          (containing-widget gw w w)))))
+
 (defun get-widget (xwin)
   (gethash xwin *widget-table*))
 
+(defun get-widget* (xwin)
+  (grab-redirect (get-widget xwin)))
+
 (defmacro with-widget ((win w) &body body)
   `(let ((,w (get-widget ,win)))
+     (when ,w
+       ,@body)))
+
+(defmacro with-widget* ((win w) &body body)
+  `(let ((,w (get-widget* ,win)))
      (when ,w
        ,@body)))
 
@@ -172,29 +200,29 @@
       (:unmap-notify (win)
        (with-widget (win w) (on-event w (make-unmap-notify-event))))
       (:enter-notify (win mode state x y)
-       (with-widget (win w)
+       (with-widget* (win w)
          (on-event
           w (make-enter-notify-event :mode mode :state state :x x :y y))))
       (:leave-notify (win mode state x y)
-       (with-widget (win w)
+       (with-widget* (win w)
          (on-event
           w (make-leave-notify-event :mode mode :state state :x x :y y))))
       (:focus-in (win mode detail)
-       (with-widget (win w)
+       (with-widget* (win w)
          (on-event w (make-focus-in-event :mode mode :detail detail))))
       (:focus-out (win mode detail)
-       (with-widget (win w)
+       (with-widget* (win w)
          (on-event w (make-focus-out-event :mode mode :detail detail))))
       (:button-press (win state button x y)
        (with-widget (win w)
          (on-event
           w (make-button-press-event :state state :button button :x x :y y))))
       (:button-release (win state button x y)
-       (with-widget (win w)
+       (with-widget* (win w)
          (on-event
           w (make-button-release-event :state state :button button :x x :y y))))
       (:key-press (win state keycode x y)
-       (with-widget (win w)
+       (with-widget* (win w)
          (if (widget-xic w)
              (unless (xlib:filter-event evt win)
                (multiple-value-bind (text keysym)
@@ -207,13 +235,13 @@
                             :state state :keycode keycode :keysym keysym
                             :text text :x x :y y))))))
       (:key-release (win state keycode x y)
-       (with-widget (win w)
+       (with-widget* (win w)
          (multiple-value-bind (text keysym) (xlib:lookup-string evt)
            (on-event w (make-key-release-event
                         :state state :keycode keycode :keysym keysym
                         :text text :x x :y y)))))
       (:motion-notify (win state x y)
-       (with-widget (win w)
+       (with-widget* (win w)
          (on-event
           w (make-motion-notify-event :state state :x x :y y)))))))
 

@@ -3,6 +3,7 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defvar *menu*
     '(("Top-level window" . #'test-top-window-body)
+      ("Transient & pop-up" . #'test-transient-and-popup-window-body)
       ("Multiple windows" . #'test-multiple-top-windows-body)
       ("Grid 1" . #'test-grid-body)
       ("Grid 2" . #'test-grid-2-body)

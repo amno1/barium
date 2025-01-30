@@ -57,11 +57,11 @@
 (defmethod initialize-instance :after
     ((w widget)
      &key parent x y width height base-width base-height
-       background depth visual colormap event-flags)
+       background depth visual colormap override-redirect event-flags)
   (let ((xwid (xlib:create-window
                (context-dpy *context*) (widget-xwin parent)
                x y (or width base-width) (or height base-height)
-               background depth visual colormap
+               background depth visual colormap override-redirect
                event-flags)))
     (setf (widget-xwin w) xwid
           (gethash xwid *widget-table*) w)))
@@ -306,3 +306,28 @@
     (trivial-garbage:finalize w (lambda ()
                                   (xlib:destroy-ic xic)))
     (setf (widget-xic w) xic)))
+
+(defun update-input-grab ()
+  (let ((dpy (context-dpy *context*))
+        (gw (car (context-grabstack *context*))))
+    (if gw
+        (let ((xwid (widget-xwin gw))
+              (evtmask (cffi:foreign-bitfield-value
+                        'xlib::x-event-mask-flags '(:button-press-mask
+                                                    :button-release-mask))))
+          (xlib:grab-pointer dpy xwid t evtmask :async :async 0 0 0)
+          (xlib:grab-keyboard dpy xwid t :async :async 0))
+        (progn
+          (xlib:ungrab-pointer dpy 0)
+          (xlib:ungrab-keyboard dpy 0)))))
+
+(defmethod grab-input ((w widget))
+  (unless (eq (car (context-grabstack *context*)) w)
+    (push w (context-grabstack *context*)))
+  (update-input-grab))
+
+(defmethod ungrab-input ((w widget))
+  (unless (eq (car (context-grabstack *context*)) w)
+    (error "Invalid ungrab-input"))
+  (pop (context-grabstack *context*))
+  (update-input-grab))

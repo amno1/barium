@@ -4,6 +4,7 @@
   (:export
    #:test-menu
    #:test-top-window #:test-top-window-2
+   #:test-transient-and-popup-window
    #:test-grid #:test-grid-2 #:test-grid-3
    #:test-container
    #:test-fonts
