@@ -133,10 +133,7 @@
                                         :width 300 :height 300))
          (button (make-instance 'button :parent top-win :text "Swap!"))
          (close (make-instance 'button :parent top-win :text "Close"))
-         (path (merge-pathnames
-                (make-pathname :directory '(:relative "test")
-                               :name "Image1" :type "png")
-                (asdf:system-source-directory :barium-test)))
+         (path (test-image-path "Image1"))
          (image (make-instance 'image :source path)))
 
     (with-signal canvas :draw

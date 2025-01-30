@@ -17,3 +17,9 @@
              (event-loop)))))))
 
 (setf *print-circle* t)
+
+(defun test-image-path (image-name)
+  (merge-pathnames
+   (make-pathname :directory '(:relative "test")
+                  :name image-name :type "png")
+   (asdf:system-source-directory :barium-test)))

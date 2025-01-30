@@ -1,7 +1,7 @@
 (in-package #:barium-test)
 
 (define-barium-test test-top-window ()
-  (let* ((top-win (make-instance 'top-window :width 300 :height 300
+  (let* ((top-win (make-instance 'top-window :width 615 :height 260
                                              :title "Barium test"))
          (label (make-instance 'label :parent top-win :x 30 :y 50
                                       :background #xffff80))
@@ -9,6 +9,9 @@
                                        :text "Are we there yet?"))
          (btn (make-instance 'button :parent top-win :x 30 :y 150
                                      :text "Click me!"))
+         (img (make-instance 'image :source (test-image-path "white-queen")))
+         (btn2 (make-instance 'button :parent top-win :x 280 :y 60
+                                     :text "" :image img :image-scale 0.3))
          (entry (make-instance 'entry :parent top-win :x 30 :y 200)))
     (with-event (top-win configure-notify-event (width height))
       (trace-evt top-win configure-notify-event)
@@ -40,6 +43,8 @@
              (set-width label2 220))
             ((= button 3)
              (close-window top-win))))
+    (with-signal btn2 :clicked
+      (trace-evt btn2 :clicked))
     (bind btn 'button-release-event #'trace-evt)
     (format t "Created: ~A~%" top-win)
     (show top-win)))
