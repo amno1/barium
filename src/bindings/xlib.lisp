@@ -337,18 +337,16 @@
                       background depth visual colormap
                       ovr-redirect event-flags)
   (with-foreign-object (win-attrs '(:struct set-window-attributes))
-    (with-foreign-slots ((cmap override-redirect event-mask bg-pixel border-pixel)
+    (with-foreign-slots ((cmap override-redirect event-mask bg-pixel)
                          win-attrs (:struct set-window-attributes))
       (setf cmap colormap
             override-redirect ovr-redirect
             event-mask (foreign-bitfield-value 'x-event-mask-flags event-flags)
-            bg-pixel background
-            border-pixel 0)
+            bg-pixel background)
       (%create-window
        dpy parent x y width height 0 ; border-width
        depth :input-output visual
-       '(:cw-colormap :cw-override-redirect :cw-event-mask
-         :cw-border-pixel :cw-back-pixel)
+       '(:cw-colormap :cw-override-redirect :cw-event-mask :cw-back-pixel)
        win-attrs))))
 
 (defcfun ("XCreateSimpleWindow" create-simple-window) window
