@@ -333,20 +333,22 @@
   (value-mask x-window-attributes-flags)
   (attributes (:pointer (:struct set-window-attributes))))
 
-(defun create-window (dpy parent x y width height
-                      background depth visual colormap
+(defun create-window (dpy parent x y width height background
+                      border-width border-color depth visual colormap
                       ovr-redirect event-flags)
   (with-foreign-object (win-attrs '(:struct set-window-attributes))
-    (with-foreign-slots ((cmap override-redirect event-mask bg-pixel)
+    (with-foreign-slots ((cmap override-redirect event-mask bg-pixel border-pixel)
                          win-attrs (:struct set-window-attributes))
       (setf cmap colormap
             override-redirect ovr-redirect
             event-mask (foreign-bitfield-value 'x-event-mask-flags event-flags)
-            bg-pixel background)
+            bg-pixel background
+            border-pixel border-color)
       (%create-window
-       dpy parent x y width height 0 ; border-width
+       dpy parent x y width height border-width
        depth :input-output visual
-       '(:cw-colormap :cw-override-redirect :cw-event-mask :cw-back-pixel)
+       '(:cw-colormap :cw-override-redirect :cw-event-mask
+         :cw-back-pixel :cw-border-pixel)
        win-attrs))))
 
 (defcfun ("XCreateSimpleWindow" create-simple-window) window

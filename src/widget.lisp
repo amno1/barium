@@ -33,7 +33,7 @@
     ((w widget)
      &rest args
      &key (x 0) (y 0) req-x req-y (width 1) (height 1) base-width base-height
-       background depth visual colormap
+       background (border-width 0) (border-color #x000000) depth visual colormap
        (event-flags '(:structure-notify-mask
                       :exposure-mask)))
 
@@ -48,6 +48,8 @@
           (getf args :base-height) (or base-height height)
           (getf args :background) (or background
                                       (get-prop-value :ui.widget.background))
+          (getf args :border-width) border-width
+          (getf args :border-color) border-color
           (getf args :depth) (or depth (xlib:default-depth dpy 0))
           (getf args :visual) (or visual (xlib:default-visual dpy 0))
           (getf args :colormap) (or colormap (xlib:default-colormap dpy 0))
@@ -57,12 +59,13 @@
 (defmethod initialize-instance :after
     ((w widget)
      &key parent x y width height base-width base-height
-       background depth visual colormap override-redirect event-flags)
+       background border-width border-color depth visual colormap
+       override-redirect event-flags)
   (let ((xwid (xlib:create-window
                (context-dpy *context*) (widget-xwin parent)
                x y (or width base-width) (or height base-height)
-               background depth visual colormap override-redirect
-               event-flags)))
+               background border-width border-color
+               depth visual colormap override-redirect event-flags)))
     (setf (widget-xwin w) xwid
           (gethash xwid *widget-table*) w)))
 

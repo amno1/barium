@@ -214,7 +214,7 @@ grab-stack."
        (with-widget* (win w)
          (on-event w (make-focus-out-event :mode mode :detail detail))))
       (:button-press (win state button x y)
-       (with-widget (win w)
+       (with-widget* (win w)
          (on-event
           w (make-button-press-event :state state :button button :x x :y y))))
       (:button-release (win state button x y)

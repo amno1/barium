@@ -55,10 +55,9 @@
          (let* ((first-release t)
                 (bgcolor (random #x1000000))
                 (popup (make-instance
-                        'top-window :x x :y y
-                                    :width 200 :height 200
-                                    :title "Barium test"
-                                    :background bgcolor
+                        'top-window :x x :y y :width 200 :height 200
+                                    :title "Barium test" :background bgcolor
+                                    :border-width 3 :border-color #xffff00
                                     :popup-for pw))
                 (pbtn (make-instance 'button :parent popup :x 30 :y 30
                                              :text "Button in popup")))
