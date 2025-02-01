@@ -1,6 +1,7 @@
 (in-package #:cairo)
 
 (define-foreign-library cairo
+  (:unix (:or "libcairo.so.2" "libcairo.so"))
   (t (:default "libcairo")))
 (use-foreign-library cairo)
 

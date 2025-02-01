@@ -6,7 +6,8 @@
 (define-foreign-library opengl
   (:darwin (:framework "OpenGL"))
   (:windows "opengl32.dll" :convention :stdcall)
-  (:unix (:or "libGL.so.4" "libGL.so.3" "libGL.so.2" "libGL.so.1" "libGL.so")))
+  (:unix (:or "libGL.so.4" "libGL.so.3" "libGL.so.2" "libGL.so.1" "libGL.so"))
+  (t (:default "libGL")))
 (use-foreign-library opengl)
 
 (defcenum (glx-attributes :int)

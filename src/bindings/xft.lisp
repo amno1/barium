@@ -1,6 +1,7 @@
 (in-package #:xft)
 
 (define-foreign-library xft
+  (:unix (:or "libXft.so.2" "libXft.so"))
   (t (:default "libXft")))
 (use-foreign-library xft)
 

@@ -11,6 +11,7 @@
 ;;;; never be used externally to this package!
 
 (define-foreign-library xlib
+  (:unix (:or "libX11.so.6" "libX11.so"))
   (t (:default "libX11")))
 (use-foreign-library xlib)
 
