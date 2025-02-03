@@ -134,12 +134,14 @@
           (req-y win) y)))
 
 (defmethod on-event :after ((win top-window) (e close-event))
-  (when (popup-for win)
-    (ungrab-input win))
-  (when (destroy-on-close-p win)
-    (queue-destroy win))
-  (when (exit-on-close-p win)
-    (exit-loop)))
+  (with-slots (popup-for destroy-on-close-p exit-on-close-p) win
+    (when popup-for
+      (ungrab-input win)
+      (focus popup-for))
+    (when destroy-on-close-p
+      (queue-destroy win))
+    (when exit-on-close-p
+      (exit-loop))))
 
 (defmethod close-window ((win top-window))
   (on-event win (make-close-event)))

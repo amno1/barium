@@ -238,11 +238,11 @@
 
 (defmethod emit ((w widget) event)
   (let ((event-name (class-name (class-of event))))
-    (loop for (ref fun cb-data) in (gethash event-name (listeners w)) do
+    (loop for (ref fun) in (gethash event-name (listeners w)) do
       (funcall fun w event))))
 
 (defmethod emit ((w widget) (sig symbol))
-  (loop for (ref fun cb-data) in (gethash sig (listeners w)) do
+  (loop for (ref fun) in (gethash sig (listeners w)) do
     (funcall fun w)))
 
 ;; These are here to provide a fallback implementation,
