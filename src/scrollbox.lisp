@@ -19,11 +19,8 @@
 (defmethod initialize-instance :around
     ((sb scrollbox)
      &rest args
-     &key
-       (event-flags '(:structure-notify-mask
-                      :exposure-mask)))
+     &key)
 
-  (setf (getf args :event-flags) event-flags)
   (apply #'call-next-method sb args))
 
 (defmethod initialize-instance :after

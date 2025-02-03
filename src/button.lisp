@@ -19,24 +19,24 @@
      &key (font (get-prop-value :ui.button.font))
        (color (get-prop-value :ui.button.text-color))
        (text "button") (padding 5) (x-align :center) (y-align :center)
-       (event-flags '(:structure-notify-mask
-                      :exposure-mask
-                      :enter-window-mask
-                      :leave-window-mask
-                      :focus-change-mask
-                      :key-press-mask
-                      :key-release-mask
-                      :button-press-mask
-                      :button-release-mask)))
+       event-flags)
 
-  (setf (getf args :font) font
-        (getf args :color) color
-        (getf args :text) text
-        (getf args :padding) padding
-        (getf args :x-align) x-align
-        (getf args :y-align) y-align
-        (getf args :event-flags) event-flags)
-  (apply #'call-next-method b args))
+  (let ((evf (union event-flags '(:enter-window-mask
+                                  :leave-window-mask
+                                  :focus-change-mask
+                                  :key-press-mask
+                                  :key-release-mask
+                                  :button-press-mask
+                                  :button-release-mask))))
+
+    (setf (getf args :font) font
+          (getf args :color) color
+          (getf args :text) text
+          (getf args :padding) padding
+          (getf args :x-align) x-align
+          (getf args :y-align) y-align
+          (getf args :event-flags) evf)
+    (apply #'call-next-method b args)))
 
 (defmethod update-base-size ((b button))
   (with-slots (image image-scale padding) b

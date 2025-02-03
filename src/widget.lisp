@@ -34,10 +34,11 @@
      &rest args
      &key (x 0) (y 0) req-x req-y (width 1) (height 1) base-width base-height
        background (border-width 0) (border-color #x000000) depth visual colormap
-       (event-flags '(:structure-notify-mask
-                      :exposure-mask)))
+       event-flags)
 
-  (let* ((dpy (context-dpy *context*)))
+  (let* ((dpy (context-dpy *context*))
+         (evf (union event-flags '(:structure-notify-mask
+                                   :exposure-mask))))
     (setf (getf args :x) x
           (getf args :y) y
           (getf args :req-x) (or req-x x)
@@ -53,7 +54,7 @@
           (getf args :depth) (or depth (xlib:default-depth dpy 0))
           (getf args :visual) (or visual (xlib:default-visual dpy 0))
           (getf args :colormap) (or colormap (xlib:default-colormap dpy 0))
-          (getf args :event-flags) event-flags))
+          (getf args :event-flags) evf))
   (apply #'call-next-method w args))
 
 (defmethod initialize-instance :after

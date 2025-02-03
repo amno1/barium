@@ -18,15 +18,10 @@
      &key (font (get-prop-value :ui.label.font))
        (color (get-prop-value :ui.label.text-color))
        (text "label") (padding 0)
-       base-width base-height (x-align :left) (y-align :middle)
-       (event-flags '(:structure-notify-mask
-                      :exposure-mask
-                      :enter-window-mask
-                      :leave-window-mask)))
+       base-width base-height (x-align :left) (y-align :middle))
 
   (setf (getf args :base-width) base-width
         (getf args :base-height) base-height
-        (getf args :event-flags) event-flags
         (getf args :font) font
         (getf args :color) color
         (getf args :text) text

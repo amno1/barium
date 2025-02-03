@@ -24,26 +24,23 @@
        (text "") (chars 20) (padding 2)
        (x-align :left) (y-align :middle)
        (background (get-prop-value :ui.entry.background))
-       (event-flags '(:structure-notify-mask
-                      :exposure-mask
-                      :enter-window-mask
-                      :leave-window-mask
-                      :focus-change-mask
-                      :key-press-mask
-                      :key-release-mask
-                      :button-press-mask
-                      :button-release-mask)))
+       event-flags)
 
-  (setf (getf args :font) font
-        (getf args :color) color
-        (getf args :text) text
-        (getf args :padding) padding
-        (getf args :x-align) x-align
-        (getf args :y-align) y-align
-        (getf args :background) background
-        (getf args :chars) chars
-        (getf args :event-flags) event-flags)
-  (apply #'call-next-method e args))
+  (let ((evf (union event-flags '(:focus-change-mask
+                                  :key-press-mask
+                                  :key-release-mask
+                                  :button-press-mask
+                                  :button-release-mask))))
+    (setf (getf args :font) font
+          (getf args :color) color
+          (getf args :text) text
+          (getf args :padding) padding
+          (getf args :x-align) x-align
+          (getf args :y-align) y-align
+          (getf args :background) background
+          (getf args :chars) chars
+          (getf args :event-flags) evf)
+    (apply #'call-next-method e args)))
 
 (defmethod initialize-instance :after
     ((e entry)

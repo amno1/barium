@@ -54,20 +54,19 @@
        (exit-on-close-p *exit-on-close-p*)
        (popup-for nil)
        (override-redirect nil)
-       (event-flags '(:structure-notify-mask
-                      :exposure-mask
-                      :enter-window-mask
-                      :leave-window-mask
-                      :focus-change-mask
-                      :key-press-mask
-                      :key-release-mask
-                      :button-press-mask
-                      :button-release-mask)))
+       event-flags)
 
   (let* ((base-width (or width 16))
          (base-height (or height 16))
          (root (make-instance 'root-window :xwin (context-root *context*)))
-         (ored (if popup-for t override-redirect)))
+         (ored (if popup-for t override-redirect))
+         (evf (union event-flags '(:enter-window-mask
+                                   :leave-window-mask
+                                   :focus-change-mask
+                                   :key-press-mask
+                                   :key-release-mask
+                                   :button-press-mask
+                                   :button-release-mask))))
 
     (setf (getf args :parent) root
           (getf args :x) (resolve-x x base-width)
@@ -80,7 +79,7 @@
           (getf args :title) title
           (getf args :popup-for) popup-for
           (getf args :override-redirect) ored
-          (getf args :event-flags) event-flags
+          (getf args :event-flags) evf
           (getf args :destroy-on-close-p) destroy-on-close-p
           (getf args :exit-on-close-p) exit-on-close-p)
     (apply #'call-next-method win args)))

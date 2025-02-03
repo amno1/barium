@@ -9,15 +9,7 @@
     ((gl gl-area)
      &rest args
      &key (x 0) (y 0) width height
-       (event-flags '(:structure-notify-mask
-                      :exposure-mask
-                      :enter-window-mask
-                      :leave-window-mask
-                      :focus-change-mask
-                      :key-press-mask
-                      :key-release-mask
-                      :button-press-mask
-                      :button-release-mask)))
+       event-flags)
 
   (let* ((base-width (or width 16))
          (base-height (or height 16))

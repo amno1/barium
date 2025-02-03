@@ -72,20 +72,14 @@
     ((hs hscrollbar)
      &rest args
      &key (color (get-prop-value :ui.button.text-color))
-       (event-flags '(:structure-notify-mask
-                      :exposure-mask
-                      :enter-window-mask
-                      :leave-window-mask
-                      :focus-change-mask
-                      :key-press-mask
-                      :key-release-mask
-                      :button-press-mask
-                      :button-release-mask
-                      :button1-motion-mask)))
+       event-flags)
 
-  (setf (getf args :color) color
-        (getf args :event-flags) event-flags)
-  (apply #'call-next-method hs args))
+  (let ((evf (union event-flags '(:button-press-mask
+                                  :button-release-mask
+                                  :button1-motion-mask))))
+    (setf (getf args :color) color
+          (getf args :event-flags) evf)
+    (apply #'call-next-method hs args)))
 
 (defmethod track-width ((hs hscrollbar))
   (with-slots (width height) hs
@@ -214,20 +208,14 @@
     ((vs vscrollbar)
      &rest args
      &key (color (get-prop-value :ui.button.text-color))
-       (event-flags '(:structure-notify-mask
-                      :exposure-mask
-                      :enter-window-mask
-                      :leave-window-mask
-                      :focus-change-mask
-                      :key-press-mask
-                      :key-release-mask
-                      :button-press-mask
-                      :button-release-mask
-                      :button1-motion-mask)))
+       event-flags)
 
-  (setf (getf args :color) color
-        (getf args :event-flags) event-flags)
-  (apply #'call-next-method vs args))
+  (let ((evf (union event-flags '(:button-press-mask
+                                  :button-release-mask
+                                  :button1-motion-mask))))
+    (setf (getf args :color) color
+          (getf args :event-flags) evf)
+    (apply #'call-next-method vs args)))
 
 (defmethod track-height ((vs vscrollbar))
   (with-slots (width height) vs

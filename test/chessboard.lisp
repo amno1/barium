@@ -81,11 +81,7 @@
 (defmethod initialize-instance :around
     ((b chessboard)
      &rest args
-     &key (x 0) (y 0)
-       (event-flags '(:structure-notify-mask
-                      :exposure-mask
-                      :enter-window-mask
-                      :leave-window-mask)))
+     &key (x 0) (y 0))
 
   (let ((min-size (+ (* 2 +frame-width+)
                      (* 8 +min-square-len+))))
@@ -93,8 +89,7 @@
     (setf (getf args :x) x
           (getf args :y) y
           (getf args :base-width) min-size
-          (getf args :base-height) min-size
-          (getf args :event-flags) event-flags)
+          (getf args :base-height) min-size)
     (apply #'call-next-method b args)))
 
 (defun get-figure-font (pixelsize)
