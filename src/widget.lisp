@@ -225,10 +225,11 @@
                  ,@body)))))
 
 (defmacro with-signal (widget signal &body body)
-  `(bind ,widget ,signal
-         #'(lambda (,widget)
-             (declare (ignorable ,widget))
-             ,@body)))
+  (let ((ws (if (consp widget) widget (list widget))))
+    `(let ((fn #'(lambda (,(car ws))
+                   (declare (ignorable ,(car ws)))
+                   ,@body)))
+       ,@(loop for w in ws collect `(bind ,w ,signal fn)))))
 
 (defmethod unbind ((w widget) ref)
   (maphash #'(lambda (ev-type ev-listeners)
