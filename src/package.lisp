@@ -43,6 +43,10 @@
    #:set-padding
    #:set-x-align #:set-y-align
 
+   ;; Keyboard shortcuts:
+   #:register-key
+   #:with-registered-key
+
    ;; Fixed layout:
    #:resize #:move
    #:set-x #:set-y #:set-width #:set-height

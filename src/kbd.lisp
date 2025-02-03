@@ -23,11 +23,20 @@
 
 (defmethod on-event :around ((w kbd-receiver) (e key-press-event))
   (with-slots (state keysym) e
-    (cond ((and (null state) (eq keysym :tab)) ;; TAB
+    (cond ((and (null state) (eq keysym :tab)) ;; TAB & Shift-TAB - cycle focus
            (kbd-arbiter-focus-next (slot-value w 'kbd-arbiter)))
-          ((and (equal state '(:shift)) (eq keysym :iso-left-tab)) ;; Shift-TAB
+          ((and (equal state '(:shift)) (eq keysym :iso-left-tab))
            (kbd-arbiter-focus-prev (slot-value w 'kbd-arbiter)))
-          (t
+          ((dispatch-key (slot-value w 'kbd-arbiter) e)) ;; dispatched - no-op
+          (t ;; event was not dispatched - let the widget process it
+           (call-next-method)))))
+
+(defmethod on-event :around ((w kbd-receiver) (e key-release-event))
+  (with-slots (state keysym) e
+    (cond ((and (null state) (eq keysym :tab))) ;; TAB & Shift-TAB - no-ops
+          ((and (equal state '(:shift)) (eq keysym :iso-left-tab)))
+          ((dispatch-key (slot-value w 'kbd-arbiter) e)) ;; dispatched - no-op
+          (t ;; event was not dispatched - let the widget process it
            (call-next-method)))))
 
 ;; Base class for container widgets that control the keyboard focus
@@ -35,7 +44,8 @@
 (defclass kbd-arbiter ()
   ((kbd-next-id :initform 1)
    (kbd-targets :initform nil)
-   (kbd-last-focused :initform nil)))
+   (kbd-last-focused :initform nil)
+   (kbd-registered-keys :initform (make-hash-table :test #'equal))))
 
 (defun bump-next-id (arb)
   (with-slots ((next-id kbd-next-id) (targets kbd-targets)) arb
@@ -122,3 +132,42 @@
       (let ((prev-target (or (get-prev-target arb (kbd-focus-id last-focused))
                              (get-last-target arb))))
         (kbd-arbiter-request-focus arb prev-target)))))
+
+;; key-spec, ex.: '(:control :alt :x)
+;; N.B. capitals: '(:shift :control :capital-x)
+(defmethod register-key ((arb kbd-arbiter) key-spec fun)
+  (with-slots ((regs kbd-registered-keys)) arb
+    (push fun (gethash key-spec regs))))
+
+(defmacro with-registered-key (arb key-spec key &body body)
+    `(register-key ,arb ,key-spec
+                   #'(lambda (,key)
+                       (declare (ignorable ,key))
+                       ,@body)))
+
+(defmethod dispatch-key ((arb kbd-arbiter) (e key-press-event))
+  ;;(format t "~&dispatch KP: ~A~%" e)
+  (with-slots (state keysym) e
+    (when (and (null state) (or (eq keysym :alt-l) (eq keysym :alt-r)))
+      ;;(format t "Show menu accelerators~%")
+      (return-from dispatch-key t))
+
+    ;;(format t "Hide menu accelerators~%")
+    (with-slots ((regs kbd-registered-keys)) arb
+      (let* ((spec-key (append state (list keysym)))
+             (funs (gethash spec-key regs)))
+        (cond
+          ((or (equal spec-key '(:alt-l))
+               (equal spec-key '(:alt-r)))
+           (return-from dispatch-key t))
+          (funs
+           (loop for fun in funs do
+             (funcall fun spec-key))
+           t))))))
+
+(defmethod dispatch-key ((arb kbd-arbiter) (e key-release-event))
+  (with-slots (state keysym) e
+    (when (and (equal state '(:alt))
+               (or (eq keysym :alt-l) (eq keysym :alt-r)))
+      ;;(format t "Hide menu accelerators~%")
+      t)))
