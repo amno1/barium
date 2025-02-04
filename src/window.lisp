@@ -89,9 +89,9 @@
      &key parent title x y
        popup-for transient-for)
 
+  (set-title win title)
   (let ((dpy (context-dpy *context*))
         (xwin (widget-xwin win)))
-    (xlib:store-name dpy xwin title)
     (xlib:set-wm-protocols dpy xwin (list "WM_DELETE_WINDOW" "WM_TAKE_FOCUS"))
     (xlib:set-wm-hints dpy xwin :input t :initial-state :normal)
     (when (or popup-for transient-for)
@@ -106,6 +106,15 @@
         (set-geometry win)))
     (when transient-for
       (xlib:set-transient-for-hint dpy xwin (widget-xwin transient-for)))))
+
+(defmethod set-title ((win top-window) new-title)
+  (with-slots (xwin title) win
+    (setf title new-title)
+    (xlib:store-name (context-dpy *context*) xwin title)))
+
+(defmethod raise ((win top-window))
+  (xlib:raise-window (context-dpy *context*) (widget-xwin win))
+  (focus win))
 
 (defmethod set-background :after ((win top-window) background)
   (hide win)

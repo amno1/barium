@@ -1,6 +1,6 @@
 (in-package #:barium)
 
-;; Base class for widgets with a need for per-frame refresh (animations, etc.)
+;; Base class for objects with a need for per-frame refresh (animations, etc.)
 (defclass refresher ()
   ((refresh-enabled :initform nil
                     :initarg :refresh-enabled
@@ -9,25 +9,25 @@
                 :initarg :refresh-fun
                 :accessor refresh-fun)))
 
-(defmethod (setf refresh-enabled) (new-value (w refresher))
+(defmethod (setf refresh-enabled) (new-value (obj refresher))
   (if new-value
-      (enable-refresh w)
-      (disable-refresh w))
-  (setf (slot-value w 'refresh-enabled) new-value))
+      (enable-refresh obj)
+      (disable-refresh obj))
+  (setf (slot-value obj 'refresh-enabled) new-value))
 
-(defmethod on-event :before ((w refresher) (e destroy-notify-event))
-  (setf (refresh-enabled w) nil))
+(defmethod on-event :before ((obj refresher) (e destroy-notify-event))
+  (setf (refresh-enabled obj) nil))
 
-(defmethod refresh ((w refresher))
-  (with-slots (refresh-enabled refresh-fun) w
+(defmethod refresh ((obj refresher))
+  (with-slots (refresh-enabled refresh-fun) obj
     (when (and refresh-enabled refresh-fun)
       (funcall refresh-fun))))
 
 ;; API functions
-(defmethod refresh-enable ((w refresher))
-  (setf (refresh-enabled w) t))
-(defmethod refresh-disable ((w refresher))
-  (setf (refresh-enabled w) nil))
+(defmethod refresh-enable ((obj refresher))
+  (setf (refresh-enabled obj) t))
+(defmethod refresh-disable ((obj refresher))
+  (setf (refresh-enabled obj) nil))
 
-(defmacro with-refresh (w &body body)
-  `(setf (refresh-fun ,w) #'(lambda () ,@body)))
+(defmacro with-refresh (obj &body body)
+  `(setf (refresh-fun ,obj) #'(lambda () ,@body)))

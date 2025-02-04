@@ -23,6 +23,7 @@
    #:map-window #:map-subwindows
    #:unmap-window #:unmap-subwindows
    #:get-geometry #:set-geometry
+   #:raise-window
    #:translate-coordinates #:query-pointer
    #:set-window-background
    #:define-cursor #:undefine-cursor

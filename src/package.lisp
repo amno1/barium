@@ -39,6 +39,7 @@
    ;; Generic actions on widgets:
    #:redraw
    #:show #:hide
+   #:focus
    #:get-x #:get-y #:get-width #:get-height
    #:set-cursor #:unset-cursor
    #:get-background #:set-background
@@ -84,6 +85,8 @@
    #:destroy-widget
    #:grab-input #:ungrab-input
    ;; top-window:
+   #:set-title
+   #:raise
    #:close-window
    #:*destroy-on-close-p* #:*exit-on-close-p*
    ;; gl-area:
@@ -102,6 +105,8 @@
    #:get-hscrollbar #:get-vscrollbar
    #:get-client #:set-client
    ;; refresher:
+   #:refresher
+   #:refresh-enabled #:refresh-fun
    #:refresh-enable #:refresh-disable #:with-refresh
 
    ;; Callbacks (for specializing on derived classes)
