@@ -2,7 +2,7 @@
 
 (defvar *widget-table* nil)
 
-(defclass widget ()
+(defclass widget (event-source)
   ((xwin :initarg :xwin :accessor widget-xwin)
    (xic :initform nil :accessor widget-xic)
    (mapped :initform nil :accessor widget-mapped)
@@ -17,8 +17,7 @@
    (base-height :initform nil :initarg :base-height :accessor base-height)
    (req-width :initform nil :initarg :req-width :accessor req-width)
    (req-height :initform nil :initarg :req-height :accessor req-height)
-   (background :initarg :background :accessor widget-background)
-   (listeners :initform (make-hash-table :test 'eq) :accessor listeners)))
+   (background :initarg :background :accessor widget-background)))
 
 (defmethod print-slots ((w widget) stream)
   (with-slots (xwin parent x y width height background) w
@@ -204,47 +203,6 @@
 
 (defmethod destroy ((w widget))
   (on-event w (make-destroy-notify-event)))
-
-;; Binding listeners and emitting signals
-(defmethod bind ((w widget) evt fun)
-  (let ((ref (gensym "BIND")))
-    (push (list ref fun) (gethash evt (listeners w)))
-    ref))
-
-(defmacro with-event ((widget event slots) &body body)
-  ;; Transform slots' elements into the symbol-package of event
-  ;; to make with-event usable both within and outside of barium.
-  (let* ((evpak (symbol-package event))
-         (pak-slots (mapcar #'(lambda (s)
-                                (find-symbol (format nil "~s" s) evpak)) slots))
-         (pairs (mapcar #'list slots pak-slots)))
-    `(bind ,widget ',event
-           #'(lambda (,widget ,event)
-               (declare (ignorable ,widget))
-               (with-slots ,pairs ,event
-                 ,@body)))))
-
-(defmacro with-signal (widget signal &body body)
-  (let ((ws (if (consp widget) widget (list widget))))
-    `(let ((fn #'(lambda (,(car ws))
-                   (declare (ignorable ,(car ws)))
-                   ,@body)))
-       ,@(loop for w in ws collect `(bind ,w ,signal fn)))))
-
-(defmethod unbind ((w widget) ref)
-  (maphash #'(lambda (ev-type ev-listeners)
-               (declare (ignore ev-type))
-               (remove-if #'(lambda (li) (eq (car li) ref)) ev-listeners))
-           (listeners w)))
-
-(defmethod emit ((w widget) event)
-  (let ((event-name (class-name (class-of event))))
-    (loop for (ref fun) in (gethash event-name (listeners w)) do
-      (funcall fun w event))))
-
-(defmethod emit ((w widget) (sig symbol))
-  (loop for (ref fun) in (gethash sig (listeners w)) do
-    (funcall fun w)))
 
 ;; These are here to provide a fallback implementation,
 ;; but widgets will want to specialize on them.

@@ -23,6 +23,7 @@
      (:file "generics")
      (:file "context")
      (:file "kbd")
+     (:file "event-source")
      (:file "widget")
      (:file "scrollable")
      (:file "refresher")

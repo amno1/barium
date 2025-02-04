@@ -6,8 +6,13 @@
    #:*report-interval*
    #:*frames-per-second*
    #:with-barium
-   #:bind #:unbind #:with-event #:with-signal
-   #:emit
+
+   ;; Event source object, event handling:
+   #:event-source
+   #:emit #:bind #:unbind
+   #:with-event #:with-signal
+
+   ;; Event loop:
    #:event-loop
    #:exit-loop
 
