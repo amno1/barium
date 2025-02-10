@@ -12,6 +12,13 @@
          (img (make-instance 'image :source (test-image-path "white-queen")))
          (btn2 (make-instance 'button :parent top-win :x 280 :y 60
                                      :text "" :image img :image-scale 0.3))
+         (chkbtn (make-instance 'checkbutton :parent top-win :x 390 :y 50
+                                     :text "Batteries included"))
+         (chkbtn2 (make-instance 'checkbutton :parent top-win :x 390 :y 85
+                                              :text "Make it work"))
+         (chkbtn3 (make-instance 'checkbutton :parent top-win :x 390 :y 120
+                                              :text "All of the above!"
+                                              :mark-color #x66cdaa))
          (entry (make-instance 'entry :parent top-win :x 30 :y 200)))
     (with-event (top-win configure-notify-event (width height))
       (trace-evt top-win configure-notify-event)
@@ -43,6 +50,11 @@
              (set-width label2 220))
             ((= button 3)
              (close-window top-win))))
+    (with-signal (chkbtn chkbtn2 chkbtn3) :toggled
+      (format t "~S is now ~A~%" (get-text chkbtn) (get-checked chkbtn)))
+    (with-signal (chkbtn3) :toggled
+      (set-checked chkbtn (get-checked chkbtn3))
+      (set-checked chkbtn2 (get-checked chkbtn3)))
     (with-signal btn2 :clicked
       (trace-evt btn2 :clicked))
     (bind btn 'button-release-event #'trace-evt)

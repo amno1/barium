@@ -74,6 +74,7 @@
    #:label
    #:textview #:textedit
    #:button
+   #:checkbutton
    #:entry
    #:hscrollbar #:vscrollbar #:scrollbox
    #:gl-area
@@ -89,6 +90,8 @@
    #:raise
    #:close-window
    #:*destroy-on-close-p* #:*exit-on-close-p*
+   ;; checkbutton:
+   #:get-checked #:set-checked
    ;; gl-area:
    #:gl-make-current #:gl-swap-buffers
    ;; canvas:
@@ -130,4 +133,5 @@
    #:text-y
    #:layout-text
    #:draw-border
+   #:draw-focus-indicator
    ))

@@ -239,6 +239,14 @@ the widget's background color should be used here."
        (cairo:set-line-width cr border-width)
        (set-source-rgb cr border-color)
        (cairo:rectangle cr (+ x hw) (+ y hw)
-                        (+ x width (- hw))
-                        (+ y height (- hw)))
+                        (- width hw) (- height hw))
        (cairo:stroke-path cr)))))
+
+(defun draw-focus-indicator (cr x y width height)
+  "Using cairo context cr, draw a focus indicator occupying the rectangle
+defined by x, y, width and height."
+  (cairo:rectangle cr x y width height)
+  (cairo:set-dash cr (list 1))
+  (cairo:set-line-width cr 0.9)
+  (set-source-rgb cr #x000000)
+  (cairo:stroke-path cr))

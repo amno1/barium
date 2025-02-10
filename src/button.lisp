@@ -86,11 +86,7 @@
       (with-cairo (cr b)
         (when focus-key
           (let ((offset (if impressed 2.0 3.0)))
-            (cairo:rectangle cr 1.0 1.0 (- width offset) (- height offset)))
-          (cairo:set-dash cr (list 1))
-          (cairo:set-line-width cr 0.9)
-          (set-source-rgb cr #x000000)
-          (cairo:stroke-path cr))))))
+            (draw-focus-indicator cr 1.0 1.0 (- width offset) (- height offset))))))))
 
 (defmethod on-event :before ((b button) (e enter-notify-event))
   (setf (button-focus-mouse b) t)

@@ -34,6 +34,7 @@
      (:file "window")
      (:file "label")
      (:file "button")
+     (:file "checkbutton")
      (:file "entry")
      (:file "textview")
      (:file "textedit")
