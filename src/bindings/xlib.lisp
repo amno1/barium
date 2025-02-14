@@ -1353,17 +1353,22 @@
     ((display :pointer)
      (event (:pointer (:struct x-error-event))))
   (declare (ignorable display))
-  (restart-case
-      (with-foreign-slots ((type display-ptr serial error-code
-                                 request-code minor-code resource-id)
-                           event (:struct x-error-event))
-        (let ((message (with-foreign-pointer-as-string (m 256)
-                         (get-error-text display-ptr error-code m 256))))
-          (format t "~&X error ~s: ~a, opcode ~s . ~s, resource id ~s, serial ~s~%"
-                  error-code message request-code minor-code resource-id serial)
-          (error "X error ~s: ~a, opcode ~s . ~s, resource id ~s, serial ~s"
-                 error-code message request-code minor-code resource-id serial)))
-    (continue () :report "Continue"))
+  (with-foreign-slots ((type display-ptr serial error-code
+                             request-code minor-code resource-id)
+                       event (:struct x-error-event))
+    (cond
+      ((and (= error-code 8) (= request-code 42) (= minor-code 0))
+       ;;(format t "~&Discarding X error: BadMatch caused by XSetInputFocus~%")
+       )
+      (t
+       (restart-case
+           (let ((message (with-foreign-pointer-as-string (m 256)
+                            (get-error-text display-ptr error-code m 256))))
+             (format t "~&X error ~s: ~a, opcode ~s . ~s, resource id ~s, serial ~s~%"
+                     error-code message request-code minor-code resource-id serial)
+             (error "X error ~s: ~a, opcode ~s . ~s, resource id ~s, serial ~s"
+                    error-code message request-code minor-code resource-id serial))
+         (continue () :report "Continue")))))
   0)
 
 (defcfun ("XSetErrorHandler" set-error-handler) :int
