@@ -61,7 +61,8 @@
    (height :initarg :height :accessor context-height)
    (xim :initarg :xim :accessor context-xim)
    (props :initform (make-props) :accessor context-props)
-   (grabstack :initform nil :accessor context-grabstack)))
+   (grabstack :initform nil :accessor context-grabstack)
+   (last-event-time :initform 0 :accessor context-last-event-time)))
 
 (defmethod print-object ((ctx context) stream)
   (print-unreadable-object (ctx stream :type t)

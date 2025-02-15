@@ -196,7 +196,8 @@
 
 (defmethod focus ((w widget))
   (when (widget-mapped w)
-    (xlib:set-input-focus (context-dpy *context*) (widget-xwin w))))
+    (xlib:set-input-focus (context-dpy *context*) (widget-xwin w)
+                          (context-last-event-time *context*))))
 
 (defmethod destroy-widget ((w widget))
   (queue-destroy w))

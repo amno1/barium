@@ -13,7 +13,7 @@
 ;; Calling this 'window' results in an error:
 ;;   Cannot CHANGE-CLASS objects into CLASS metaobjects.
 ;; Why?
-(defclass top-window (container kbd-arbiter)
+(defclass top-window (kbd-arbiter container)
   ((title :initarg :title :accessor window-title)
    (popup-for :initarg :popup-for :accessor popup-for)
    (destroy-on-close-p :initarg :destroy-on-close-p :accessor destroy-on-close-p)
@@ -93,7 +93,7 @@
   (let ((dpy (context-dpy *context*))
         (xwin (widget-xwin win)))
     (xlib:set-wm-protocols dpy xwin (list "WM_DELETE_WINDOW" "WM_TAKE_FOCUS"))
-    (xlib:set-wm-hints dpy xwin :input t :initial-state :normal)
+    (xlib:set-wm-hints dpy xwin :input nil :initial-state :normal)
     (when (or popup-for transient-for)
       (setf (destroy-on-close-p win) t
             (exit-on-close-p win) nil))

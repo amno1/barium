@@ -60,7 +60,7 @@
             targets (cons w targets))
       (bump-next-id arb))))
 
-(defmethod on-event :before ((arb kbd-arbiter) (e focus-in-event))
+(defmethod focus ((arb kbd-arbiter))
   (with-slots ((last-focused kbd-last-focused)) arb
     (if last-focused
         (focus last-focused)

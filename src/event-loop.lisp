@@ -156,6 +156,10 @@ grab-stack."
      (when ,w
        ,@body)))
 
+(defun update-last-event-time (time)
+  (with-slots (last-event-time) *context*
+    (setf last-event-time (max time last-event-time))))
+
 ;; Wait for and process events from X,
 ;; but do not wait longer than until next redraw
 (defun process-events (dpy)
@@ -173,8 +177,9 @@ grab-stack."
                ((and (eql message-type wm-protos) (eql proto-evt wm-del-win))
                 (close-window w))
                ((and (eql message-type wm-protos) (eql proto-evt wm-take-focus))
-                (let ((ts (xlib:client-message-get-timestamp data)))
-                  (xlib:set-input-focus dpy win ts)))
+                (let ((time (xlib:client-message-get-timestamp data)))
+                  (update-last-event-time time)
+                  (focus w)))
                (t
                 (on-event w (make-client-message-event
                              :msgtype message-type
@@ -199,11 +204,13 @@ grab-stack."
           w (make-map-notify-event :override-redirect override-redirect))))
       (:unmap-notify (win)
        (with-widget (win w) (on-event w (make-unmap-notify-event))))
-      (:enter-notify (win mode state x y)
+      (:enter-notify (time win mode state x y)
+       (update-last-event-time time)
        (with-widget* (win w)
          (on-event
           w (make-enter-notify-event :mode mode :state state :x x :y y))))
-      (:leave-notify (win mode state x y)
+      (:leave-notify (time win mode state x y)
+       (update-last-event-time time)
        (with-widget* (win w)
          (on-event
           w (make-leave-notify-event :mode mode :state state :x x :y y))))
@@ -213,15 +220,18 @@ grab-stack."
       (:focus-out (win mode detail)
        (with-widget* (win w)
          (on-event w (make-focus-out-event :mode mode :detail detail))))
-      (:button-press (win state button x y)
+      (:button-press (time win state button x y)
+       (update-last-event-time time)
        (with-widget* (win w)
          (on-event
           w (make-button-press-event :state state :button button :x x :y y))))
-      (:button-release (win state button x y)
+      (:button-release (time win state button x y)
+       (update-last-event-time time)
        (with-widget* (win w)
          (on-event
           w (make-button-release-event :state state :button button :x x :y y))))
-      (:key-press (win state keycode x y)
+      (:key-press (time win state keycode x y)
+       (update-last-event-time time)
        (with-widget* (win w)
          (if (widget-xic w)
              (unless (xlib:filter-event evt win)
@@ -234,13 +244,15 @@ grab-stack."
                (on-event w (make-key-press-event
                             :state state :keycode keycode :keysym keysym
                             :text text :x x :y y))))))
-      (:key-release (win state keycode x y)
+      (:key-release (time win state keycode x y)
+       (update-last-event-time time)
        (with-widget* (win w)
          (multiple-value-bind (text keysym) (xlib:lookup-string evt)
            (on-event w (make-key-release-event
                         :state state :keycode keycode :keysym keysym
                         :text text :x x :y y)))))
-      (:motion-notify (win state x y)
+      (:motion-notify (time win state x y)
+       (update-last-event-time time)
        (with-widget* (win w)
          (on-event
           w (make-motion-notify-event :state state :x x :y y)))))))
