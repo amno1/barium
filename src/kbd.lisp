@@ -1,3 +1,7 @@
+;;;; This file is part of the Barium toolkit.
+;;;; Copyright (C) 2025 Tom Szilagyi
+;;;; SPDX-License-Identifier: MIT
+
 (in-package #:barium)
 
 ;; Base class for widgets that take part in the focus cycle

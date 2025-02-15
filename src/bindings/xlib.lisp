@@ -1,6 +1,7 @@
-;;;; -*- Mode: Lisp; Syntax: ANSI-Common-Lisp; Base: 10; indent-tabs-mode: nil -*-
+;;;; This file is part of the Barium toolkit.
+;;;; Copyright (C) 2025 Tom Szilagyi
+;;;; SPDX-License-Identifier: MIT
 
-;;; Xlib bindings
 (in-package #:xlib)
 
 (defun our-symbol (sym)

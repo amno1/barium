@@ -1,6 +1,7 @@
-;;;; -*- Mode: Lisp; Syntax: ANSI-Common-Lisp; Base: 10; indent-tabs-mode: nil -*-
+;;;; This file is part of the Barium toolkit.
+;;;; Copyright (C) 2025 Tom Szilagyi
+;;;; SPDX-License-Identifier: MIT
 
-;;; GLX bindings
 (in-package #:glx)
 
 (define-foreign-library opengl

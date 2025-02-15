@@ -1,3 +1,7 @@
+;;;; This file is part of the Barium toolkit.
+;;;; Copyright (C) 2025 Tom Szilagyi
+;;;; SPDX-License-Identifier: MIT
+
 (asdf:defsystem #:barium
   :license "BSD"
   :version "0.1"

@@ -1,3 +1,7 @@
+;;;; This file is part of the Barium toolkit.
+;;;; Copyright (C) 2025 Tom Szilagyi
+;;;; SPDX-License-Identifier: MIT
+
 (in-package #:barium)
 
 ;; Holds image data read from a PNG image file on a Cairo surface.
