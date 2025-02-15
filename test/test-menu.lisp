@@ -28,14 +28,16 @@
       ("GL shader-vao" . #'test-gl-shader-vao-body))))
 
 (defun test-menu ()
-  (sb-profile:unprofile)
-  (sb-profile:profile
-   cairo:paint cairo:stroke-path cairo:fill-path cairo:rectangle
-   cairo:select-font-face cairo:text-extents cairo:show-text
-   cairo:image-surface-create cairo:image-surface-create-from-png
-   ba::process-events bind unbind emit ba::on-event
-   ba::layout ba::draw ba::get-widget ba::set-geometry
-   gl-make-current gl-swap-buffers)
+  #+sbcl
+  (progn
+    (sb-profile:unprofile)
+    (sb-profile:profile
+     cairo:paint cairo:stroke-path cairo:fill-path cairo:rectangle
+     cairo:select-font-face cairo:text-extents cairo:show-text
+     cairo:image-surface-create cairo:image-surface-create-from-png
+     ba::process-events bind unbind emit ba::on-event
+     ba::layout ba::draw ba::get-widget ba::set-geometry
+     gl-make-current gl-swap-buffers))
 
   (with-barium ()
     (let* ((top-win (make-instance 'top-window :title "Barium test"))
@@ -63,5 +65,7 @@
       (show top-win)
       (event-loop)))
 
-  (sb-profile:report)
-  (sb-profile:reset))
+  #+sbcl
+  (progn
+    (sb-profile:report)
+    (sb-profile:reset)))

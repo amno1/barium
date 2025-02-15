@@ -13,7 +13,6 @@ sbcl --load quicklisp.lisp
 cd ~/quicklisp/local-projects
 ln -s /home/tom/src/barium .
 ln -s /home/tom/src/cl-opengl .
-ln -s /home/tom/src/cl-xcb-xlib .
 
 rlwrap sbcl
 * (ql:quickload :barium-test)

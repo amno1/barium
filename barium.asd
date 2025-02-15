@@ -5,7 +5,7 @@
 (asdf:defsystem #:barium
   :license "BSD"
   :version "0.1"
-  :description "An X toolkit with OpenGL for Common Lisp"
+  :description "An X Window System toolkit for Common Lisp"
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
   :depends-on (:cffi :trivial-garbage)
   :components

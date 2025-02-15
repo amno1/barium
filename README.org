@@ -1,15 +1,15 @@
-#+TITLE: Barium
+#+TITLE: The Barium Toolkit
 #+OPTIONS: author:nil timestamp:nil toc:nil num:nil val:nil html-style:nil H:3 ^:{}
 #+HTML_HEAD: <link rel="stylesheet" type="text/css" href="doc/org.css"/>
 
 #+BEGIN_CENTER
-*An X toolkit with OpenGL support for Common Lisp*
+*An X Window System toolkit for Common Lisp*
 
 Homepage: [[https://tomscii.sig7.se/barium]] \\
 Source: [[https://git.hq.sig7.se/barium.git]]
 #+END_CENTER
 
-Barium is an X widget toolkit, intended to aid the creation of desktop
+Barium is an X widget toolkit intended to aid the creation of desktop
 application graphical user interfaces (GUIs). In this capacity, it is
 similar to many others such as Xwt, Motif, Gtk, Qt, Tcl/tk, etc. What
 makes Barium a bit special is a combination of two properties:
@@ -19,8 +19,8 @@ makes Barium a bit special is a combination of two properties:
    for an existing non-lisp GUI toolkit. As a consequence, Barium:
    - has a simple, lispy API;
    - has no real library dependencies;
-   - works on every platform where Common Lisp and the X window
-     system are adequately supported;
+   - works on every platform where Common Lisp and the X Window
+     System are adequately supported;
    - has its own look and feel.
 
 2. Barium provides first class OpenGL support, allowing the creation
@@ -28,18 +28,28 @@ makes Barium a bit special is a combination of two properties:
    OpenGL rendering surfaces in the same toplevel window. Barium has
    seamless support for multiple concurrent OpenGL rendering contexts.
 
-Barium is aimed at use cases where the above properties play a
-significant role; it is not trying to satisfy everyone. In particular,
-it is geared towards exploratory GUIs for scientific applications
-where the availability of high performance, hardware-accelerated
-rendering (OpenGL) is important, but so is the ability to dynamically
-create a GUI containing "traditional" widgets, updated on-the-fly in
-the usual style of incremental Lisp development. Traditional widgets
-are rendered using Cairo.
+Barium is aimed at use cases where the above properties play a crucial
+role; it is not trying to satisfy everyone. In particular, Barium is
+geared towards exploratory GUIs for scientific applications where the
+availability of high performance, hardware-accelerated rendering
+(OpenGL) is important, but so is the ability to dynamically create a
+GUI containing "traditional" widgets, updated on-the-fly in the usual
+style of incremental Lisp development. Regular (non-GL) widgets are
+rendered using Cairo.
 
 Barium is created to serve the author's own needs and is released to
-the public under a BSD license. Please refer to the file LICENSE for
-the full text of the license.
+the public under the MIT license. Contributions are accepted subject
+to the same license. Please refer to the file LICENSE for the full
+text of the license.
+
+* Features and development status
+
+At the moment, *the Barium toolkit is highly experimental*. Please *do
+not* build on it with the expectation that any of the exposed
+interfaces will remain stable.  Rather, at this point Barium acts as a
+research vehicle and is at the same time gradually gaining features
+(widgets and other capabilities), incrementally added as the need for
+them arises. This work is far from complete.
 
 * Installation
 
@@ -48,6 +58,12 @@ component provided by all Common Lisp implementations) and the actual
 shared libraries used to access the X window system, Cairo and OpenGL
 (on Linux, these files have names such as =libX11.so=, =libcairo.so=
 and =libGL.so=).
+
+Note that Barium does not use or otherwise depend on CLX, the "de
+facto" standard Lisp interface to the X Window System (chiefly because
+CLX does not seem to have adequate support for extensions such as GLX,
+required for Barium's OpenGL support). Barium uses its own thin layer
+of CFFI bindings to all platform libraries, including Xlib.
 
 Barium provides first-class support for creating widgets that contain
 an OpenGL context. However, to actually invoke OpenGL functions from
@@ -66,6 +82,10 @@ Assuming SBCL on Linux with Quicklisp already set up:
 4. Optional, to run demo/test programs:
    : (ql:quickload :barium-test)
    : (ba-test:test-menu)
+
+Barium is known to work with at least SBCL and CCL. Other conforming,
+modern Common Lisp implementations should work as well, but are not
+tested.
 
 * Known issues
 
