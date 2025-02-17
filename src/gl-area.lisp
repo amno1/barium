@@ -52,7 +52,6 @@
     (glx:swap-buffers (context-dpy *context*) (widget-xwin gl))))
 
 (defmethod on-event ((gl gl-area) (e map-notify-event))
-  (call-next-method)
   (gl-make-current gl))
 
 (defmethod on-event :before ((gl gl-area) (e resize-event))

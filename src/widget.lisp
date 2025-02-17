@@ -35,7 +35,7 @@
 (defmethod initialize-instance :around
     ((w widget)
      &rest args
-     &key (x 0) (y 0) req-x req-y (width 1) (height 1) base-width base-height
+     &key (x 0) (y 0) req-x req-y width height base-width base-height
        background (border-width 0) (border-color #x000000) depth visual colormap
        event-flags)
 
@@ -46,10 +46,12 @@
           (getf args :y) y
           (getf args :req-x) (or req-x x)
           (getf args :req-y) (or req-y y)
-          (getf args :width) (or width base-width)
-          (getf args :height) (or height base-height)
-          (getf args :base-width) (or base-width width)
-          (getf args :base-height) (or base-height height)
+          (getf args :width) (or width base-width 1)
+          (getf args :height) (or height base-height 1)
+          (getf args :base-width) (or base-width width 1)
+          (getf args :base-height) (or base-height height 1)
+          (getf args :req-width) width
+          (getf args :req-height) height
           (getf args :background) (or background
                                       (get-prop-value :ui.widget.background))
           (getf args :border-width) border-width
@@ -67,7 +69,7 @@
        override-redirect event-flags)
   (let ((xwid (xlib:create-window
                (context-dpy *context*) (widget-xwin parent)
-               x y (or width base-width) (or height base-height)
+               x y (or width base-width 1) (or height base-height 1)
                background border-width border-color
                depth visual colormap override-redirect event-flags)))
     (setf (widget-xwin w) xwid
@@ -258,10 +260,10 @@
   (remhash (widget-xwin w) *widget-table*)
   (setf (widget-xwin w) nil))
 
-(defmethod on-event ((w widget) (e map-notify-event))
+(defmethod on-event :before ((w widget) (e map-notify-event))
   (setf (widget-mapped w) t))
 
-(defmethod on-event ((w widget) (e unmap-notify-event))
+(defmethod on-event :before ((w widget) (e unmap-notify-event))
   (setf (widget-mapped w) nil))
 
 (defmethod on-event ((w widget) (e exposure-event))

@@ -132,8 +132,9 @@
            (height (base-height (grid win)))
            (x (round (/ (- (context-width *context*) width) 2)))
            (y (round (/ (- (context-height *context*) height) 2))))
-      (set-x win x)
-      (set-y win y)
+      (unless (popup-for win)
+        (set-x win x)
+        (set-y win y))
       (setf (base-width win) width
             (base-height win) height)
       (set-geometry win)))

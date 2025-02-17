@@ -138,4 +138,5 @@
    #:layout-text
    #:draw-border
    #:draw-focus-indicator
+   #:popup-choice-dialog
    ))

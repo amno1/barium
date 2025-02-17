@@ -99,7 +99,9 @@
     (let* ((top-win (make-instance 'top-window :width 300 :height 300
                                                :title "Barium test"))
            (btn (make-instance 'button :parent top-win :x 30 :y 130
-                                       :text "Create transient window")))
+                                       :text "Create transient window"))
+           (btn2 (make-instance 'button :parent top-win :x 30 :y 200
+                                       :text "Open popup dialog")))
 
       (make-instance 'label :parent top-win :x 30 :y 50
                             :text "Right-click for popup window")
@@ -113,6 +115,14 @@
           (with-event (trwin close-event ())
             (format t "Transient window closed~%"))
           (show trwin)))
+
+      (with-signal btn2 :clicked
+        (format t "User says: ")
+        (popup-choice-dialog top-win #x0000aa #xfff0b0
+                             "Have You Ever Been Experienced?"
+                             "Yes" #'(lambda () (format t "Yes~%"))
+                             "No" #'(lambda () (format t "No~%"))
+                             "No idea" #'(lambda () (format t "No idea~%"))))
 
       (with-event (top-win button-press-event (button x y))
         (cond ((= button 3)
