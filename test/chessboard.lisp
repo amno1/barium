@@ -185,9 +185,10 @@
   (draw-pieces b))
 
 (define-barium-test test-chessboard ()
-  (let* ((top-win (make-instance 'top-window :title "Barium test"))
-         (board (make-instance 'chessboard :parent top-win))
-         (close (make-instance 'button :parent top-win :text "Close")))
+  (with-objects ()
+      ((top-win top-window :title "Barium test")
+       (board chessboard :parent top-win)
+       (close button :parent top-win :text "Close"))
 
     (grid-attach board 0 0)
     (grid-attach close 1 0)

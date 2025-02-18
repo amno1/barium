@@ -5,12 +5,13 @@
 (in-package #:barium-test)
 
 (define-barium-test test-scrollbar ()
-  (let* ((top-win (make-instance 'top-window :title "Barium test"))
-         (canvas (make-instance 'canvas :parent top-win :x 0 :y 0
-                                        :width 400 :height 400
-                                        :buffered t)) ;; for code coverage
-         (vscroll (make-instance 'vscrollbar :parent top-win :width 20 :step 5))
-         (close (make-instance 'button :parent top-win :text "Close")))
+  (with-objects ()
+      ((top-win top-window :title "Barium test")
+       (canvas canvas :parent top-win :x 0 :y 0
+                      :width 400 :height 400
+                      :buffered t) ;; for code coverage
+       (vscroll vscrollbar :parent top-win :width 20 :step 5)
+       (close button :parent top-win :text "Close"))
 
     (flet
         ((update ()

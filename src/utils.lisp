@@ -4,6 +4,8 @@
 
 (in-package #:barium)
 
+;; Internal helper functions
+
 (defun count-evt (tab evt)
   (let ((cnt (or (gethash evt tab) 0)))
     (setf (gethash evt tab) (1+ cnt))))

@@ -5,22 +5,21 @@
 (in-package #:barium-test)
 
 (define-barium-test test-fonts ()
-  (let* ((dpy (ba::context-dpy ba::*context*))
-         (screen (ba::context-screen ba::*context*))
-         (fnames (xft:list-font-names dpy screen))
-         (page-size 25)
-         (page 0)
-         nrs
-         labels
-         (top-win (make-instance 'top-window :title "Barium test"))
-         (caption (make-instance 'label
-                                 :parent top-win :padding 8
-                                 :font (make-font :family "liberation mono")
-                                 :x-align :center :color #x2020a0
-                                 :background #xf0e0d0))
-         (prev (make-instance 'button :parent top-win :text "Prev"))
-         (next (make-instance 'button :parent top-win :text "Next"))
-         (close (make-instance 'button :parent top-win :text "Close")))
+  (with-objects
+      ((dpy (ba::context-dpy ba::*context*))
+       (screen (ba::context-screen ba::*context*))
+       (fnames (xft:list-font-names dpy screen))
+       (page-size 25)
+       (page 0)
+       nrs
+       labels)
+      ((top-win top-window :title "Barium test")
+       (caption label :parent top-win :padding 8
+                      :font (make-font :family "liberation mono")
+                      :x-align :center :color #x2020a0 :background #xf0e0d0)
+       (prev button :parent top-win :text "Prev")
+       (next button :parent top-win :text "Next")
+       (close button :parent top-win :text "Close"))
 
     (flet
         ((update-page ()
@@ -53,12 +52,12 @@
       (grid-col-configure top-win 3 :weight 1)
 
       (loop for ix from 0 below page-size do
-        (let ((nr (make-instance 'label :parent top-win :text " " :padding 1
-                                        :x-align :right :y-align :bottom))
-              (label (make-instance 'label :parent top-win
-                                           :background #xffffff :padding 1
-                                           :y-align :bottom))
-              (row (+ ix 2)))
+        (with-objects
+            ((row (+ ix 2)))
+            ((nr label :parent top-win :text " " :padding 1
+                       :x-align :right :y-align :bottom)
+             (label label :parent top-win :background #xffffff :padding 1
+                          :y-align :bottom))
           (setf nrs (append nrs (list nr)))
           (setf labels (append labels (list label)))
           (grid-attach nr row 0)

@@ -5,19 +5,20 @@
 (in-package #:barium-test)
 
 (define-barium-test test-container ()
-  (let* ((top-win (make-instance 'top-window :title "Barium test"))
+  (with-objects ()
+      ((top-win top-window :title "Barium test")
 
-         (c1 (make-instance 'container :parent top-win))
-         (b1 (make-instance 'button :parent c1 :text "1"))
-         (b2 (make-instance 'button :parent c1 :text "2"))
-         (b3 (make-instance 'button :parent c1 :text "3"))
+       (c1 container :parent top-win)
+       (b1 button :parent c1 :text "1")
+       (b2 button :parent c1 :text "2")
+       (b3 button :parent c1 :text "3")
 
-         (c2 (make-instance 'container :parent top-win))
-         (ba (make-instance 'button :parent c2 :text "A"))
-         (bb (make-instance 'button :parent c2 :text "B"))
-         (bc (make-instance 'button :parent c2 :text "C"))
+       (c2 container :parent top-win)
+       (ba button :parent c2 :text "A")
+       (bb button :parent c2 :text "B")
+       (bc button :parent c2 :text "C")
 
-         (close (make-instance 'button :parent top-win :text "Close")))
+       (close button :parent top-win :text "Close"))
 
     (grid-attach c1 1 1)
     (grid-attach c2 1 2)

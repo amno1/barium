@@ -6,10 +6,11 @@
   (:nicknames #:ba)
   (:use #:cl)
   (:export
-   ;; Top-level symbols and library calls:
+   ;; Top-level symbols and library calls & macros:
    #:*report-interval*
    #:*frames-per-second*
    #:with-barium
+   #:with-objects
 
    ;; Event source object, event handling:
    #:event-source

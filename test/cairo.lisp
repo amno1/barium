@@ -40,15 +40,12 @@
 
 
 (define-barium-test test-cairo ()
-  (let* ((top-win (make-instance 'top-window :width 400 :height 430
-                                             :title "Barium test"))
-         (canvas (make-instance 'canvas :parent top-win :x 0 :y 0
-                                        :width 400 :height 400
-                                        :buffered t)) ;; for code coverage
-         (button (make-instance 'button :parent top-win :x 0 :y 400
-                                        :text "Draw!"))
-         (close (make-instance 'button :parent top-win :x 200 :y 400
-                                       :text "Close")))
+  (with-objects ()
+      ((top-win top-window :width 400 :height 430 :title "Barium test")
+       (canvas canvas :parent top-win :x 0 :y 0 :width 400 :height 400
+                      :buffered t) ;; for code coverage
+       (button button :parent top-win :x 0 :y 400 :text "Draw!")
+       (close button :parent top-win :x 200 :y 400 :text "Close"))
 
     (flet
         ((update ()
@@ -132,13 +129,13 @@
       (close-window top-win))))
 
 (define-barium-test test-cairo-image ()
-  (let* ((top-win (make-instance 'top-window :title "Barium test"))
-         (canvas (make-instance 'canvas :parent top-win
-                                        :width 300 :height 300))
-         (button (make-instance 'button :parent top-win :text "Swap!"))
-         (close (make-instance 'button :parent top-win :text "Close"))
-         (path (test-image-path "Image1"))
-         (image (make-instance 'image :source path)))
+  (with-objects
+      ((path (test-image-path "Image1")))
+      ((top-win top-window :title "Barium test")
+       (canvas canvas :parent top-win :width 300 :height 300)
+       (button button :parent top-win :text "Swap!")
+       (close button :parent top-win :text "Close")
+       (image image :source path))
 
     (with-signal canvas :draw
       (with-cairo (cr canvas)

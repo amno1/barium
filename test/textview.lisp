@@ -26,41 +26,34 @@
   (nth (random (length *words*)) *words*))
 
 (define-barium-test test-textview ()
-  (let* ((top-win (make-instance 'top-window :width 600 :height 430
-                                             :title "Barium test"))
-         (button-bar (make-instance 'container :parent top-win))
-         (lxa (make-instance 'label :parent button-bar :text "x-align"
-                                    :x-align :right :padding 5))
-         (bxl (make-instance 'button :parent button-bar :text ":left"))
-         (bxc (make-instance 'button :parent button-bar :text ":center"))
-         (bxr (make-instance 'button :parent button-bar :text ":right"))
+  (with-objects ()
+      ((top-win top-window :width 600 :height 430 :title "Barium test")
+       (button-bar container :parent top-win)
+       (lxa label :parent button-bar :text "x-align" :x-align :right :padding 5)
+       (bxl button :parent button-bar :text ":left")
+       (bxc button :parent button-bar :text ":center")
+       (bxr button :parent button-bar :text ":right")
 
-         (lya (make-instance 'label :parent button-bar :text "y-align"
-                                    :x-align :right :padding 5))
-         (byt (make-instance 'button :parent button-bar :text ":top"))
-         (bym (make-instance 'button :parent button-bar :text ":middle"))
-         (byb (make-instance 'button :parent button-bar :text ":bottom"))
+       (lya label :parent button-bar :text "y-align" :x-align :right :padding 5)
+       (byt button :parent button-bar :text ":top")
+       (bym button :parent button-bar :text ":middle")
+       (byb button :parent button-bar :text ":bottom")
 
-         (lwr (make-instance 'label :parent button-bar :text "wrap"
-                                    :x-align :right :padding 5))
-         (bwn (make-instance 'button :parent button-bar :text ":none"))
-         (bww (make-instance 'button :parent button-bar :text ":word"))
-         (bwc (make-instance 'button :parent button-bar :text ":char"))
+       (lwr label :parent button-bar :text "wrap" :x-align :right :padding 5)
+       (bwn button :parent button-bar :text ":none")
+       (bww button :parent button-bar :text ":word")
+       (bwc button :parent button-bar :text ":char")
 
-         (lpd (make-instance 'label :parent button-bar :text "padding"
-                                    :x-align :right :padding 5))
-         (bp0 (make-instance 'button :parent button-bar :text "0"))
-         (bp5 (make-instance 'button :parent button-bar :text "5"))
-         (bp20 (make-instance 'button :parent button-bar :text "20"))
+       (lpd label :parent button-bar :text "padding" :x-align :right :padding 5)
+       (bp0 button :parent button-bar :text "0")
+       (bp5 button :parent button-bar :text "5")
+       (bp20 button :parent button-bar :text "20")
 
-         (tv (make-instance 'textview
-                            :parent top-win :background #xffffdd
-                            :font (make-font :family "Arial" :size 24)))
+       (tv textview :parent top-win :background #xffffdd
+                    :font (make-font :family "Arial" :size 24))
 
-         (button (make-instance 'button :parent top-win :x 0 :y 400
-                                        :text "Blah!"))
-         (close (make-instance 'button :parent top-win :x 200 :y 400
-                                       :text "Close")))
+       (button button :parent top-win :x 0 :y 400 :text "Blah!")
+       (close button :parent top-win :x 200 :y 400 :text "Close"))
 
     (flet
         ((update ()

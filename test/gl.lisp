@@ -5,9 +5,10 @@
 (in-package #:barium-test)
 
 (define-barium-test test-gl ()
-  (let* ((top-win (make-instance 'top-window :title "Barium test"))
-         (gl-area (make-instance 'gl-area :parent top-win))
-         (close (make-instance 'button :parent top-win :text "Close")))
+  (with-objects ()
+      ((top-win top-window :title "Barium test")
+       (gl-area gl-area :parent top-win)
+       (close button :parent top-win :text "Close"))
 
     (grid-attach gl-area 0 0)
     (grid-attach close 1 0)
@@ -40,19 +41,17 @@
     (show top-win)))
 
 (define-barium-test test-gl-2 ()
-  (let* ((tw1 (make-instance 'top-window :title "Barium test"
-                                         :x :random :y :random))
-         (gl1 (make-instance 'gl-area :parent tw1))
-         (cl1 (make-instance 'button :parent tw1 :text "Close"))
-         (tw2 (make-instance 'top-window :title "Barium test"
-                                         :x :random :y :random))
-         (gl2 (make-instance 'gl-area :parent tw2))
-         (cl2 (make-instance 'button :parent tw2 :text "Close"))
-         (tw3 (make-instance 'top-window :title "Barium test"
-                                         :x :random :y :random))
-         (label (make-instance 'label :parent tw3 :text "Non-GL window"
-                                      :x-align :center :y-align :center))
-         (cl3 (make-instance 'button :parent tw3 :text "Close")))
+  (with-objects ()
+      ((tw1 top-window :title "Barium test" :x :random :y :random)
+       (gl1 gl-area :parent tw1)
+       (cl1 button :parent tw1 :text "Close")
+       (tw2 top-window :title "Barium test" :x :random :y :random)
+       (gl2 gl-area :parent tw2)
+       (cl2 button :parent tw2 :text "Close")
+       (tw3 top-window :title "Barium test" :x :random :y :random)
+       (label label :parent tw3 :text "Non-GL window"
+                    :x-align :center :y-align :center)
+       (cl3 button :parent tw3 :text "Close"))
 
     (grid-attach gl1 0 0)
     (grid-attach cl1 1 0)

@@ -74,6 +74,12 @@
       (format stream "DPY:~S=~A SCR:~A=~A ~Ax~A ROOT=~A"
               display dpy screen scr width height root))))
 
+(defmacro with-objects (let-pairs obj-pairs &body body)
+  `(let* (,@let-pairs
+          ,@(loop for (var . (class . args)) in obj-pairs
+                  collect `(,var (make-instance ',class ,@args))))
+     ,@body))
+
 (defmacro with-barium (() &body body)
   `(xlib:with-current-display dpy
      (let* ((screen (xlib:default-screen dpy))

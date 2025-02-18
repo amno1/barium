@@ -112,21 +112,21 @@
           (gl:vertex (* r0 (cos angle)) (* r0 (sin angle)) (* width 0.5)))))))
 
 (define-barium-test test-gl-gears ()
-  (let* ((top-win (make-instance 'top-window :title "Barium test"))
-         (gl-area (make-instance 'gl-area :parent top-win))
-         (xp (make-instance 'button :parent top-win :text "X+"))
-         (xn (make-instance 'button :parent top-win :text "X-"))
-         (yp (make-instance 'button :parent top-win :text "Y+"))
-         (yn (make-instance 'button :parent top-win :text "Y-"))
-         (zp (make-instance 'button :parent top-win :text "Z+"))
-         (zn (make-instance 'button :parent top-win :text "Z-"))
-         (close (make-instance 'button :parent top-win :text "Close"))
-
-         (view-rotx 20.0)
-         (view-roty 30.0)
-         (view-rotz 0.0)
-         gear1 gear2 gear3
-         (angle 0.0))
+  (with-objects
+      ((view-rotx 20.0)
+       (view-roty 30.0)
+       (view-rotz 0.0)
+       gear1 gear2 gear3
+       (angle 0.0))
+      ((top-win top-window :title "Barium test")
+       (gl-area gl-area :parent top-win)
+       (xp button :parent top-win :text "X+")
+       (xn button :parent top-win :text "X-")
+       (yp button :parent top-win :text "Y+")
+       (yn button :parent top-win :text "Y-")
+       (zp button :parent top-win :text "Z+")
+       (zn button :parent top-win :text "Z-")
+       (close button :parent top-win :text "Close"))
 
     (grid-attach gl-area 0 0 :colspan 6)
     (grid-attach xp 1 0)

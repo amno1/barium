@@ -11,17 +11,17 @@
 (defparameter *max-edges* 100)
 
 (define-barium-test test-gl-array ()
-  (let* ((edges 5)
-         (top-win (make-instance 'top-window :title "Barium test"))
-         (gl-area (make-instance 'gl-area :parent top-win))
-         (less (make-instance 'button :parent top-win :text "Less"))
-         (count (make-instance 'label :parent top-win :padding 1
-                                      :x-align :center
-                                      :background #xffffff))
-         (more (make-instance 'button :parent top-win :text "More"))
-         (close (make-instance 'button :parent top-win :text "Close"))
-         (vertex-array (gl:alloc-gl-array '(:struct position-color) *max-edges*))
-         (indices-array (gl:alloc-gl-array :unsigned-short (* 2 *max-edges*))))
+  (with-objects
+      ((edges 5)
+       (vertex-array (gl:alloc-gl-array '(:struct position-color) *max-edges*))
+       (indices-array (gl:alloc-gl-array :unsigned-short (* 2 *max-edges*))))
+      ((top-win top-window :title "Barium test")
+       (gl-area gl-area :parent top-win)
+       (less button :parent top-win :text "Less")
+       (count label :parent top-win :padding 1 :x-align :center
+                    :background #xffffff)
+       (more button :parent top-win :text "More")
+       (close button :parent top-win :text "Close"))
 
     (flet
         ((update ()
