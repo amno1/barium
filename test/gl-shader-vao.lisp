@@ -217,16 +217,16 @@ void main()
 
 (define-barium-test test-gl-shader-vao ()
   (with-objects ()
-      ((top-win top-window :title "Barium test")
-       (gl-area gl-area :parent top-win)
-       (close button :parent top-win :text "Close")
+      ((win window :title "Barium test")
+       (gl-area gl-area :parent win)
+       (close button :parent win :text "Close")
        (sv shader-vao))
 
     (grid-attach gl-area 0 0)
     (grid-attach close 1 0)
 
-    (grid-col-configure top-win 0 :weight 1 :min-size 300)
-    (grid-row-configure top-win 0 :weight 1 :min-size 300)
+    (grid-col-configure win 0 :weight 1 :min-size 300)
+    (grid-row-configure win 0 :weight 1 :min-size 300)
 
     (with-event (gl-area resize-event (width height))
       (reshape sv width height))
@@ -239,9 +239,9 @@ void main()
       (refresh-enable gl-area))
 
     (with-signal close :clicked
-      (close-window top-win))
+      (close-window win))
 
-    (with-signal top-win :close
+    (with-signal win :close
       (gl-make-current gl-area)
       (fini sv))
 
@@ -249,4 +249,4 @@ void main()
       (tick sv)
       (redraw gl-area))
 
-    (show top-win)))
+    (show win)))

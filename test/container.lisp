@@ -6,19 +6,19 @@
 
 (define-barium-test test-container ()
   (with-objects ()
-      ((top-win top-window :title "Barium test")
+      ((win window :title "Barium test")
 
-       (c1 container :parent top-win)
+       (c1 container :parent win)
        (b1 button :parent c1 :text "1")
        (b2 button :parent c1 :text "2")
        (b3 button :parent c1 :text "3")
 
-       (c2 container :parent top-win)
+       (c2 container :parent win)
        (ba button :parent c2 :text "A")
        (bb button :parent c2 :text "B")
        (bc button :parent c2 :text "C")
 
-       (close button :parent top-win :text "Close"))
+       (close button :parent win :text "Close"))
 
     (grid-attach c1 1 1)
     (grid-attach c2 1 2)
@@ -32,10 +32,10 @@
     (grid-attach bb 2 1)
     (grid-attach bc 3 1)
 
-    (grid-col-configure top-win 1 :weight 1)
-    (grid-col-configure top-win 2 :weight 1)
-    (grid-row-configure top-win 1 :weight 1)
-    (grid-row-configure top-win 2 :weight 0)
+    (grid-col-configure win 1 :weight 1)
+    (grid-col-configure win 2 :weight 1)
+    (grid-row-configure win 1 :weight 1)
+    (grid-row-configure win 2 :weight 0)
 
     (grid-col-configure c1 1 :weight 1)
     (grid-col-configure c1 2 :weight 1)
@@ -46,6 +46,6 @@
     (grid-row-configure c2 3 :weight 1)
 
     (with-signal close :clicked
-      (close-window top-win))
+      (close-window win))
 
-    (show top-win)))
+    (show win)))

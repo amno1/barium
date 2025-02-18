@@ -41,11 +41,11 @@
 
 (define-barium-test test-cairo ()
   (with-objects ()
-      ((top-win top-window :width 400 :height 430 :title "Barium test")
-       (canvas canvas :parent top-win :x 0 :y 0 :width 400 :height 400
+      ((win window :width 400 :height 430 :title "Barium test")
+       (canvas canvas :parent win :x 0 :y 0 :width 400 :height 400
                       :buffered t) ;; for code coverage
-       (button button :parent top-win :x 0 :y 400 :text "Draw!")
-       (close button :parent top-win :x 200 :y 400 :text "Close"))
+       (button button :parent win :x 0 :y 400 :text "Draw!")
+       (close button :parent win :x 200 :y 400 :text "Close"))
 
     (flet
         ((update ()
@@ -118,23 +118,23 @@
     (grid-attach button 1 0)
     (grid-attach close 1 1)
 
-    (grid-col-configure top-win 0 :weight 1 :min-size 100)
-    (grid-col-configure top-win 1 :weight 1 :min-size 100)
-    (grid-row-configure top-win 0 :weight 1 :min-size 30)
-    (grid-row-configure top-win 1 :weight 0 :min-size 30)
+    (grid-col-configure win 0 :weight 1 :min-size 100)
+    (grid-col-configure win 1 :weight 1 :min-size 100)
+    (grid-row-configure win 0 :weight 1 :min-size 30)
+    (grid-row-configure win 1 :weight 0 :min-size 30)
 
-    (show top-win)
+    (show win)
 
     (with-signal close :clicked
-      (close-window top-win))))
+      (close-window win))))
 
 (define-barium-test test-cairo-image ()
   (with-objects
       ((path (test-image-path "Image1")))
-      ((top-win top-window :title "Barium test")
-       (canvas canvas :parent top-win :width 300 :height 300)
-       (button button :parent top-win :text "Swap!")
-       (close button :parent top-win :text "Close")
+      ((win window :title "Barium test")
+       (canvas canvas :parent win :width 300 :height 300)
+       (button button :parent win :text "Swap!")
+       (close button :parent win :text "Close")
        (image image :source path))
 
     (with-signal canvas :draw
@@ -159,12 +159,12 @@
     (grid-attach button 1 0)
     (grid-attach close 1 1)
 
-    (grid-col-configure top-win 0 :weight 1 :min-size 100)
-    (grid-col-configure top-win 1 :weight 1 :min-size 100)
-    (grid-row-configure top-win 0 :weight 1 :min-size 30)
-    (grid-row-configure top-win 1 :weight 0 :min-size 30)
+    (grid-col-configure win 0 :weight 1 :min-size 100)
+    (grid-col-configure win 1 :weight 1 :min-size 100)
+    (grid-row-configure win 0 :weight 1 :min-size 30)
+    (grid-row-configure win 1 :weight 0 :min-size 30)
 
-    (show top-win)
+    (show win)
 
     (with-signal close :clicked
-      (close-window top-win))))
+      (close-window win))))

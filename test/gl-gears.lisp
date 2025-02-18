@@ -118,15 +118,15 @@
        (view-rotz 0.0)
        gear1 gear2 gear3
        (angle 0.0))
-      ((top-win top-window :title "Barium test")
-       (gl-area gl-area :parent top-win)
-       (xp button :parent top-win :text "X+")
-       (xn button :parent top-win :text "X-")
-       (yp button :parent top-win :text "Y+")
-       (yn button :parent top-win :text "Y-")
-       (zp button :parent top-win :text "Z+")
-       (zn button :parent top-win :text "Z-")
-       (close button :parent top-win :text "Close"))
+      ((win window :title "Barium test")
+       (gl-area gl-area :parent win)
+       (xp button :parent win :text "X+")
+       (xn button :parent win :text "X-")
+       (yp button :parent win :text "Y+")
+       (yn button :parent win :text "Y-")
+       (zp button :parent win :text "Z+")
+       (zn button :parent win :text "Z-")
+       (close button :parent win :text "Close"))
 
     (grid-attach gl-area 0 0 :colspan 6)
     (grid-attach xp 1 0)
@@ -138,8 +138,8 @@
     (grid-attach close 2 0 :colspan 6)
 
     (loop for i below 6 do
-      (grid-col-configure top-win i :weight 1 :min-size (/ 300 6)))
-    (grid-row-configure top-win 0 :weight 1 :min-size 300)
+      (grid-col-configure win i :weight 1 :min-size (/ 300 6)))
+    (grid-row-configure win 0 :weight 1 :min-size 300)
 
     (with-event (gl-area resize-event (width height))
       (gl:viewport 0 0 width height)
@@ -193,7 +193,7 @@
       (refresh-enable gl-area))
 
     (with-signal close :clicked
-      (close-window top-win))
+      (close-window win))
 
     (with-signal xp :clicked
       (incf view-rotx 5.0)
@@ -218,4 +218,4 @@
       (incf angle (/ 70 *frames-per-second*)) ;; 70 degrees per second
       (redraw gl-area))
 
-    (show top-win)))
+    (show win)))

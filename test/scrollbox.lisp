@@ -6,12 +6,12 @@
 
 (define-barium-test test-scrollbox ()
   (with-objects ()
-      ((top-win top-window :title "Barium test")
-       (sbox scrollbox :parent top-win :width 420 :height 420
+      ((win window :title "Barium test")
+       (sbox scrollbox :parent win :width 420 :height 420
                        :hscroll t :vscroll t :sb-size 20)
        (canvas canvas :parent sbox :base-width 400 :base-height 400
                       :buffered t) ;; for code coverage
-       (close button :parent top-win :text "Close"))
+       (close button :parent win :text "Close"))
 
     (let ((hscroll (get-hscrollbar sbox))  ; Normally not needed...
           (vscroll (get-vscrollbar sbox))) ;     but provided
@@ -99,10 +99,10 @@
       (grid-attach sbox 0 0)
       (grid-attach close 1 0)
 
-      (grid-row-configure top-win 0 :weight 1 :min-size 30)
-      (grid-row-configure top-win 1 :weight 0 :min-size 30)
+      (grid-row-configure win 0 :weight 1 :min-size 30)
+      (grid-row-configure win 1 :weight 0 :min-size 30)
 
-      (show top-win)
+      (show win)
 
       (with-signal close :clicked
-        (close-window top-win)))))
+        (close-window win)))))

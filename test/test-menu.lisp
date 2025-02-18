@@ -6,9 +6,9 @@
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (defvar *menu*
-    '(("Top-level window" . #'test-top-window-body)
+    '(("Window" . #'test-window-body)
       ("Transient & pop-up" . #'test-transient-and-popup-window-body)
-      ("Multiple windows" . #'test-multiple-top-windows-body)
+      ("Multiple windows" . #'test-multiple-windows-body)
       ("Grid 1" . #'test-grid-body)
       ("Grid 2" . #'test-grid-2-body)
       ("Grid 3" . #'test-grid-3-body)
@@ -41,8 +41,8 @@
 
   (with-barium ()
     (with-objects ()
-        ((top-win top-window :title "Barium test")
-         (close button :parent top-win :text "Close"
+        ((win window :title "Barium test")
+         (close button :parent win :text "Close"
                        :focus-id (1+ (length *menu*))))
       (macrolet
           ((gen-buttons ()
@@ -50,20 +50,20 @@
                 ,@(loop
                     for (title . fun) in *menu*
                     for n = 0 then (1+ n) collect
-                    `(let ((button (make-instance 'button :parent top-win
+                    `(let ((button (make-instance 'button :parent win
                                                           :text ,title)))
                        (grid-attach button ,n 0)
-                       (grid-row-configure top-win ,n :weight 1)
+                       (grid-row-configure win ,n :weight 1)
                        (with-signal button :clicked
                          (funcall ,fun)))))))
         (gen-buttons))
 
       (grid-attach close (length *menu*) 0)
-      (grid-row-configure top-win (length *menu*) :weight 1)
+      (grid-row-configure win (length *menu*) :weight 1)
       (with-signal close :clicked
-        (close-window top-win))
+        (close-window win))
 
-      (show top-win)
+      (show win)
       (event-loop)))
 
   #+sbcl

@@ -14,7 +14,7 @@
             :components
             ((:file "package")
              (:file "test-utils")
-             (:file "top-window")
+             (:file "window")
              (:file "container")
              (:file "cairo")
              (:file "fonts")

@@ -7,7 +7,7 @@
 (defun bmi-calculator ()
   (with-barium ()
     (with-objects ()
-        ((win top-window :title "Calculate your BMI" :width 290 :height 190)
+        ((win window :title "Calculate your BMI" :width 290 :height 190)
          (entry-h entry :parent win :text "" :chars 4 :x 150 :y 30)
          (entry-w entry :parent win :text "" :chars 4 :x 150 :y 70)
          (calc button :parent win :x 30 :y 120 :padding 8 :text "Calculate")

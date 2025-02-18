@@ -13,13 +13,13 @@
        (page 0)
        nrs
        labels)
-      ((top-win top-window :title "Barium test")
-       (caption label :parent top-win :padding 8
+      ((win window :title "Barium test")
+       (caption label :parent win :padding 8
                       :font (make-font :family "liberation mono")
                       :x-align :center :color #x2020a0 :background #xf0e0d0)
-       (prev button :parent top-win :text "Prev")
-       (next button :parent top-win :text "Next")
-       (close button :parent top-win :text "Close"))
+       (prev button :parent win :text "Prev")
+       (next button :parent win :text "Next")
+       (close button :parent win :text "Close"))
 
     (flet
         ((update-page ()
@@ -47,22 +47,22 @@
       (grid-attach next 1 2)
       (grid-attach close 1 3)
 
-      (grid-col-configure top-win 1 :weight 1)
-      (grid-col-configure top-win 2 :weight 1)
-      (grid-col-configure top-win 3 :weight 1)
+      (grid-col-configure win 1 :weight 1)
+      (grid-col-configure win 2 :weight 1)
+      (grid-col-configure win 3 :weight 1)
 
       (loop for ix from 0 below page-size do
         (with-objects
             ((row (+ ix 2)))
-            ((nr label :parent top-win :text " " :padding 1
+            ((nr label :parent win :text " " :padding 1
                        :x-align :right :y-align :bottom)
-             (label label :parent top-win :background #xffffff :padding 1
+             (label label :parent win :background #xffffff :padding 1
                           :y-align :bottom))
           (setf nrs (append nrs (list nr)))
           (setf labels (append labels (list label)))
           (grid-attach nr row 0)
           (grid-attach label row 1 :colspan 3)
-          (grid-row-configure top-win row :weight 1)))
+          (grid-row-configure win row :weight 1)))
 
       (update-page)
 
@@ -77,6 +77,6 @@
           (update-page)))
 
       (with-signal close :clicked
-        (close-window top-win)))
+        (close-window win)))
 
-    (show top-win)))
+    (show win)))

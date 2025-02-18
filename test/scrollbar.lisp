@@ -6,12 +6,11 @@
 
 (define-barium-test test-scrollbar ()
   (with-objects ()
-      ((top-win top-window :title "Barium test")
-       (canvas canvas :parent top-win :x 0 :y 0
-                      :width 400 :height 400
+      ((win window :title "Barium test")
+       (canvas canvas :parent win :x 0 :y 0 :width 400 :height 400
                       :buffered t) ;; for code coverage
-       (vscroll vscrollbar :parent top-win :width 20 :step 5)
-       (close button :parent top-win :text "Close"))
+       (vscroll vscrollbar :parent win :width 20 :step 5)
+       (close button :parent win :text "Close"))
 
     (flet
         ((update ()
@@ -79,12 +78,12 @@
     (grid-attach vscroll 0 1)
     (grid-attach close 1 0 :colspan 2)
 
-    (grid-col-configure top-win 0 :weight 1 :min-size 100)
-    (grid-col-configure top-win 1 :weight 0 :min-size 10)
-    (grid-row-configure top-win 0 :weight 1 :min-size 30)
-    (grid-row-configure top-win 1 :weight 0 :min-size 30)
+    (grid-col-configure win 0 :weight 1 :min-size 100)
+    (grid-col-configure win 1 :weight 0 :min-size 10)
+    (grid-row-configure win 0 :weight 1 :min-size 30)
+    (grid-row-configure win 1 :weight 0 :min-size 30)
 
-    (show top-win)
+    (show win)
 
     (with-signal close :clicked
-      (close-window top-win))))
+      (close-window win))))

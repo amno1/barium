@@ -186,20 +186,20 @@
 
 (define-barium-test test-chessboard ()
   (with-objects ()
-      ((top-win top-window :title "Barium test")
-       (board chessboard :parent top-win)
-       (close button :parent top-win :text "Close"))
+      ((win window :title "Barium test")
+       (board chessboard :parent win)
+       (close button :parent win :text "Close"))
 
     (grid-attach board 0 0)
     (grid-attach close 1 0)
 
-    (grid-col-configure top-win 0 :weight 1)
-    (grid-row-configure top-win 0 :weight 1)
+    (grid-col-configure win 0 :weight 1)
+    (grid-row-configure win 0 :weight 1)
 
     (with-signal close :clicked
-      (close-window top-win))
+      (close-window win))
 
     ;; Trivial example to set cursor
     (set-cursor board :xc-question-arrow)
 
-    (show top-win)))
+    (show win)))

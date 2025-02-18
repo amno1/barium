@@ -13,8 +13,8 @@ appropriate for each choice. The easy way is to emit signals on a main widget
 to be bound to in other parts of the program."
   (with-objects
       ((qp (xlib:query-pointer (context-dpy *context*) (widget-xwin parent))))
-      ((popup top-window :popup-for parent :x (getf qp :win-x) :y (getf qp :win-y)
-                         :border-width 5 :border-color bg-color)
+      ((popup window :popup-for parent :x (getf qp :win-x) :y (getf qp :win-y)
+                     :border-width 5 :border-color bg-color)
        (label label :parent popup :text text :x-align :center :padding 10
                     :background bg-color :color fg-color))
 

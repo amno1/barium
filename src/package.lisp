@@ -75,7 +75,7 @@
    #:container
    #:kbd-arbiter #:kbd-receiver
    #:canvas
-   #:top-window
+   #:window
    #:label
    #:textview #:textedit
    #:button
@@ -90,7 +90,7 @@
    #:widget-xwin
    #:destroy-widget
    #:grab-input #:ungrab-input
-   ;; top-window:
+   ;; window:
    #:set-title
    #:raise
    #:close-window

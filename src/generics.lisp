@@ -28,7 +28,7 @@
 (defgeneric set-text (widget text))
 (defgeneric set-font (widget font-name))
 
-(defgeneric close-window (widget)) ; top-window only
+(defgeneric close-window (widget)) ; top-level window only
 (defgeneric destroy-widget (widget))
 
 (defgeneric gl-swap-buffers (widget)) ; gl-area only

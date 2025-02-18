@@ -15,13 +15,13 @@
       ((edges 5)
        (vertex-array (gl:alloc-gl-array '(:struct position-color) *max-edges*))
        (indices-array (gl:alloc-gl-array :unsigned-short (* 2 *max-edges*))))
-      ((top-win top-window :title "Barium test")
-       (gl-area gl-area :parent top-win)
-       (less button :parent top-win :text "Less")
-       (count label :parent top-win :padding 1 :x-align :center
+      ((win window :title "Barium test")
+       (gl-area gl-area :parent win)
+       (less button :parent win :text "Less")
+       (count label :parent win :padding 1 :x-align :center
                     :background #xffffff)
-       (more button :parent top-win :text "More")
-       (close button :parent top-win :text "Close"))
+       (more button :parent win :text "More")
+       (close button :parent win :text "Close"))
 
     (flet
         ((update ()
@@ -62,10 +62,10 @@
     (grid-attach more 1 2)
     (grid-attach close 2 0 :colspan 3)
 
-    (grid-col-configure top-win 0 :weight 0 :min-size 100)
-    (grid-col-configure top-win 1 :weight 1 :min-size 100)
-    (grid-col-configure top-win 2 :weight 0 :min-size 100)
-    (grid-row-configure top-win 0 :weight 1 :min-size 300)
+    (grid-col-configure win 0 :weight 0 :min-size 100)
+    (grid-col-configure win 1 :weight 1 :min-size 100)
+    (grid-col-configure win 2 :weight 0 :min-size 100)
+    (grid-row-configure win 0 :weight 1 :min-size 300)
 
     (with-event (gl-area resize-event (width height))
       (gl:viewport 0 0 width height))
@@ -79,11 +79,11 @@
       (gl:draw-elements :lines indices-array :count (* 2 edges)))
 
     (with-signal close :clicked
-      (close-window top-win))
+      (close-window win))
 
-    (with-event (top-win close-event ())
+    (with-event (win close-event ())
       (gl-make-current gl-area)
       (gl:free-gl-array vertex-array)
       (gl:free-gl-array indices-array))
 
-    (show top-win)))
+    (show win)))

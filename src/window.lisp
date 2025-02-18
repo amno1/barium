@@ -14,16 +14,13 @@
 (defvar *destroy-on-close-p* t)
 (defvar *exit-on-close-p* t)
 
-;; Calling this 'window' results in an error:
-;;   Cannot CHANGE-CLASS objects into CLASS metaobjects.
-;; Why?
-(defclass top-window (kbd-arbiter container)
+(defclass window (kbd-arbiter container)
   ((title :initarg :title :accessor window-title)
    (popup-for :initarg :popup-for :accessor popup-for)
    (destroy-on-close-p :initarg :destroy-on-close-p :accessor destroy-on-close-p)
    (exit-on-close-p :initarg :exit-on-close-p :accessor exit-on-close-p)))
 
-(defmethod print-slots :after ((win top-window) stream)
+(defmethod print-slots :after ((win window) stream)
   (with-slots (title) win
     (format stream " TITLE=~S" title)))
 
@@ -49,7 +46,7 @@
     (t y)))
 
 (defmethod initialize-instance :around
-    ((win top-window)
+    ((win window)
      &rest args
      &key (x :center) (y :center) width height
        (background (get-prop-value :ui.widget.background))
@@ -89,7 +86,7 @@
     (apply #'call-next-method win args)))
 
 (defmethod initialize-instance :after
-    ((win top-window)
+    ((win window)
      &key parent title x y
        popup-for transient-for)
 
@@ -111,22 +108,22 @@
     (when transient-for
       (xlib:set-transient-for-hint dpy xwin (widget-xwin transient-for)))))
 
-(defmethod set-title ((win top-window) new-title)
+(defmethod set-title ((win window) new-title)
   (with-slots (xwin title) win
     (setf title new-title)
     (xlib:store-name (context-dpy *context*) xwin title)))
 
-(defmethod raise ((win top-window))
+(defmethod raise ((win window))
   (xlib:raise-window (context-dpy *context*) (widget-xwin win))
   (focus win))
 
-(defmethod set-background :after ((win top-window) background)
+(defmethod set-background :after ((win window) background)
   (hide win)
   (xlib:set-window-background (context-dpy *context*) (widget-xwin win)
                               background)
   (show win))
 
-(defmethod on-event :before ((win top-window) (e map-notify-event))
+(defmethod on-event :before ((win window) (e map-notify-event))
   (when (grid-widgets (grid win))
     (let* ((width (base-width (grid win)))
            (height (base-height (grid win)))
@@ -142,12 +139,12 @@
     (grab-input win)))
 
 ;; Accept whatever position
-(defmethod on-event :before ((win top-window) (e relocate-event))
+(defmethod on-event :before ((win window) (e relocate-event))
   (with-slots (x y) e
     (setf (req-x win) x
           (req-y win) y)))
 
-(defmethod on-event :after ((win top-window) (e close-event))
+(defmethod on-event :after ((win window) (e close-event))
   (with-slots (popup-for destroy-on-close-p exit-on-close-p) win
     (when popup-for
       (ungrab-input win)
@@ -157,5 +154,5 @@
     (when exit-on-close-p
       (exit-loop))))
 
-(defmethod close-window ((win top-window))
+(defmethod close-window ((win window))
   (on-event win (make-close-event)))

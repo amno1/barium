@@ -27,8 +27,8 @@
 
 (define-barium-test test-textview ()
   (with-objects ()
-      ((top-win top-window :width 600 :height 430 :title "Barium test")
-       (button-bar container :parent top-win)
+      ((win window :width 600 :height 430 :title "Barium test")
+       (button-bar container :parent win)
        (lxa label :parent button-bar :text "x-align" :x-align :right :padding 5)
        (bxl button :parent button-bar :text ":left")
        (bxc button :parent button-bar :text ":center")
@@ -49,11 +49,11 @@
        (bp5 button :parent button-bar :text "5")
        (bp20 button :parent button-bar :text "20")
 
-       (tv textview :parent top-win :background #xffffdd
+       (tv textview :parent win :background #xffffdd
                     :font (make-font :family "Arial" :size 24))
 
-       (button button :parent top-win :x 0 :y 400 :text "Blah!")
-       (close button :parent top-win :x 200 :y 400 :text "Close"))
+       (button button :parent win :x 0 :y 400 :text "Blah!")
+       (close button :parent win :x 200 :y 400 :text "Close"))
 
     (flet
         ((update ()
@@ -94,13 +94,13 @@
     (grid-attach button 2 0)
     (grid-attach close 2 1)
 
-    (grid-col-configure top-win 0 :weight 1 :min-size 100)
-    (grid-col-configure top-win 1 :weight 1 :min-size 100)
-    (grid-row-configure top-win 0 :weight 0 :min-size 30)
-    (grid-row-configure top-win 1 :weight 1 :min-size 100)
-    (grid-row-configure top-win 2 :weight 0 :min-size 30)
+    (grid-col-configure win 0 :weight 1 :min-size 100)
+    (grid-col-configure win 1 :weight 1 :min-size 100)
+    (grid-row-configure win 0 :weight 0 :min-size 30)
+    (grid-row-configure win 1 :weight 1 :min-size 100)
+    (grid-row-configure win 2 :weight 0 :min-size 30)
 
-    (show top-win)
+    (show win)
 
     (with-signal bxl :clicked (set-x-align tv :left))
     (with-signal bxc :clicked (set-x-align tv :center))
@@ -119,4 +119,4 @@
     (with-signal bp20 :clicked (set-padding tv 20))
 
     (with-signal close :clicked
-      (close-window top-win))))
+      (close-window win))))

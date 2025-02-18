@@ -4,37 +4,37 @@
 
 (in-package #:barium-test)
 
-(define-barium-test test-top-window ()
+(define-barium-test test-window ()
   (with-objects ()
-      ((top-win top-window :width 615 :height 260 :title "Barium test")
-       (label label :parent top-win :x 30 :y 50 :background #xffff80)
-       (label2 label :parent top-win :x 60 :y 100 :width 200
+      ((win window :width 615 :height 260 :title "Barium test")
+       (label label :parent win :x 30 :y 50 :background #xffff80)
+       (label2 label :parent win :x 60 :y 100 :width 200
                      :text "Are we there yet?")
-       (btn button :parent top-win :x 30 :y 150 :text "Click me!")
+       (btn button :parent win :x 30 :y 150 :text "Click me!")
        (img image :source (test-image-path "white-queen"))
-       (btn2 button :parent top-win :x 280 :y 60 :text ""
+       (btn2 button :parent win :x 280 :y 60 :text ""
                     :image img :image-scale 0.3)
-       (chkbtn checkbutton :parent top-win :x 390 :y 50
+       (chkbtn checkbutton :parent win :x 390 :y 50
                            :text "Batteries included")
-       (chkbtn2 checkbutton :parent top-win :x 390 :y 85
+       (chkbtn2 checkbutton :parent win :x 390 :y 85
                             :text "Make it work")
-       (chkbtn3 checkbutton :parent top-win :x 390 :y 120
+       (chkbtn3 checkbutton :parent win :x 390 :y 120
                             :text "All of the above!"
                             :mark-color #x66cdaa)
-       (entry entry :parent top-win :x 30 :y 200))
+       (entry entry :parent win :x 30 :y 200))
 
-    (with-event (top-win configure-notify-event (width height))
-      (trace-evt top-win configure-notify-event)
+    (with-event (win configure-notify-event (width height))
+      (trace-evt win configure-notify-event)
       (set-text label (format nil "~Ax~A" width height)))
 
-    (bind top-win 'key-press-event #'trace-evt)
-    (bind top-win 'key-release-event #'trace-evt)
-    (bind top-win 'button-press-event #'trace-evt)
-    (bind top-win 'button-release-event #'trace-evt)
-    (bind top-win 'enter-notify-event #'trace-evt)
-    (bind top-win 'leave-notify-event #'trace-evt)
-    (bind top-win 'focus-in-event #'trace-evt)
-    (bind top-win 'focus-out-event #'trace-evt)
+    (bind win 'key-press-event #'trace-evt)
+    (bind win 'key-release-event #'trace-evt)
+    (bind win 'button-press-event #'trace-evt)
+    (bind win 'button-release-event #'trace-evt)
+    (bind win 'enter-notify-event #'trace-evt)
+    (bind win 'leave-notify-event #'trace-evt)
+    (bind win 'focus-in-event #'trace-evt)
+    (bind win 'focus-out-event #'trace-evt)
     (bind btn 'enter-notify-event #'trace-evt)
     (bind btn 'leave-notify-event #'trace-evt)
     (bind btn 'focus-in-event #'trace-evt)
@@ -52,7 +52,7 @@
              (set-x label 50)
              (set-width label2 220))
             ((= button 3)
-             (close-window top-win))))
+             (close-window win))))
     (with-signal (chkbtn chkbtn2 chkbtn3) :toggled
       (format t "~S is now ~A~%" (get-text chkbtn) (get-checked chkbtn)))
     (with-signal (chkbtn3) :toggled
@@ -61,8 +61,8 @@
     (with-signal btn2 :clicked
       (trace-evt btn2 :clicked))
     (bind btn 'button-release-event #'trace-evt)
-    (format t "Created: ~A~%" top-win)
-    (show top-win)))
+    (format t "Created: ~A~%" win)
+    (show win)))
 
 (define-barium-test test-transient-and-popup-window ()
   (labels
@@ -70,9 +70,9 @@
          (with-objects
              ((first-release t)
               (bgcolor (random #x1000000)))
-             ((popup top-window :popup-for pw :x x :y y :width 200 :height 200
-                                :title "Barium test" :background bgcolor
-                                :border-width 3 :border-color #xffff00)
+             ((popup window :popup-for pw :x x :y y :width 200 :height 200
+                            :title "Barium test" :background bgcolor
+                            :border-width 3 :border-color #xffff00)
               (pbtn button :parent popup :x 30 :y 30 :text "Button in popup")
               (label label :parent popup :x 30 :y 120 :background bgcolor
                            :text "Right-click me..."))
@@ -93,15 +93,15 @@
            (show popup))))
 
     (with-objects ()
-        ((top-win top-window :width 300 :height 300 :title "Barium test")
-         (btn button :parent top-win :x 30 :y 130 :text "Create transient window")
-         (btn2 button :parent top-win :x 30 :y 200 :text "Open popup dialog")
-         (label label :parent top-win :x 30 :y 50 :text "Right-click for popup window"))
+        ((win window :width 300 :height 300 :title "Barium test")
+         (btn button :parent win :x 30 :y 130 :text "Create transient window")
+         (btn2 button :parent win :x 30 :y 200 :text "Open popup dialog")
+         (label label :parent win :x 30 :y 50 :text "Right-click for popup window"))
 
       (with-signal btn :clicked
         (with-objects ()
-            ((trwin top-window :transient-for top-win
-                               :width 200 :height 160 :title "Barium test")
+            ((trwin window :transient-for win
+                           :width 200 :height 160 :title "Barium test")
              (label label :parent trwin :x 25 :y 60 :text "Transient window"))
           (with-event (trwin close-event ())
             (format t "Transient window closed~%"))
@@ -109,19 +109,19 @@
 
       (with-signal btn2 :clicked
         (format t "User says: ")
-        (popup-choice-dialog top-win #x0000aa #xfff0b0
+        (popup-choice-dialog win #x0000aa #xfff0b0
                              "Have You Ever Been Experienced?"
                              "Yes" #'(lambda () (format t "Yes~%"))
                              "No" #'(lambda () (format t "No~%"))
                              "No idea" #'(lambda () (format t "No idea~%"))))
 
-      (with-event (top-win button-press-event (button x y))
+      (with-event (win button-press-event (button x y))
         (cond ((= button 3)
-               (make-popup top-win x y))))
+               (make-popup win x y))))
 
-      (show top-win))))
+      (show win))))
 
-(define-barium-test test-multiple-top-windows ()
+(define-barium-test test-multiple-windows ()
   (let (tws)
     (labels
         ((destroy-win (tw msg)
@@ -134,7 +134,7 @@
                  (exit-the-loop))))
          (make-win ()
            (with-objects ()
-               ((tw top-window
+               ((tw window
                     :width 400 :height 240 :title "Barium test"
                     :x :random :y :random :background :random
                     ;; Note: override window close policy for manual handling
@@ -182,37 +182,37 @@
 
 (define-barium-test test-grid ()
   (with-objects ()
-      ((top-win top-window :title "Barium test")
-       (label label :parent top-win :text "Do you like ice-cream?")
-       (yes-but button :parent top-win :text "Yes")
-       (no-but button :parent top-win :text "No"))
+      ((win window :title "Barium test")
+       (label label :parent win :text "Do you like ice-cream?")
+       (yes-but button :parent win :text "Yes")
+       (no-but button :parent win :text "No"))
 
     (grid-attach label 0 0 :colspan 2 :sticky "nsew")
     (grid-attach yes-but 1 0)
     (grid-attach no-but 1 1)
 
-    (grid-col-configure top-win 0 :weight 0.5)
-    (grid-col-configure top-win 1 :weight 1)
-    (grid-row-configure top-win 0 :weight 1)
+    (grid-col-configure win 0 :weight 0.5)
+    (grid-col-configure win 1 :weight 1)
+    (grid-row-configure win 0 :weight 1)
 
     (with-signal no-but :clicked
       (set-text label "Oh come on !!!"))
     (with-signal yes-but :clicked
-      (close-window top-win))
+      (close-window win))
 
-    (show top-win)))
+    (show win)))
 
 (define-barium-test test-grid-2 ()
   (with-objects ()
-      ((top-win top-window :title "Barium test")
-       (frame label :parent top-win :text "Frame")
-       (name-label label :parent top-win :text "Name")
-       (name label :parent top-win :text "Text entry")
-       (cb-1 button :parent top-win :text "Resize" :background #xffff44)
-       (cb-2 button :parent top-win :text "Move" :background #xff8844)
-       (cb-3 button :parent top-win :text "NOP")
-       (ok button :parent top-win :text "OK")
-       (cancel button :parent top-win :text "Cancel"))
+      ((win window :title "Barium test")
+       (frame label :parent win :text "Frame")
+       (name-label label :parent win :text "Name")
+       (name label :parent win :text "Text entry")
+       (cb-1 button :parent win :text "Resize" :background #xffff44)
+       (cb-2 button :parent win :text "Move" :background #xff8844)
+       (cb-3 button :parent win :text "NOP")
+       (ok button :parent win :text "OK")
+       (cancel button :parent win :text "Cancel"))
 
     (grid-attach frame 0 0 :colspan 3 :rowspan 2 :sticky "nsew")
     (grid-attach name-label 0 3 :colspan 2 :sticky "nw" :pad-x 0)
@@ -223,39 +223,39 @@
     (grid-attach ok 2 3)
     (grid-attach cancel 2 4)
 
-    (grid-col-configure top-win 0 :weight 3)
-    (grid-col-configure top-win 1 :weight 3)
-    (grid-col-configure top-win 2 :weight 3)
-    (grid-col-configure top-win 3 :weight 1)
-    (grid-col-configure top-win 4 :weight 1)
-    (grid-row-configure top-win 1 :weight 1)
+    (grid-col-configure win 0 :weight 3)
+    (grid-col-configure win 1 :weight 3)
+    (grid-col-configure win 2 :weight 3)
+    (grid-col-configure win 3 :weight 1)
+    (grid-col-configure win 4 :weight 1)
+    (grid-row-configure win 1 :weight 1)
 
-    (bind top-win 'configure-notify-event #'trace-evt)
-    (bind top-win 'map-notify-event #'trace-evt)
-    (bind top-win 'unmap-notify-event #'trace-evt)
+    (bind win 'configure-notify-event #'trace-evt)
+    (bind win 'map-notify-event #'trace-evt)
+    (bind win 'unmap-notify-event #'trace-evt)
     (bind cancel 'configure-notify-event #'trace-evt)
 
     (with-signal cb-1 :clicked
-      (resize top-win 300 150))
+      (resize win 300 150))
     (with-signal cb-2 :clicked
-      (move top-win 200 100))
+      (move win 200 100))
     (with-signal ok :clicked
-      (close-window top-win))
+      (close-window win))
 
-    (show top-win)))
+    (show win)))
 
 (define-barium-test test-grid-3 ()
   (with-objects ()
-      ((top-win top-window :title "Barium test")
-       (left button :parent top-win :text "Left" :background #x88ff66)
-       (right button :parent top-win :text "Right" :background #x88ff66)
-       (up button :parent top-win :text "Up" :background #x88ff66)
-       (down button :parent top-win :text "Down" :background #x88ff66)
-       (taller button :parent top-win :text "Taller" :background #xffff66)
-       (shorter button :parent top-win :text "Shorter" :background #xffff66)
-       (slimmer button :parent top-win :text "Slimmer" :background #xffff66)
-       (fatter button :parent top-win :text "Fatter" :background #xffff66)
-       (close button :parent top-win :text "Close" :background #xffaa88))
+      ((win window :title "Barium test")
+       (left button :parent win :text "Left" :background #x88ff66)
+       (right button :parent win :text "Right" :background #x88ff66)
+       (up button :parent win :text "Up" :background #x88ff66)
+       (down button :parent win :text "Down" :background #x88ff66)
+       (taller button :parent win :text "Taller" :background #xffff66)
+       (shorter button :parent win :text "Shorter" :background #xffff66)
+       (slimmer button :parent win :text "Slimmer" :background #xffff66)
+       (fatter button :parent win :text "Fatter" :background #xffff66)
+       (close button :parent win :text "Close" :background #xffaa88))
 
     (grid-attach up 1 2 :colspan 3)
     (grid-attach left 2 1 :rowspan 3)
@@ -267,26 +267,26 @@
     (grid-attach fatter 3 4)
     (grid-attach shorter 4 3)
 
-    (grid-col-configure top-win 3 :weight 1)
-    (grid-row-configure top-win 3 :weight 1)
+    (grid-col-configure win 3 :weight 1)
+    (grid-row-configure win 3 :weight 1)
 
     (with-signal left :clicked
-      (move top-win -10 0 :relative))
+      (move win -10 0 :relative))
     (with-signal right :clicked
-      (move top-win 10 0 :relative))
+      (move win 10 0 :relative))
     (with-signal up :clicked
-      (move top-win 0 -10 :relative))
+      (move win 0 -10 :relative))
     (with-signal down :clicked
-      (move top-win 0 10 :relative))
+      (move win 0 10 :relative))
     (with-signal taller :clicked
-      (resize top-win 0 10 :relative))
+      (resize win 0 10 :relative))
     (with-signal fatter :clicked
-      (resize top-win 10 0 :relative))
+      (resize win 10 0 :relative))
     (with-signal slimmer :clicked
-      (resize top-win -10 0 :relative))
+      (resize win -10 0 :relative))
     (with-signal shorter :clicked
-      (resize top-win 0 -10 :relative))
+      (resize win 0 -10 :relative))
     (with-signal close :clicked
-      (close-window top-win))
+      (close-window win))
 
-    (show top-win)))
+    (show win)))
