@@ -45,4 +45,5 @@
      (:file "scrollbar")
      (:file "scrollbox")
      (:file "gl-area")
+     (:file "dialog")
      (:file "image")))))

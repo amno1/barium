@@ -128,6 +128,9 @@
    #:get-width #:get-height
    #:get-surface
 
+   ;; Dialogs
+   #:popup-choice-dialog
+
    ;; Utils
    #:get-prop-value
    #:make-font
@@ -139,5 +142,4 @@
    #:layout-text
    #:draw-border
    #:draw-focus-indicator
-   #:popup-choice-dialog
    ))
