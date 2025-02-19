@@ -186,7 +186,7 @@
 
 (define-barium-test test-chessboard ()
   (with-objects ()
-      ((win window :title "Barium test")
+      ((win window :title "chessboard | Barium test")
        (board chessboard :parent win)
        (close button :parent win :text "Close"))
 

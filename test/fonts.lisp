@@ -13,7 +13,7 @@
        (page 0)
        nrs
        labels)
-      ((win window :title "Barium test")
+      ((win window :title "fonts | Barium test")
        (caption label :parent win :padding 8
                       :font (make-font :family "liberation mono")
                       :x-align :center :color #x2020a0 :background #xf0e0d0)

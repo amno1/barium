@@ -6,7 +6,7 @@
 
 (define-barium-test test-window ()
   (with-objects ()
-      ((win window :width 615 :height 260 :title "Barium test")
+      ((win window :width 615 :height 260 :title "window | Barium test")
        (label label :parent win :x 30 :y 50 :background #xffff80)
        (label2 label :parent win :x 60 :y 100 :width 200
                      :text "Are we there yet?")
@@ -71,7 +71,7 @@
              ((first-release t)
               (bgcolor (random #x1000000)))
              ((popup window :popup-for pw :x x :y y :width 200 :height 200
-                            :title "Barium test" :background bgcolor
+                            :title "window | Barium test" :background bgcolor
                             :border-width 3 :border-color #xffff00)
               (pbtn button :parent popup :x 30 :y 30 :text "Button in popup")
               (label label :parent popup :x 30 :y 120 :background bgcolor
@@ -93,7 +93,7 @@
            (show popup))))
 
     (with-objects ()
-        ((win window :width 300 :height 300 :title "Barium test")
+        ((win window :width 300 :height 300 :title "window | Barium test")
          (btn button :parent win :x 30 :y 130 :text "Create transient window")
          (btn2 button :parent win :x 30 :y 200 :text "Open popup dialog")
          (label label :parent win :x 30 :y 50 :text "Right-click for popup window"))
@@ -101,7 +101,7 @@
       (with-signal btn :clicked
         (with-objects ()
             ((trwin window :transient-for win
-                           :width 200 :height 160 :title "Barium test")
+                           :width 200 :height 160 :title "window | Barium test")
              (label label :parent trwin :x 25 :y 60 :text "Transient window"))
           (with-event (trwin close-event ())
             (format t "Transient window closed~%"))
@@ -135,7 +135,7 @@
          (make-win ()
            (with-objects ()
                ((tw window
-                    :width 400 :height 240 :title "Barium test"
+                    :width 400 :height 240 :title "multiple-windows | Barium test"
                     :x :random :y :random :background :random
                     ;; Note: override window close policy for manual handling
                     :exit-on-close-p nil     ; N.B.: default is t

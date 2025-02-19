@@ -41,7 +41,7 @@
 
 (define-barium-test test-cairo ()
   (with-objects ()
-      ((win window :width 400 :height 430 :title "Barium test")
+      ((win window :width 400 :height 430 :title "cairo | Barium test")
        (canvas canvas :parent win :x 0 :y 0 :width 400 :height 400
                       :buffered t) ;; for code coverage
        (button button :parent win :x 0 :y 400 :text "Draw!")
@@ -131,7 +131,7 @@
 (define-barium-test test-cairo-image ()
   (with-objects
       ((path (test-image-path "Image1")))
-      ((win window :title "Barium test")
+      ((win window :title "cairo-image | Barium test")
        (canvas canvas :parent win :width 300 :height 300)
        (button button :parent win :text "Swap!")
        (close button :parent win :text "Close")

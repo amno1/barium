@@ -6,7 +6,7 @@
 
 (define-barium-test test-grid ()
   (with-objects ()
-      ((win window :title "Barium test")
+      ((win window :title "grid | Barium test")
        (label label :parent win :text "Do you like ice-cream?" :x-align :center)
        (yes-but button :parent win :text "Yes")
        (no-but button :parent win :text "No"))
@@ -28,7 +28,7 @@
 
 (define-barium-test test-grid-2 ()
   (with-objects ()
-      ((win window :title "Barium test")
+      ((win window :title "grid-2 | Barium test")
        (frame label :parent win :text "Frame" :x-align :center)
        (name-label label :parent win :text "Name:")
        (name-entry entry :parent win :text "" :chars 5)
@@ -70,7 +70,7 @@
 
 (define-barium-test test-grid-3 ()
   (with-objects ()
-      ((win window :title "Barium test")
+      ((win window :title "grid-3 | Barium test")
        (left button :parent win :text "Left" :background #x88ff66)
        (right button :parent win :text "Right" :background #x88ff66)
        (up button :parent win :text "Up" :background #x88ff66)

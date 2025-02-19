@@ -6,7 +6,7 @@
 
 (define-barium-test test-gl ()
   (with-objects ()
-      ((win window :title "Barium test")
+      ((win window :title "gl | Barium test")
        (gl-area gl-area :parent win)
        (close button :parent win :text "Close"))
 
@@ -42,13 +42,13 @@
 
 (define-barium-test test-gl-2 ()
   (with-objects ()
-      ((tw1 window :title "Barium test" :x :random :y :random)
+      ((tw1 window :title "gl-2 | Barium test" :x :random :y :random)
        (gl1 gl-area :parent tw1)
        (cl1 button :parent tw1 :text "Close")
-       (tw2 window :title "Barium test" :x :random :y :random)
+       (tw2 window :title "gl-2 | Barium test" :x :random :y :random)
        (gl2 gl-area :parent tw2)
        (cl2 button :parent tw2 :text "Close")
-       (tw3 window :title "Barium test" :x :random :y :random)
+       (tw3 window :title "gl-2 | Barium test" :x :random :y :random)
        (label label :parent tw3 :text "Non-GL window"
                     :x-align :center :y-align :center)
        (cl3 button :parent tw3 :text "Close"))

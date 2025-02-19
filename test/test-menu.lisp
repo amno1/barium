@@ -41,7 +41,7 @@
 
   (with-barium ()
     (with-objects ()
-        ((win window :title "Barium test")
+        ((win window :title "test-menu | Barium test")
          (close button :parent win :text "Close"
                        :focus-id (1+ (length *menu*))))
       (macrolet

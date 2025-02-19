@@ -27,7 +27,7 @@
 
 (define-barium-test test-textview ()
   (with-objects ()
-      ((win window :width 600 :height 430 :title "Barium test")
+      ((win window :width 600 :height 430 :title "textview | Barium test")
        (button-bar container :parent win)
        (lxa label :parent button-bar :text "x-align" :x-align :right :padding 5)
        (bxl button :parent button-bar :text ":left")

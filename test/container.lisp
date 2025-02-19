@@ -6,7 +6,8 @@
 
 (define-barium-test test-container ()
   (with-objects ()
-      ((win window :title "Barium test")
+      ((win window :width 250 :height 200
+                   :title "container | Barium test")
 
        (c1 container :parent win)
        (b1 button :parent c1 :text "1")

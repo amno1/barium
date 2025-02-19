@@ -118,7 +118,7 @@
        (view-rotz 0.0)
        gear1 gear2 gear3
        (angle 0.0))
-      ((win window :title "Barium test")
+      ((win window :title "gl-gears | Barium test")
        (gl-area gl-area :parent win)
        (xp button :parent win :text "X+")
        (xn button :parent win :text "X-")
