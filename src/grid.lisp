@@ -5,7 +5,9 @@
 (in-package #:barium)
 
 (defstruct (grid-widget (:conc-name gw-))
-  widget row col rowspan colspan sticky pad margin)
+  widget row col rowspan colspan
+  pad-left pad-right pad-top pad-bottom
+  margin-left margin-right margin-top margin-bottom)
 
 (defstruct (grid-row (:conc-name gr-))
   (weight 0) (base-height 0) (min-height 0) (height 0)
@@ -20,6 +22,14 @@
    (widgets :initform nil :accessor grid-widgets)
    (rows :initform (make-hash-table) :accessor grid-rows)
    (cols :initform (make-hash-table) :accessor grid-cols)))
+
+(defun gw-width (gw)
+  (with-slots (widget pad-left pad-right margin-left margin-right) gw
+    (+ (base-width widget) pad-left margin-left pad-right margin-right)))
+
+(defun gw-height (gw)
+  (with-slots (widget pad-top pad-bottom margin-top margin-bottom) gw
+    (+ (base-height widget) pad-top margin-top pad-bottom margin-bottom)))
 
 (defmacro get-row (grid row)
   `(gethash ,row (grid-rows ,grid)))
@@ -107,33 +117,27 @@
   ;; adjust row base-heights and col base-widths to accommodate widgets
   ;; first pass: adjust for widgets with no row/col span
   (dolist (gw (grid-widgets g))
-    (let* ((r (gw-row gw))
-           (rs (gw-rowspan gw))
-           (c (gw-col gw))
-           (cs (gw-colspan gw)))
+    (with-slots ((r row) (rs rowspan) (c col) (cs colspan)) gw
       (when (= rs 1)
-        (ensure-row-height g r (base-height (gw-widget gw))))
+        (ensure-row-height g r (gw-height gw)))
       (when (= cs 1)
-        (ensure-col-width g c (base-width (gw-widget gw))))))
+        (ensure-col-width g c (gw-width gw)))))
 
   ;; second pass: adjust for spanning widgets
   (dolist (gw (grid-widgets g))
-    (let* ((r (gw-row gw))
-           (rs (gw-rowspan gw))
-           (c (gw-col gw))
-           (cs (gw-colspan gw))
-           (bw (base-width (gw-widget gw)))
-           (bh (base-height (gw-widget gw))))
-      (when (> rs 1)
-        (let ((total-height (grid-for-rows (gr g r rs)
-                              summing (gr-base-height gr))))
-          (when (> bh total-height)
-            (alloc-base-height g r rs (- bh total-height)))))
-      (when (> cs 1)
-        (let ((total-width (grid-for-cols (gc g c cs)
-                             summing (gc-base-width gc))))
-          (when (> bw total-width)
-            (alloc-base-width g c cs (- bw total-width)))))))
+    (with-slots ((r row) (rs rowspan) (c col) (cs colspan) widget) gw
+      (let* ((bw (gw-width gw))
+             (bh (gw-height gw)))
+        (when (> rs 1)
+          (let ((total-height (grid-for-rows (gr g r rs)
+                                summing (gr-base-height gr))))
+            (when (> bh total-height)
+              (alloc-base-height g r rs (- bh total-height)))))
+        (when (> cs 1)
+          (let ((total-width (grid-for-cols (gc g c cs)
+                               summing (gc-base-width gc))))
+            (when (> bw total-width)
+              (alloc-base-width g c cs (- bw total-width))))))))
 
   (queue-grid-resize g))
 
@@ -166,45 +170,39 @@
 
     ;; compute and set geometry of each widget
     (dolist (gw (grid-widgets g))
-      (let* ((r (gw-row gw))
-             (rs (gw-rowspan gw))
-             (c (gw-col gw))
-             (cs (gw-colspan gw))
-             (x (gc-x (get-col g c)))
-             (y (gr-y (get-row g r)))
-             (width (grid-for-cols (gc g c cs) summing (gc-width gc)))
-             (height (grid-for-rows (gr g r rs) summing (gr-height gr)))
-             (widget (gw-widget gw)))
-        (setf (slot-value widget 'req-x) x
-              (slot-value widget 'req-y) y
-              (slot-value widget 'req-width) width
-              (slot-value widget 'req-height) height)
-        (queue-set-geometry widget)))))
+      (with-slots ((r row) (rs rowspan) (c col) (cs colspan) widget
+                   margin-left margin-right margin-top margin-bottom) gw
+        (let* ((x (gc-x (get-col g c)))
+               (y (gr-y (get-row g r)))
+               (width (grid-for-cols (gc g c cs) summing (gc-width gc)))
+               (height (grid-for-rows (gr g r rs) summing (gr-height gr))))
+          (setf (slot-value widget 'req-x) (+ x margin-left)
+                (slot-value widget 'req-y) (+ y margin-top)
+                (slot-value widget 'req-width) (- width margin-left margin-right)
+                (slot-value widget 'req-height) (- height margin-top margin-bottom))
+          (queue-set-geometry widget))))))
 
 ;; API
 (defun grid-attach (widget row col
-                    &key (rowspan 1) (colspan 1) (sticky "")
-                      (pad 0) pad-x pad-y
-                      pad-left pad-right pad-top pad-bottom
-                      (margin 0) margin-x margin-y
-                      margin-left margin-right margin-top margin-bottom)
+                    &key (rowspan 1) (colspan 1)
+                      (pad 0) pad-x pad-y pad-left pad-right pad-top pad-bottom
+                      (margin 0) margin-x margin-y margin-left margin-right
+                      margin-top margin-bottom)
   (let* ((g (grid (widget-parent widget)))
-         (pad-l (or pad-left pad-x pad))
-         (pad-r (or pad-right pad-x pad))
-         (pad-t (or pad-top pad-y pad))
-         (pad-b (or pad-bottom pad-y pad))
-         (margin-l (or margin-left margin-x margin))
-         (margin-r (or margin-right margin-x margin))
-         (margin-t (or margin-top margin-y margin))
-         (margin-b (or margin-bottom margin-y margin))
-         (gw (make-grid-widget :widget widget
-                               :row row
-                               :col col
-                               :rowspan rowspan
-                               :colspan colspan
-                               :sticky sticky
-                               :pad (list pad-l pad-r pad-t pad-b)
-                               :margin (list margin-l margin-r margin-t margin-b))))
+         (gw (make-grid-widget
+              :widget widget
+              :row row
+              :col col
+              :rowspan rowspan
+              :colspan colspan
+              :pad-left (or pad-left pad-x pad)
+              :pad-right (or pad-right pad-x pad)
+              :pad-top (or pad-top pad-y pad)
+              :pad-bottom (or pad-bottom pad-y pad)
+              :margin-left (or margin-left margin-x margin)
+              :margin-right (or margin-right margin-x margin)
+              :margin-top (or margin-top margin-y margin)
+              :margin-bottom (or margin-bottom margin-y margin))))
 
     (setf (grid-widgets g) (cons gw (grid-widgets g)))
 
@@ -226,30 +224,24 @@
   (error 'not-yet-implemented))
 
 (defun grid-configure (widget
-                       &key rowspan colspan sticky
+                       &key rowspan colspan
                          pad pad-x pad-y pad-left pad-right pad-top pad-bottom
-                         margin margin-x margin-y
-                         margin-left margin-right margin-top margin-bottom)
+                         margin margin-x margin-y margin-left margin-right
+                         margin-top margin-bottom)
   (error 'not-yet-implemented))
 
-(defun grid-row-configure (widget row
-                           &key weight min-size pad pad-top pad-bottom)
+(defun grid-row-configure (widget row &key weight min-size)
   (let* ((g (grid widget))
          (gr (or (get-row g row) (make-grid-row))))
     (setf (gr-weight gr) weight
           (gr-min-height gr) min-size
-          (gr-pad-top gr) (or pad-top pad 0)
-          (gr-pad-bottom gr) (or pad-bottom pad 0)
           (get-row g row) gr)
     (queue-grid-layout g)))
 
-(defun grid-col-configure (widget col
-                           &key weight min-size pad pad-left pad-right)
+(defun grid-col-configure (widget col &key weight min-size)
   (let* ((g (grid widget))
          (gc (or (get-col g col) (make-grid-col))))
     (setf (gc-weight gc) weight
           (gc-min-width gc) min-size
-          (gc-pad-left gc) (or pad-left pad 0)
-          (gc-pad-right gc) (or pad-right pad 0)
           (get-col g col) gc)
     (queue-grid-layout g)))

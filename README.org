@@ -80,6 +80,11 @@ Assuming SBCL on Linux with Quicklisp already set up:
 3. In sbcl:
    : (ql:quickload :barium)
 
+First time you do this, you might find yourself in the Lisp debugger
+invoked by QUICKLISP-CLIENT:SYSTEM-NOT-FOUND. Fortunately, there is a
+restart called REGISTER-LOCAL-PROJECTS. Select it and you should be
+fine.
+
 Barium is known to work with at least SBCL and CCL. Other conforming,
 modern Common Lisp implementations should work as well, but are not
 tested.

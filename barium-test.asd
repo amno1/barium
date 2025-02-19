@@ -15,6 +15,7 @@
             ((:file "package")
              (:file "test-utils")
              (:file "window")
+             (:file "grid")
              (:file "container")
              (:file "cairo")
              (:file "fonts")

@@ -10,8 +10,8 @@ It is modeled closely after the [[https://tkdocs.com/tutorial/grid.html][grid ge
 of the grid layout in Tk will feel right at home.
 
 Widgets are placed into a grid specifying row and column coordinates,
-with optional spanning across multiple rows/cols, stickiness to any
-combination of NSEW directions, and padding.
+with optional spanning across multiple rows/cols, plus extra clearance
+(margin and padding).
 
 ** Internals
 

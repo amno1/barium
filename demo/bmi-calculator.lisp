@@ -24,7 +24,7 @@
                (ws (get-text entry-w))
                (h (/ (read-from-string hs nil nil) 100))
                (w (read-from-string ws nil nil))
-               (bmi (/ w (* h h))))
+               (bmi (/ w h h)))
           (set-text label-bmi (format nil "BMI: ~$" bmi))))
 
       (with-registered-key win '(:control :q) key

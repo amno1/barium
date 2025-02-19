@@ -6,6 +6,7 @@
   :license "BSD"
   :version "0.1"
   :description "An X Window System toolkit for Common Lisp"
+  :homepage "https://tomscii.sig7.se/barium"
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
   :depends-on (:cffi :trivial-garbage)
   :components
