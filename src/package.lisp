@@ -36,6 +36,7 @@
    #:button-release-event
    #:key-press-event
    #:key-release-event
+   #:motion-notify-event
 
    #:relocate-event
    #:resize-event

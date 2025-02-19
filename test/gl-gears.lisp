@@ -117,9 +117,12 @@
        (view-roty 30.0)
        (view-rotz 0.0)
        gear1 gear2 gear3
-       (angle 0.0))
+       (angle 0.0)
+       orig-rot orig-click)
       ((win window :title "gl-gears | Barium test")
-       (gl-area gl-area :parent win)
+       (gl-area gl-area :parent win
+                        :event-flags '(:button-press-mask
+                                       :button1-motion-mask))
        (xp button :parent win :text "X+")
        (xn button :parent win :text "X-")
        (yp button :parent win :text "Y+")
@@ -191,6 +194,17 @@
       (gl:enable :normalize)
 
       (refresh-enable gl-area))
+
+    (with-event (gl-area button-press-event (state button x y))
+      (when (= button 1)
+        (setf orig-rot (list view-rotx view-roty)
+              orig-click (list x y))))
+
+    (with-event (gl-area motion-notify-event (state x y))
+      (when (and orig-rot orig-click)
+        (setf view-rotx (+ (car orig-rot) (- y (cadr orig-click)))
+              view-roty (+ (cadr orig-rot) (- x (car orig-click))))
+        (redraw gl-area)))
 
     (with-signal close :clicked
       (close-window win))
