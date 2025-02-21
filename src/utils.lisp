@@ -205,48 +205,49 @@ width and height, with the specified border color, width and relief style.
 The latter might be any of: :raised :sunken :ridge :groove :solid. The color
 will be interpreted as a base color to derive appropriate shades from; normally,
 the widget's background color should be used here."
-  (let ((light (rgb-adjust-lumi border-color 1.1))
-        (dark (rgb-adjust-lumi border-color 0.6))
-        (hw (/ border-width 2)))
-    (ecase border-relief
-      (:raised
-       (cairo:set-line-width cr border-width)
-       ;; Draw right & bottom borders
-       (set-source-rgb cr dark)
-       (cairo:move-to cr (+ x hw) (+ y height (- hw)))
-       (cairo:line-to cr (+ x width (- hw)) (+ y height (- hw)))
-       (cairo:line-to cr (+ x width (- hw)) (+ y hw))
-       (cairo:stroke-path cr)
-       ;; Draw left & top borders
-       (set-source-rgb cr light)
-       (cairo:move-to cr (+ x hw) (+ y height (- hw)))
-       (cairo:line-to cr (+ x hw) (+ y hw))
-       (cairo:line-to cr (+ x width (- hw)) (+ y hw))
-       (cairo:stroke-path cr))
-      (:sunken
-       (cairo:set-line-width cr border-width)
-       ;; Draw right & bottom borders
-       (set-source-rgb cr light)
-       (cairo:move-to cr (+ x hw) (+ y height (- hw)))
-       (cairo:line-to cr (+ x width (- hw)) (+ y height (- hw)))
-       (cairo:line-to cr (+ x width (- hw)) (+ y hw))
-       (cairo:stroke-path cr)
-       ;; Draw left & top borders
-       (set-source-rgb cr dark)
-       (cairo:move-to cr (+ x hw) (+ y height (- hw)))
-       (cairo:line-to cr (+ x hw) (+ y hw))
-       (cairo:line-to cr (+ x width (- hw)) (+ y hw))
-       (cairo:stroke-path cr))
-      (:ridge
-       'nyi)
-      (:groove
-       'nyi)
-      (:solid
-       (cairo:set-line-width cr border-width)
-       (set-source-rgb cr border-color)
-       (cairo:rectangle cr (+ x hw) (+ y hw)
-                        (- width hw) (- height hw))
-       (cairo:stroke-path cr)))))
+  (labels
+      ((draw-right-bottom (color)
+         (cairo:move-to cr (+ x width) y)
+         (cairo:rel-line-to cr 0 height)
+         (cairo:rel-line-to cr (- width) 0)
+         (cairo:rel-line-to cr border-width (- border-width))
+         (cairo:rel-line-to cr (- width (* 2 border-width)) 0)
+         (cairo:rel-line-to cr 0 (- border-width height))
+         (cairo:close-path cr)
+         (set-source-rgb cr color)
+         (cairo:fill-path cr))
+       (draw-left-top (color)
+         (cairo:move-to cr x y)
+         (cairo:rel-line-to cr width 0)
+         (cairo:rel-line-to cr (- border-width) border-width)
+         (cairo:rel-line-to cr (- (* 2 border-width) width) 0)
+         (cairo:rel-line-to cr 0 (- height (* 2 border-width)))
+         (cairo:rel-line-to cr (- border-width) border-width)
+         (cairo:close-path cr)
+         (set-source-rgb cr color)
+         (cairo:fill-path cr)))
+
+    (let ((light (rgb-adjust-lumi border-color 1.1))
+          (dark (rgb-adjust-lumi border-color 0.6))
+          (hw (/ border-width 2)))
+
+      (ecase border-relief
+        (:raised
+         (draw-right-bottom dark)
+         (draw-left-top light))
+        (:sunken
+         (draw-right-bottom light)
+         (draw-left-top dark))
+        (:ridge
+         (error 'not-yet-implemented))
+        (:groove
+         (error 'not-yet-implemented))
+        (:solid
+         (cairo:set-line-width cr border-width)
+         (set-source-rgb cr border-color)
+         (cairo:rectangle cr (+ x hw) (+ y hw)
+                          (- width hw) (- height hw))
+         (cairo:stroke-path cr))))))
 
 (defun draw-focus-indicator (cr x y width height)
   "Using cairo context cr, draw a focus indicator occupying the rectangle
