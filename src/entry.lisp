@@ -25,7 +25,7 @@
      &rest args
      &key (font (get-prop-value :ui.entry.font))
        (color (get-prop-value :ui.entry.text-color))
-       (text "") (chars 20) (padding 2)
+       (text "") (chars 10) (padding 2)
        (x-align :left) (y-align :middle)
        (background (get-prop-value :ui.entry.background))
        event-flags)
@@ -55,7 +55,8 @@
       (select-font cr font)
       (let* ((fex (cairo:font-extents cr))
              (height (cairo:font-extents-height fex))
-             (xadv (cairo:font-extents-max-x-advance fex)))
+             (tex (cairo:text-extents cr "W"))
+             (xadv (cairo:text-extents-x-advance tex)))
         (setf (base-width e) (truncate (max 1 (+ (* 2 padding) (* chars xadv))))
               (base-height e) (truncate (max 1 (+ (* 2 padding) height)))))))
   (set-cursor e :xc-xterm))
