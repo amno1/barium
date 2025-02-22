@@ -11,11 +11,15 @@
 
 (defstruct (grid-row (:conc-name gr-))
   (weight 0) (base-height 0) (min-height 0) (height 0)
-  (pad-top 0) (pad-bottom 0) (y 0))
+  pad-top pad-bottom pad-y pad
+  margin-top margin-bottom margin-y margin
+  (y 0))
 
 (defstruct (grid-col (:conc-name gc-))
   (weight 0) (base-width 0) (min-width 0) (width 0)
-  (pad-left 0) (pad-right 0) (x 0))
+  pad-left pad-right pad-x pad
+  margin-left margin-right margin-x margin
+  (x 0))
 
 (defclass grid ()
   ((owner :initarg :owner :accessor grid-owner) ;; needed?
@@ -185,27 +189,11 @@
 ;; API
 (defun grid-attach (widget row col
                     &key (rowspan 1) (colspan 1)
-                      (pad 0) pad-x pad-y pad-left pad-right pad-top pad-bottom
-                      (margin 0) margin-x margin-y margin-left margin-right
+                      pad pad-x pad-y pad-left pad-right pad-top pad-bottom
+                      margin margin-x margin-y margin-left margin-right
                       margin-top margin-bottom)
-  (let* ((g (grid (widget-parent widget)))
-         (gw (make-grid-widget
-              :widget widget
-              :row row
-              :col col
-              :rowspan rowspan
-              :colspan colspan
-              :pad-left (or pad-left pad-x pad)
-              :pad-right (or pad-right pad-x pad)
-              :pad-top (or pad-top pad-y pad)
-              :pad-bottom (or pad-bottom pad-y pad)
-              :margin-left (or margin-left margin-x margin)
-              :margin-right (or margin-right margin-x margin)
-              :margin-top (or margin-top margin-y margin)
-              :margin-bottom (or margin-bottom margin-y margin))))
 
-    (setf (grid-widgets g) (cons gw (grid-widgets g)))
-
+  (let ((g (grid (widget-parent widget))))
     ;; ensure that the corresponding row and column objects exist in the grid
     (loop for i from row below (+ row rowspan) do
       (unless (get-row g i)
@@ -214,11 +202,48 @@
       (unless (get-col g i)
         (setf (get-col g i) (make-grid-col))))
 
-    ;; listen to widget's base size changes and update layout
-    (with-signal widget :base-width-changed (queue-grid-layout g))
-    (with-signal widget :base-height-changed (queue-grid-layout g))
+    (let* ((gr (get-row g row))
+           (gc (get-col g col))
+           (grsp (get-row g (+ row (1- rowspan))))
+           (gcsp (get-col g (+ col (1- colspan))))
+           (gw (make-grid-widget
+                :widget widget
+                :row row
+                :col col
+                :rowspan rowspan
+                :colspan colspan
+                :pad-left (or pad-left (gc-pad-left gc)
+                              pad-x (gc-pad-x gc)
+                              pad (gr-pad gr) (gc-pad gc) 0)
+                :pad-right (or pad-right (gc-pad-right gcsp)
+                               pad-x (gc-pad-x gcsp)
+                               pad (gr-pad grsp) (gc-pad gcsp) 0)
+                :pad-top (or pad-top (gr-pad-top gr)
+                             pad-y (gr-pad-y gr)
+                             pad (gr-pad gr) (gc-pad gc) 0)
+                :pad-bottom (or pad-bottom (gr-pad-bottom grsp)
+                                pad-y (gr-pad-y grsp)
+                                pad (gr-pad grsp) (gc-pad gcsp) 0)
+                :margin-left (or margin-left (gc-margin-left gc)
+                                 margin-x (gc-margin-x gc)
+                                 margin (gr-margin gr) (gc-margin gc) 0)
+                :margin-right (or margin-right (gc-margin-right gcsp)
+                                  margin-x (gc-margin-x gcsp)
+                                  margin (gr-margin grsp) (gc-margin gcsp) 0)
+                :margin-top (or margin-top (gr-margin-top gr)
+                                margin-y (gr-margin-y gr)
+                                margin (gr-margin gr) (gc-margin gc) 0)
+                :margin-bottom (or margin-bottom (gr-margin-bottom grsp)
+                                   margin-y (gr-margin-y grsp)
+                                   margin (gr-margin grsp) (gc-margin gcsp) 0))))
 
-    (queue-grid-layout g)))
+      (setf (grid-widgets g) (cons gw (grid-widgets g)))
+
+      ;; listen to widget's base size changes and update layout
+      (with-signal widget :base-width-changed (queue-grid-layout g))
+      (with-signal widget :base-height-changed (queue-grid-layout g))
+
+      (queue-grid-layout g))))
 
 (defun grid-detach (widget)
   (error 'not-yet-implemented))
@@ -230,18 +255,40 @@
                          margin-top margin-bottom)
   (error 'not-yet-implemented))
 
-(defun grid-row-configure (widget row &key weight min-size)
+(defun grid-row-configure (widget row
+                           &key weight min-size
+                             pad pad-y pad-top pad-bottom
+                             margin margin-y margin-top margin-bottom)
   (let* ((g (grid widget))
          (gr (or (get-row g row) (make-grid-row))))
-    (setf (gr-weight gr) weight
-          (gr-min-height gr) min-size
+    (setf (gr-weight gr) (or weight (gr-weight gr))
+          (gr-min-height gr) (or min-size (gr-min-height gr))
+          (gr-pad-top gr) pad-top
+          (gr-pad-bottom gr) pad-bottom
+          (gr-pad-y gr) pad-y
+          (gr-pad gr) pad
+          (gr-margin-top gr) margin-top
+          (gr-margin-bottom gr) margin-bottom
+          (gr-margin-y gr) margin-y
+          (gr-margin gr) margin
           (get-row g row) gr)
     (queue-grid-layout g)))
 
-(defun grid-col-configure (widget col &key weight min-size)
+(defun grid-col-configure (widget col
+                           &key weight min-size
+                             pad pad-x pad-left pad-right
+                             margin margin-x margin-left margin-right)
   (let* ((g (grid widget))
          (gc (or (get-col g col) (make-grid-col))))
-    (setf (gc-weight gc) weight
-          (gc-min-width gc) min-size
+    (setf (gc-weight gc) (or weight (gc-weight gc))
+          (gc-min-width gc) (or min-size (gc-min-width gc))
+          (gc-pad-left gc) pad-left
+          (gc-pad-right gc) pad-right
+          (gc-pad-x gc) pad-x
+          (gc-pad gc) pad
+          (gc-margin-left gc) margin-left
+          (gc-margin-right gc) margin-right
+          (gc-margin-x gc) margin-x
+          (gc-margin gc) margin
           (get-col g col) gc)
     (queue-grid-layout g)))

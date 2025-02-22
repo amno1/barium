@@ -94,3 +94,10 @@ Corresponding options are available for setting widget margins.
 More specific options override more general options.
 For example, having :pad 5 :pad-left 10 will result in a padding of 5
 pixels on all sides, except 10 pixels on the left.
+
+Further, default values for any of the above can be set on complete
+grid rows or columns, by passing the same keyword options to
+grid-{row,col}-configure. Note that this must be done before the
+widget itself is placed into the grid via grid-attach. The values set
+for rows/cols will be used as fallbacks (with a sensible precedence
+order) when processing grid-attach.
