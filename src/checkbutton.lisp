@@ -83,17 +83,18 @@
           ;; Render checkbox
           (let* ((x (1+ p2))
                  (w (- rh padding 2))
+                 (y (+ text-y p2 2 (- rh)))
                  (relief (if checked :sunken :raised))
                  (color (if checked mark-color (widget-background b))))
             (set-source-rgb cr color)
-            (cairo:rectangle cr x x w w)
+            (cairo:rectangle cr x y w w)
             (cairo:fill-path cr)
-            (draw-border cr x x w w color 1.5 relief)
+            (draw-border cr x y w w color 1.5 relief)
 
             ;; Draw focus indicator
             (when focus-key
               (draw-focus-indicator cr padding padding
-                                    (- width p2) (+ rh padding)))))))))
+                                    (- width p2) (- height p2)))))))))
 
 (defmethod get-checked ((b checkbutton))
   (with-slots (checked) b
