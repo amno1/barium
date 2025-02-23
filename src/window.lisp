@@ -24,11 +24,6 @@
   (with-slots (title) win
     (format stream " TITLE=~S" title)))
 
-(defun resolve-background (bg)
-  (case bg
-    ((:random) (random #x1000000))
-    (t bg)))
-
 (defun resolve-x (x width)
   (case x
     ((:random) (random (- (context-width *context*) width)))
@@ -49,7 +44,6 @@
     ((win window)
      &rest args
      &key (x :center) (y :center) width height
-       (background (get-prop-value :ui.widget.background))
        (title "barium")
        (destroy-on-close-p *destroy-on-close-p*)
        (exit-on-close-p *exit-on-close-p*)
@@ -76,7 +70,6 @@
           (getf args :base-height) base-height
           (getf args :req-width) width
           (getf args :req-height) height
-          (getf args :background) (resolve-background background)
           (getf args :title) title
           (getf args :popup-for) popup-for
           (getf args :override-redirect) ored

@@ -35,11 +35,15 @@
 (defmethod initialize-instance :around
     ((w widget)
      &rest args
-     &key (x 0) (y 0) req-x req-y width height base-width base-height
+     &key (x 0) (y 0) parent req-x req-y width height base-width base-height
        background (border-width 0) (border-color #x000000) depth visual colormap
        event-flags)
 
   (let* ((dpy (context-dpy *context*))
+         (bg (case background
+               (:random (random #x1000000))
+               ((:parent :inherit) (widget-background parent))
+               (t (or background (get-prop-value :ui.widget.background)))))
          (evf (union event-flags '(:structure-notify-mask
                                    :exposure-mask))))
     (setf (getf args :x) x
@@ -52,8 +56,7 @@
           (getf args :base-height) (or base-height height 1)
           (getf args :req-width) width
           (getf args :req-height) height
-          (getf args :background) (or background
-                                      (get-prop-value :ui.widget.background))
+          (getf args :background) bg
           (getf args :border-width) border-width
           (getf args :border-color) border-color
           (getf args :depth) (or depth (xlib:default-depth dpy 0))

@@ -144,7 +144,8 @@
                           :background #xffff80 :text "I haven't made any, yet...")
                 (b1 button :parent tw :x 30 :y 100 :text "Make one!")
                 (b2 button :parent tw :x 180 :y 100 :width 200 :height 40
-                           :x-align :left :y-align :top :text "Window background!")
+                           :x-align :left :y-align :top :background :inherit
+                           :text "Window background!")
                 (b3 button :parent tw :x 180 :y 140 :width 200 :height 40
                            :x-align :center :y-align :center
                            :text "Label background!")
