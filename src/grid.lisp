@@ -292,3 +292,51 @@
           (gc-margin gc) margin
           (get-col g col) gc)
     (queue-grid-layout g)))
+
+(defun grid-row-configure-all (widget &rest args)
+  (let ((g (grid widget)))
+    (loop for i in (row-keys g) do
+      (apply #'grid-row-configure widget i args))))
+
+(defun grid-col-configure-all (widget &rest args)
+  (let ((g (grid widget)))
+    (loop for i in (col-keys g) do
+      (apply #'grid-col-configure widget i args))))
+
+(defmacro grid-pack (widget dir size &rest ws)
+  (declare (ignorable widget)) ;; FIXME check that each w is a child of widget
+  (labels ((get-span (w)
+             (if (atom w)
+                 1
+                 (let* ((span (if (eq dir :columns) :colspan :rowspan))
+                        (opps (if (eq dir :columns) :rowspan :colspan))
+                        (p (position span w)))
+                   (when (position opps w)
+                     (error "When packing ~A, widget span unsupported for ~A"
+                            dir w))
+                   (if p
+                       (nth (1+ p) w)
+                       1))))
+           (next-cell (cell w)
+             (let* ((span (get-span w))
+                    (row (car cell))
+                    (col (cdr cell)))
+               (cond
+                 ((eq dir :rows)
+                  (if (> (+ row span) size)
+                      (cons 1 (1+ col))
+                      (cons (+ row span) col)))
+                 ((eq dir :columns)
+                  (if (> (+ col span) size)
+                      (cons (1+ row) 1)
+                      (cons row (+ col span))))
+                 (t (error "Illegal packing dir ~A" dir))))))
+    `(progn
+       ,@(loop for w in ws
+               and cell = (cons 1 1) then (next-cell cell w)
+               unless (eq :skip w)
+                 if (atom w)
+                   collect `(grid-attach ,w ,(car cell) ,(cdr cell))
+               else
+                 collect `(grid-attach ,(car w) ,(car cell) ,(cdr cell)
+                                       ,@(cdr w))))))

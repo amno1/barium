@@ -96,11 +96,9 @@
       (with-signal vscroll :value-changed
         (redraw canvas))
 
-      (grid-attach sbox 0 0)
-      (grid-attach close 1 0)
-
-      (grid-row-configure win 0 :weight 1 :min-size 30)
-      (grid-row-configure win 1 :weight 0 :min-size 30)
+      (grid-pack win :columns 1 sbox close)
+      (grid-row-configure win 1 :weight 1 :min-size 30)
+      (grid-row-configure win 2 :weight 0 :min-size 30)
 
       (show win)
 

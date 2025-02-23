@@ -56,16 +56,13 @@
       (with-event (gl-area map-notify-event ())
         (update)))
 
-    (grid-attach gl-area 0 0 :colspan 3)
-    (grid-attach less 1 0)
-    (grid-attach count 1 1)
-    (grid-attach more 1 2)
-    (grid-attach close 2 0 :colspan 3)
-
-    (grid-col-configure win 0 :weight 0 :min-size 100)
-    (grid-col-configure win 1 :weight 1 :min-size 100)
-    (grid-col-configure win 2 :weight 0 :min-size 100)
-    (grid-row-configure win 0 :weight 1 :min-size 300)
+    (grid-pack win :columns 3
+               (gl-area :colspan 3)
+               less count more
+               (close :colspan 3))
+    (grid-col-configure-all win :min-size 100)
+    (grid-col-configure win 2 :weight 1)
+    (grid-row-configure win 1 :weight 1 :min-size 300)
 
     (with-event (gl-area resize-event (width height))
       (gl:viewport 0 0 width height))

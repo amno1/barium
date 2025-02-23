@@ -68,8 +68,9 @@
    #:grid-attach
    #:grid-detach
    #:grid-configure
-   #:grid-col-configure
-   #:grid-row-configure
+   #:grid-col-configure #:grid-col-configure-all
+   #:grid-row-configure #:grid-row-configure-all
+   #:grid-pack
 
    ;; Widget classes:
    #:widget

@@ -114,14 +114,10 @@
       (with-signal button :clicked
         (update)))
 
-    (grid-attach canvas 0 0 :colspan 2)
-    (grid-attach button 1 0)
-    (grid-attach close 1 1)
-
-    (grid-col-configure win 0 :weight 1 :min-size 100)
-    (grid-col-configure win 1 :weight 1 :min-size 100)
-    (grid-row-configure win 0 :weight 1 :min-size 30)
-    (grid-row-configure win 1 :weight 0 :min-size 30)
+    (grid-pack win :columns 2 (canvas :colspan 2) button close)
+    (grid-col-configure-all win :weight 1 :min-size 100)
+    (grid-row-configure win 1 :weight 1 :min-size 30)
+    (grid-row-configure win 2 :weight 0 :min-size 30)
 
     (show win)
 
@@ -155,14 +151,10 @@
                 (get-width image) (get-height image) (get-source image))
         (redraw canvas)))
 
-    (grid-attach canvas 0 0 :colspan 2)
-    (grid-attach button 1 0)
-    (grid-attach close 1 1)
-
-    (grid-col-configure win 0 :weight 1 :min-size 100)
-    (grid-col-configure win 1 :weight 1 :min-size 100)
-    (grid-row-configure win 0 :weight 1 :min-size 30)
-    (grid-row-configure win 1 :weight 0 :min-size 30)
+    (grid-pack win :columns 2 (canvas :colspan 2) button close)
+    (grid-col-configure-all win :weight 1 :min-size 100)
+    (grid-row-configure win 1 :weight 1 :min-size 30)
+    (grid-row-configure win 2 :weight 0 :min-size 30)
 
     (show win)
 

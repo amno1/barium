@@ -21,30 +21,15 @@
 
        (close button :parent win :text "Close"))
 
-    (grid-attach c1 1 1)
-    (grid-attach c2 1 2)
-    (grid-attach close 2 1 :colspan 2)
+    (grid-pack win :columns 2 c1 c2 (close :colspan 2))
+    (grid-pack c1 :columns 3 b1 b2 b3)
+    (grid-pack c2 :rows 3 ba bb bc)
 
-    (grid-attach b1 1 1)
-    (grid-attach b2 1 2)
-    (grid-attach b3 1 3)
-
-    (grid-attach ba 1 1)
-    (grid-attach bb 2 1)
-    (grid-attach bc 3 1)
-
-    (grid-col-configure win 1 :weight 1)
-    (grid-col-configure win 2 :weight 1)
+    (grid-col-configure-all win :weight 1)
     (grid-row-configure win 1 :weight 1)
     (grid-row-configure win 2 :weight 0)
-
-    (grid-col-configure c1 1 :weight 1)
-    (grid-col-configure c1 2 :weight 1)
-    (grid-col-configure c1 3 :weight 1)
-
-    (grid-row-configure c2 1 :weight 1)
-    (grid-row-configure c2 2 :weight 1)
-    (grid-row-configure c2 3 :weight 1)
+    (grid-col-configure-all c1 :weight 1)
+    (grid-row-configure-all c2 :weight 1)
 
     (with-signal close :clicked
       (close-window win))

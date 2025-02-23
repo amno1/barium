@@ -190,11 +190,9 @@
        (board chessboard :parent win)
        (close button :parent win :text "Close"))
 
-    (grid-attach board 0 0)
-    (grid-attach close 1 0)
-
-    (grid-col-configure win 0 :weight 1)
-    (grid-row-configure win 0 :weight 1)
+    (grid-pack win :columns 1 board close)
+    (grid-col-configure win 1 :weight 1)
+    (grid-row-configure win 1 :weight 1)
 
     (with-signal close :clicked
       (close-window win))

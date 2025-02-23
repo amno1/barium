@@ -66,39 +66,20 @@
       (with-signal button :clicked
         (update)))
 
-    (grid-col-configure button-bar 0 :weight 1)
-    (grid-col-configure button-bar 4 :weight 1)
-
-    (grid-attach lxa 0 0)
-    (grid-attach bxl 0 1)
-    (grid-attach bxc 0 2)
-    (grid-attach bxr 0 3)
-
-    (grid-attach lya 1 0)
-    (grid-attach byt 1 1)
-    (grid-attach bym 1 2)
-    (grid-attach byb 1 3)
-
-    (grid-attach lwr 0 4)
-    (grid-attach bwn 0 5)
-    (grid-attach bww 0 6)
-    (grid-attach bwc 0 7)
-
-    (grid-attach lpd 1 4)
-    (grid-attach bp0 1 5)
-    (grid-attach bp5 1 6)
-    (grid-attach bp20 1 7)
-
-    (grid-attach button-bar 0 0 :colspan 2)
-    (grid-attach tv 1 0 :colspan 2)
-    (grid-attach button 2 0)
-    (grid-attach close 2 1)
-
-    (grid-col-configure win 0 :weight 1 :min-size 100)
+    (grid-col-configure button-bar 1 :weight 1)
+    (grid-col-configure button-bar 5 :weight 1)
+    (grid-pack button-bar :columns 8
+               lxa bxl bxc bxr   lwr bwn bww bwc
+               lya byt bym byb   lpd bp0 bp5 bp20)
+    (grid-pack win :columns 2
+               (button-bar :colspan 2)
+               (tv :colspan 2)
+               button close)
     (grid-col-configure win 1 :weight 1 :min-size 100)
-    (grid-row-configure win 0 :weight 0 :min-size 30)
-    (grid-row-configure win 1 :weight 1 :min-size 100)
-    (grid-row-configure win 2 :weight 0 :min-size 30)
+    (grid-col-configure win 2 :weight 1 :min-size 100)
+    (grid-row-configure win 1 :weight 0 :min-size 30)
+    (grid-row-configure win 2 :weight 1 :min-size 100)
+    (grid-row-configure win 3 :weight 0 :min-size 30)
 
     (show win)
 

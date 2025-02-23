@@ -10,11 +10,9 @@
        (gl-area gl-area :parent win)
        (close button :parent win :text "Close"))
 
-    (grid-attach gl-area 0 0)
-    (grid-attach close 1 0)
-
-    (grid-col-configure win 0 :weight 1 :min-size 300)
-    (grid-row-configure win 0 :weight 1 :min-size 300)
+    (grid-pack win :columns 1 gl-area close)
+    (grid-col-configure win 1 :weight 1 :min-size 300)
+    (grid-row-configure win 1 :weight 1 :min-size 300)
 
     (with-event (gl-area map-notify-event ())
       (flet ((get* (x &optional (j 0 jp))
@@ -53,27 +51,24 @@
                     :x-align :center :y-align :center)
        (cl3 button :parent tw3 :text "Close"))
 
-    (grid-attach gl1 0 0)
-    (grid-attach cl1 1 0)
-    (grid-col-configure tw1 0 :weight 1 :min-size 300)
-    (grid-row-configure tw1 0 :weight 1 :min-size 300)
+    (grid-pack tw1 :columns 1 gl1 cl1)
+    (grid-col-configure tw1 1 :weight 1 :min-size 300)
+    (grid-row-configure tw1 1 :weight 1 :min-size 300)
 
-    (grid-attach gl2 0 0)
-    (grid-attach cl2 1 0)
-    (grid-col-configure tw2 0 :weight 1 :min-size 300)
-    (grid-row-configure tw2 0 :weight 1 :min-size 300)
+    (grid-pack tw2 :columns 1 gl2 cl2)
+    (grid-col-configure tw2 1 :weight 1 :min-size 300)
+    (grid-row-configure tw2 1 :weight 1 :min-size 300)
 
-    (grid-attach label 0 0)
-    (grid-attach cl3 1 0)
-    (grid-col-configure tw3 0 :weight 1 :min-size 500)
-    (grid-row-configure tw3 0 :weight 1 :min-size 200)
-    (grid-attach label 0 0)
+    (grid-pack tw3 :columns 1 label cl3)
+    (grid-col-configure tw3 1 :weight 1 :min-size 500)
+    (grid-row-configure tw3 1 :weight 1 :min-size 200)
 
     (with-event (gl1 map-notify-event ())
       (flet ((get* (x &optional (j 0 jp))
-               (multiple-value-bind (r e) (ignore-errors (if jp
-                                                             (gl:get* x j)
-                                                             (gl:get* x)))
+               (multiple-value-bind (r e)
+                   (ignore-errors (if jp
+                                      (gl:get* x j)
+                                      (gl:get* x)))
                  (or e r))))
         (format t "GL version: ~a~%" (get* :version))
         (format t "GLSL version: ~a~%" (get* :shading-language-version))

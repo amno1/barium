@@ -131,18 +131,12 @@
        (zn button :parent win :text "Z-")
        (close button :parent win :text "Close"))
 
-    (grid-attach gl-area 0 0 :colspan 6)
-    (grid-attach xp 1 0)
-    (grid-attach xn 1 1)
-    (grid-attach yp 1 2)
-    (grid-attach yn 1 3)
-    (grid-attach zp 1 4)
-    (grid-attach zn 1 5)
-    (grid-attach close 2 0 :colspan 6)
-
-    (loop for i below 6 do
-      (grid-col-configure win i :weight 1 :min-size (/ 300 6)))
-    (grid-row-configure win 0 :weight 1 :min-size 300)
+    (grid-pack win :columns 6
+               (gl-area :colspan 6)
+               xp xn yp yn zp zn
+               (close :colspan 6))
+    (grid-col-configure-all win :weight 1 :min-size (/ 300 6))
+    (grid-row-configure win 1 :weight 1 :min-size 300)
 
     (with-event (gl-area resize-event (width height))
       (gl:viewport 0 0 width height)

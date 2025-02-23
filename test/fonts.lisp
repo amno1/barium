@@ -42,26 +42,22 @@
 
       ;;(format t "~A~%" fnames)
 
-      (grid-attach caption 0 0 :colspan 4)
-      (grid-attach prev 1 0 :colspan 2)
-      (grid-attach next 1 2)
-      (grid-attach close 1 3)
-
-      (grid-col-configure win 1 :weight 1)
-      (grid-col-configure win 2 :weight 1)
-      (grid-col-configure win 3 :weight 1)
+      (grid-pack win :columns 4
+                 (caption :colspan 4) (prev :colspan 2) next close)
+      (grid-col-configure-all win :weight 1)
+      (grid-col-configure win 1 :weight 0)
 
       (loop for ix from 0 below page-size do
         (with-objects
-            ((row (+ ix 2)))
+            ((row (+ ix 3)))
             ((nr label :parent win :text " " :padding 1
                        :x-align :right :y-align :bottom)
              (label label :parent win :background #xffffff :padding 1
                           :y-align :bottom))
           (setf nrs (append nrs (list nr)))
           (setf labels (append labels (list label)))
-          (grid-attach nr row 0)
-          (grid-attach label row 1 :colspan 3)
+          (grid-attach nr row 1)
+          (grid-attach label row 2 :colspan 3)
           (grid-row-configure win row :weight 1)))
 
       (update-page)

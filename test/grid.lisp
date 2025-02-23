@@ -11,13 +11,12 @@
        (yes-but button :parent win :text "Yes")
        (no-but button :parent win :text "No"))
 
-    (grid-attach label 0 0 :colspan 2 :margin 10)
-    (grid-attach yes-but 1 0 :pad 5 :margin 2)
-    (grid-attach no-but 1 1 :pad 5 :margin 2)
-
-    (grid-col-configure win 0 :weight 0.5)
-    (grid-col-configure win 1 :weight 1)
-    (grid-row-configure win 0 :weight 1)
+    (grid-pack win :columns 2
+               (label :colspan 2 :margin 10)
+               (yes-but :pad 5 :margin 2) (no-but :pad 5 :margin 2))
+    (grid-col-configure win 1 :weight 0.5)
+    (grid-col-configure win 2 :weight 1)
+    (grid-row-configure win 1 :weight 1)
 
     (with-signal no-but :clicked
       (set-text label "Oh come on !!!"))
@@ -47,9 +46,7 @@
     (grid-attach ok 2 3)
     (grid-attach cancel 2 4)
 
-    (grid-col-configure win 0 :weight 1)
-    (grid-col-configure win 1 :weight 1)
-    (grid-col-configure win 2 :weight 1)
+    (grid-col-configure-all win :weight 1)
     (grid-col-configure win 3 :weight 3)
     (grid-col-configure win 4 :weight 3)
     (grid-row-configure win 1 :weight 1)

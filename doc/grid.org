@@ -13,6 +13,10 @@ Widgets are placed into a grid specifying row and column coordinates,
 with optional spanning across multiple rows/cols, plus extra clearance
 (margin and padding).
 
+Adding several widgets into a grid of given size (either rows or
+columns) can be done with the grid-pack macro, which unrolls into
+several calls to grid-attach.
+
 ** Internals
 
 Each widget has three sizes:

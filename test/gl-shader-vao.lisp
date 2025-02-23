@@ -222,11 +222,9 @@ void main()
        (close button :parent win :text "Close")
        (sv shader-vao))
 
-    (grid-attach gl-area 0 0)
-    (grid-attach close 1 0)
-
-    (grid-col-configure win 0 :weight 1 :min-size 300)
-    (grid-row-configure win 0 :weight 1 :min-size 300)
+    (grid-pack win :columns 1 gl-area close)
+    (grid-col-configure win 1 :weight 1 :min-size 300)
+    (grid-row-configure win 1 :weight 1 :min-size 300)
 
     (with-event (gl-area resize-event (width height))
       (reshape sv width height))
