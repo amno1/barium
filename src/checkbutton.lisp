@@ -14,7 +14,7 @@
    (mark-color :initform #x6b8e23 :initarg :mark-color :accessor checkbutton-mark-color)
    (focus-mouse :initform nil :accessor checkbutton-focus-mouse)
    (focus-key :initform nil :accessor checkbutton-focus-key)
-   (checked :initform nil :accessor checkbutton-checked)))
+   (checked :initform nil :initarg :checked :accessor checkbutton-checked)))
 
 (defmethod print-slots :after ((b checkbutton) stream)
   (with-slots (focus-mouse focus-key) b

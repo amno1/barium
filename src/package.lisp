@@ -12,6 +12,12 @@
    #:with-barium
    #:with-objects
 
+   ;; Config store:
+   #:config-store
+   #:merge-props
+   #:get-props
+   #:config-merged-event
+
    ;; Event source object, event handling:
    #:event-source
    #:emit #:bind #:unbind

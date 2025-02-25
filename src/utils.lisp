@@ -10,10 +10,10 @@
   (let ((cnt (or (gethash evt tab) 0)))
     (setf (gethash evt tab) (1+ cnt))))
 
-(defun print-hash-table (tab)
+(defun print-hash-table (tab &optional (stream t))
   (loop
     for k being the hash-keys in tab using (hash-value v)
-    do (format t "~&~A -> ~A~%" k v)))
+    do (format stream "~&~A -> ~A~%" k v)))
 
 (defun strtok (str delim)
   (loop for start = 0 then (1+ finish)

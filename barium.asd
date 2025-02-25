@@ -29,6 +29,7 @@
      (:file "context")
      (:file "kbd")
      (:file "event-source")
+     (:file "config-store")
      (:file "widget")
      (:file "scrollable")
      (:file "refresher")
