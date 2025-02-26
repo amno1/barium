@@ -210,12 +210,12 @@ grab-stack."
        (with-widget (win w) (on-event w (make-unmap-notify-event))))
       (:enter-notify (time win mode state x y)
        (update-last-event-time time)
-       (with-widget* (win w)
+       (with-widget (win w)
          (on-event
           w (make-enter-notify-event :mode mode :state state :x x :y y))))
       (:leave-notify (time win mode state x y)
        (update-last-event-time time)
-       (with-widget* (win w)
+       (with-widget (win w)
          (on-event
           w (make-leave-notify-event :mode mode :state state :x x :y y))))
       (:focus-in (win mode detail)

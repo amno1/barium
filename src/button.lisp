@@ -116,7 +116,7 @@
 
 (defmethod on-event :before ((b button) (e button-release-event))
   (with-slots (button) e
-    (when (= 1 button)
+    (when (and (button-depressed b) (= 1 button))
       (setf (button-depressed b) nil)
       (redraw b)
       (when (button-focus-mouse b)
@@ -124,13 +124,14 @@
 
 (defmethod on-event :before ((b button) (e key-press-event))
   (with-slots (state keysym) e
-    (when (and (null state) (eq :space keysym))
+    (when (and (null state) (or (eq :space keysym) (eq :return keysym)))
       (setf (button-key-depressed b) t)
       (redraw b))))
 
 (defmethod on-event :before ((b button) (e key-release-event))
   (with-slots (state keysym) e
-    (when (and (null state) (eq :space keysym))
+    (when (and (button-key-depressed b)
+               (null state) (or (eq :space keysym) (eq :return keysym)))
       (setf (button-key-depressed b) nil)
       (redraw b)
       (emit b :clicked))))

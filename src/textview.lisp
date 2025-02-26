@@ -10,11 +10,16 @@
 (defmethod initialize-instance :around
     ((tv textview)
      &rest args
-     &key (text "textview") (wrap :word))
+     &key (text "textview") (wrap :word)
+       event-flags)
 
-  (setf (getf args :text) text
-        (getf args :wrap) wrap)
-  (apply #'call-next-method tv args))
+  (let ((evf (union event-flags '(:enter-window-mask
+                                  :leave-window-mask
+                                  :focus-change-mask))))
+    (setf (getf args :text) text
+          (getf args :wrap) wrap
+          (getf args :event-flags) evf)
+    (apply #'call-next-method tv args)))
 
 (defmethod initialize-instance :after
     ((tv textview)

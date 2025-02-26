@@ -103,6 +103,10 @@
    #:raise
    #:close-window
    #:*destroy-on-close-p* #:*exit-on-close-p*
+   ;; entry:
+   #:get-value
+   #:entry-convert-integer
+   #:entry-convert-number
    ;; checkbutton:
    #:get-checked #:set-checked
    ;; gl-area:

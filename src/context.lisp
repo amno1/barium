@@ -105,7 +105,7 @@
             (*set-geometry-list* nil)
             (*redraw-list* nil)
             (*destroy-list* nil))
-       (format t "XIM: ~A~%" xim)
-       (format t "Has input style: ~A~%" (xlib:xim-has-input-style
-                                          xim '(:preedit-nothing :status-nothing)))
+       (unless (xlib:xim-has-input-style
+                xim '(:preedit-nothing :status-nothing))
+         (error "XIM: missing input style :preedit-nothing :status-nothing"))
        ,@body)))

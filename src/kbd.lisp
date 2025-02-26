@@ -22,15 +22,20 @@
     (setf arbiter (get-arbiter w))
     (kbd-arbiter-add-target arbiter w)))
 
-(defmethod on-event :before ((w kbd-receiver) (e button-press-event))
-  (kbd-arbiter-request-focus (slot-value w 'kbd-arbiter) w))
+(defmethod on-event :around ((w kbd-receiver) (e button-press-event))
+  (with-slots ((arbiter kbd-arbiter)) w
+    (when (kbd-arbiter-request-focus arbiter w)
+      (when (next-method-p)
+        (call-next-method)))))
 
 (defmethod on-event :around ((w kbd-receiver) (e key-press-event))
   (with-slots (state keysym) e
     (cond ((and (null state) (eq keysym :tab)) ;; TAB & Shift-TAB - cycle focus
-           (kbd-arbiter-focus-next (slot-value w 'kbd-arbiter)))
+           (when (focus-leave-hook w)
+             (kbd-arbiter-focus-next (slot-value w 'kbd-arbiter))))
           ((and (equal state '(:shift)) (eq keysym :iso-left-tab))
-           (kbd-arbiter-focus-prev (slot-value w 'kbd-arbiter)))
+           (when (focus-leave-hook w)
+             (kbd-arbiter-focus-prev (slot-value w 'kbd-arbiter))))
           ((dispatch-key (slot-value w 'kbd-arbiter) e)) ;; dispatched - no-op
           (t ;; event was not dispatched - let the widget process it
            (call-next-method)))))
@@ -42,6 +47,9 @@
           ((dispatch-key (slot-value w 'kbd-arbiter) e)) ;; dispatched - no-op
           (t ;; event was not dispatched - let the widget process it
            (call-next-method)))))
+
+(defmethod focus-leave-hook ((w kbd-receiver))
+  t)
 
 ;; Base class for container widgets that control the keyboard focus
 ;; of registered sub-widgets (keyboard receivers).
@@ -110,8 +118,13 @@
           (lookup-id arb (apply #'max ids)))))))
 
 (defmethod kbd-arbiter-request-focus ((arb kbd-arbiter) (w kbd-receiver))
-  (focus w)
-  (setf (slot-value arb 'kbd-last-focused) w))
+  (with-slots ((last-focused kbd-last-focused)) arb
+    (when (or (null last-focused)
+              (eq w last-focused)
+              (focus-leave-hook last-focused))
+      (focus w)
+      (setf last-focused w)
+      t)))
 
 (defmethod kbd-arbiter-focus-first ((arb kbd-arbiter))
   (with-slots ((targets kbd-targets)) arb
