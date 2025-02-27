@@ -46,8 +46,8 @@
       (let* ((fex (cairo:font-extents cr))
              (tex (cairo:text-extents cr text))
              (row-height (cairo:font-extents-height fex)))
-        (cairo:with-text-extents ((xbr ybr width height) tex)
-          (setf (base-width l) (truncate (max 1 (+ (* 2 padding) width)))
+        (cairo:with-text-extents ((xbr ybr width height xadv) tex)
+          (setf (base-width l) (truncate (max 1 (+ (* 2 padding) xadv)))
                 (base-height l) (truncate (max 1 (+ (* 2 padding) row-height))))))))
   (redraw l))
 

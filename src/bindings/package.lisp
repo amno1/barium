@@ -74,7 +74,7 @@
    #:set-source-surface
    #:set-line-width
    #:set-dash
-   #:scale #:translate
+   #:scale #:translate #:rotate
    #:move-to #:line-to #:rel-move-to #:rel-line-to
    #:arc #:arc-negative #:rectangle
    #:close-path

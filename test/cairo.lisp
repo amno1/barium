@@ -81,7 +81,7 @@
              (cairo:fill-path cr)
 
              ;; Text
-             (cairo:set-source-rgb cr 0.5 0.5 0.5)
+             (cairo:set-source-rgb cr 0.5 1.0 0.5)
              (cairo:select-font-face cr "Georgia" :normal :normal)
              (cairo:set-font-size cr 0.05)
              (let* ((txt "Árvíztűrő tükörfúrógép")
@@ -89,7 +89,7 @@
                (cairo:with-text-extents ((xbr ybr width height) ext)
                  (cairo:move-to cr
                                 (- 0.5 (/ width 2) xbr)
-                                (- 0.5 (/ height 2) ybr))
+                                (- 0.45 (/ height 2) ybr))
                  (cairo:show-text cr txt)))
 
              ;; Dashed line
@@ -106,7 +106,15 @@
                (cairo:pattern-add-color-stop-rgba pat 1 1 1 0.7 0)
                (cairo:set-source cr pat)
                (cairo:arc cr 0.8 0.2 0.5 0 (* 2 pi))
-               (cairo:fill-path cr)))))
+               (cairo:fill-path cr))
+
+             ;; Rotated text
+             (cairo:set-source-rgb cr 0.7 0.7 0.3)
+             (cairo:select-font-face cr "Arial" :normal :normal)
+             (cairo:set-font-size cr 0.045)
+             (cairo:move-to cr 0.55 0.55)
+             (cairo:rotate cr (/ pi 4))
+             (cairo:show-text cr "Háztűznéző-füstszívó körút"))))
 
       (with-signal canvas :draw
         (update))

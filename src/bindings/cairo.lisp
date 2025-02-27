@@ -101,6 +101,10 @@
   (tx cairo-double)
   (ty cairo-double))
 
+(defcfun ("cairo_rotate" rotate) :void
+  (cr context)
+  (angle cairo-double))
+
 
 ;; Path creation functions
 
