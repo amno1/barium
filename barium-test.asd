@@ -26,6 +26,7 @@
              (:file "gl-shader-vao")
              (:file "textview")
              (:file "textedit")
+             (:file "range")
              (:file "scrollbar")
              (:file "scrollbox")
              (:file "test-menu")))))

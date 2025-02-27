@@ -25,15 +25,19 @@ On the most general level, scrollbars simply provide the user with the
 graphical means to easily select a PAGE-sized narrow range starting at
 CURRENT within a wider range between MIN and MAX. They also have a
 STEP size defined. All five quantities (MIN, MAX, PAGE, STEP, CURRENT)
-can be specified at object creation and altered later by the user. The
-order of such operations is significant, as the scrollbar maintains
-consistency at all times. Therefore, it is advised to alter slots in
-the previously listed order.
+are slots of the RANGE object to which the scrollbar is bound. These
+can be set and retrieved via accessor methods. The order of setting
+slot values is significant, as the range maintains consistency at all
+times. Therefore, it is advised to alter slots in the previously
+listed order. The range also emits a signal to communicate that the
+set value has changed.
 
-Additionally, scrollbars can be made to listen to events or signals
-carrying information that changes their range; they also emit signals
-themselves to communicate that the set value has changed.  These
-properties can also be set and retrieved via accessor methods.
+By default, the scrollbar creates a range instance for itself, but the
+user can pass a separately created range to be shared between multiple
+scrollbars (and other similar range-based widgets). Additionally,
+scrollbars can be made to listen to events or signals carrying
+information that changes their range (e.g., resizing of the widget
+they are scrolling).
 
 Scrollbars can be used as general 'sliders' whenever a range selector
 is desired. However, their most common use is hooking them up with
@@ -47,6 +51,8 @@ could be done 'by hand') to propagate changes back and forth.
 
 To make a widget scrollable:
 - Inherit from one or both of hscrollable and vscrollable as desired.
+  (Note: the canvas class backing regular widgets is already both
+  hscrollable and vscrollable.)
 - Maintain one or both of base-width and base-height (as appropriate)
   at the desired 'full-size' value (which may change in response to
   user interaction, loaded data etc.), i.e., the size at which there
@@ -72,11 +78,11 @@ multi-line textedit widget would like to keep its cursor within the
 visible area). This can be done simply by "manually" updating the
 x-scroll / y-scroll field (inherited from the hscrollable or
 vscrollable superclass) and then emitting an :x-scroll-changed /
-:y-scroll-changed signal. The latter will notify the scrollbar, which
-will read the value of this field and update itself, possibly limiting
-the scroll value to within scrollable bounds, in turn updating the
-field if such a limiting operation was enforced (so as to keep the
-widget in sync).
+:y-scroll-changed signal. The latter will notify the range tied to the
+scrollbar, which will read the value of this field and update itself,
+possibly limiting the scroll value to within scrollable bounds, in
+turn updating the field if such a limiting operation was enforced (so
+as to keep the widget in sync).
 
 * Scrollbox
 

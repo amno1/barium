@@ -44,6 +44,7 @@
      (:file "entry")
      (:file "textview")
      (:file "textedit")
+     (:file "range")
      (:file "scrollbar")
      (:file "scrollbox")
      (:file "gl-area")

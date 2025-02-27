@@ -9,7 +9,8 @@
       ((win window :title "scrollbar | Barium test")
        (canvas canvas :parent win :x 0 :y 0 :width 400 :height 400
                       :buffered t) ;; for code coverage
-       (vscroll vscrollbar :parent win :width 20 :step 5)
+       (vrange range :step 5)
+       (vscroll vscrollbar :parent win :width 20 :range vrange)
        (close button :parent win :text "Close"))
 
     (flet
@@ -51,7 +52,7 @@
              (cairo:set-source-rgb cr 0.0 0.0 0.0)
              (cairo:select-font-face cr "Liberation Mono" :normal :normal)
              (cairo:set-font-size cr 0.04)
-             (with-slots (ba::min ba::max ba::page ba::step ba::current) vscroll
+             (with-slots (ba::min ba::max ba::page ba::step ba::current) vrange
                (let* ((x (+ 0.1 (/ (x-scroll canvas) 400))) ; counter-scroll
                       (y (+ 0.1 (/ (y-scroll canvas) 400))) ;     hack!
                       (txt1 (format nil "v: min:~A max:~A page:~A"
@@ -71,7 +72,7 @@
     (vscrollbar-bind vscroll canvas)
 
     ;; This would normally be an :after set-y-scroll specialized on the widget
-    (with-signal vscroll :value-changed
+    (with-signal vrange :value-changed
       (redraw canvas))
 
     (grid-pack win :columns 2 canvas vscroll (close :colspan 2))

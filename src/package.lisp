@@ -89,7 +89,10 @@
    #:button
    #:checkbutton
    #:entry
-   #:hscrollbar #:vscrollbar #:scrollbox
+   #:range
+   #:hscrollable #:hscrollbar
+   #:vscrollable #:vscrollbar
+   #:scrollbox
    #:gl-area
    #:image
 
@@ -115,12 +118,15 @@
    #:with-cairo
    ;; textview:
    #:set-wrap
+   ;; range:
+   #:range-min #:range-max #:range-page #:range-step #:range-current
+   #:set-range-min #:set-range-max #:set-range-page #:set-range-step
+   #:set-range-current
    ;; scrollbar:
-   #:set-min #:set-max #:set-current #:set-page #:set-step
-   #:hscrollable #:hscrollbar-bind
-   #:vscrollable #:vscrollbar-bind
-   #:x-scroll #:y-scroll
-   #:set-x-scroll #:set-y-scroll
+   #:get-range
+   #:hscrollbar-bind #:vscrollbar-bind
+   #:x-scroll #:set-x-scroll
+   #:y-scroll #:set-y-scroll
    ;; scrollbox:
    #:get-hscrollbar #:get-vscrollbar
    #:get-client #:set-client

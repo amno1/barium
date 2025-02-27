@@ -19,6 +19,7 @@
       ("Chessboard" . #'test-chessboard-body)
       ("Textview" . #'test-textview-body)
       ("Textedit" . #'test-textedit-body)
+      ("Range" . #'test-range-body)
       ("Scrollbar" . #'test-scrollbar-body)
       ("Scrollbox" . #'test-scrollbox-body)
       ("GL area" . #'test-gl-body)
@@ -53,13 +54,12 @@
                     `(let ((button (make-instance 'button :parent win
                                                           :text ,title)))
                        (grid-attach button ,n 0)
-                       (grid-row-configure win ,n :weight 1)
                        (with-signal button :clicked
                          (funcall ,fun)))))))
         (gen-buttons))
 
       (grid-attach close (length *menu*) 0)
-      (grid-row-configure win (length *menu*) :weight 1)
+      (grid-row-configure-all win :weight 1)
       (with-signal close :clicked
         (close-window win))
 

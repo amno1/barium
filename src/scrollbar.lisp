@@ -4,76 +4,9 @@
 
 (in-package #:barium)
 
-(defclass scrollbar (canvas)
-  ((min :initform 0 :initarg :min :accessor scrollbar-min)
-   (max :initform 100 :initarg :max :accessor scrollbar-max)
-   (page :initform 10 :initarg :page :accessor scrollbar-page)
-   (step :initform 1 :initarg :step :accessor scrollbar-step)
-   (current :initform 0 :initarg :current :accessor scrollbar-current)))
-
-(defmethod initialize-instance :after
-    ((s scrollbar) &key)
-  (sanitize-values s))
-
-(defmethod sanitize-values ((s scrollbar))
-  (with-slots (min max current page step) s
-    (setf max (max min max)
-          page (clamp 0 page (- max min))
-          step (clamp 0 step page)
-          current (clamp min current (- max page)))))
-
-
-(defmethod (setf scrollbar-min) (new-min (s scrollbar))
-  (setf (slot-value s 'min) new-min)
-  (sanitize-values s)
-  (redraw s))
-
-(defmethod set-min ((s scrollbar) min)
-  (setf (scrollbar-min s) min))
-
-
-(defmethod (setf scrollbar-max) (new-max (s scrollbar))
-  (setf (slot-value s 'max) new-max)
-  (sanitize-values s)
-  (redraw s))
-
-(defmethod set-max ((s scrollbar) max)
-  (setf (scrollbar-max s) max))
-
-
-(defmethod (setf scrollbar-page) (new-page (s scrollbar))
-  (setf (slot-value s 'page) new-page)
-  (sanitize-values s)
-  (redraw s))
-
-(defmethod set-page ((s scrollbar) page)
-  (setf (scrollbar-page s) page))
-
-
-(defmethod (setf scrollbar-step) (new-step (s scrollbar))
-  (setf (slot-value s 'step) new-step)
-  (sanitize-values s)
-  (redraw s))
-
-(defmethod set-step ((s scrollbar) step)
-  (setf (scrollbar-step s) step))
-
-
-(defmethod (setf scrollbar-current) (new-current (s scrollbar))
-  (with-slots (current) s
-    (let ((old-current current))
-      (setf current new-current)
-      (sanitize-values s)
-      (unless (= current old-current)
-        (emit s :value-changed)
-        (redraw s)))))
-
-(defmethod set-current ((s scrollbar) current)
-  (setf (scrollbar-current s) current))
-
-
-(defclass hscrollbar (scrollbar)
-  ((thumb-grab-x :initform 0)))
+(defclass hscrollbar (canvas)
+  ((range :initform (make-instance 'range) :initarg :range :reader get-range)
+   (thumb-grab-x :initform 0)))
 
 (defmethod initialize-instance :around
     ((hs hscrollbar)
@@ -87,124 +20,144 @@
           (getf args :event-flags) evf)
     (apply #'call-next-method hs args)))
 
+(defmethod initialize-instance :after
+    ((hs hscrollbar) &key range)
+
+  (when range ;; N.B.: invoked only for externally supplied range!
+    (with-signal range :value-changed
+      (redraw hs))))
+
 (defmethod track-width ((hs hscrollbar))
   (with-slots (width height) hs
     (- width (* 2 height))))
 
 (defmethod thumb-width ((hs hscrollbar))
-  (with-slots (min max page) hs
-    (let* ((track-w (track-width hs))
-           (range (- max min)))
-      (if (= range 0)
-          5
-          (clamp 5 (* track-w (/ page range)) track-w)))))
+  (with-slots (range) hs
+    (with-slots (min max page) range
+      (let* ((track-w (track-width hs))
+             (delta (- max min)))
+        (if (= delta 0)
+            5
+            (clamp 5 (* track-w (/ page delta)) track-w))))))
 
 (defmethod thumb-x ((hs hscrollbar))
-  (with-slots (min max page current height) hs
-    (let* ((range (- max min page))
-           (thumb-w (thumb-width hs))
-           (track-w (- (track-width hs) thumb-w))
-           (frac (if (= range 0)
-                     0.0
-                     (/ (- current min) range))))
-      (+ height (* track-w frac)))))
+  (with-slots (range height) hs
+    (with-slots (min max page current) range
+      (let* ((delta (- max min page))
+             (thumb-w (thumb-width hs))
+             (track-w (- (track-width hs) thumb-w))
+             (frac (if (= delta 0)
+                       0.0
+                       (/ (- current min) delta))))
+        (+ height (* track-w frac))))))
 
 (defmethod x-to-current ((hs hscrollbar) x)
-  (with-slots (min max page height) hs
-    (let* ((track-w (track-width hs))
-           (range (- max min page))
-           (thumb-w (thumb-width hs))
-           (frac (if (= track-w thumb-w)
-                     0.0
-                     (/ (- x height) (- track-w thumb-w)))))
-      (round (+ min (* range frac))))))
+  (with-slots (range height) hs
+    (with-slots (min max page) range
+      (let* ((track-w (track-width hs))
+             (delta (- max min page))
+             (thumb-w (thumb-width hs))
+             (frac (if (= track-w thumb-w)
+                       0.0
+                       (/ (- x height) (- track-w thumb-w)))))
+        (round (+ min (* delta frac)))))))
 
 (defmethod draw ((hs hscrollbar))
-  (with-slots (min max current page step width height (bg background)) hs
-    (let* ((track-w (track-width hs))
-           (thumb-w (thumb-width hs))
-           (thumb-x (thumb-x hs))
-           (mid-y (- (/ height 2) 0.5))
-           (light (rgb-adjust-lumi bg 1.1))
-           (track-color (rgb-adjust-lumi bg 0.9))
-           (dark (rgb-adjust-lumi bg 0.3)))
-      (with-cairo (cr hs)
-        ;; Draw left-button
-        (set-source-rgb cr bg)
-        (cairo:rectangle cr 0 0 height height)
-        (cairo:fill-path cr)
-        (draw-border cr 0 0 height height bg 1.5 :raised)
-        (set-source-rgb cr dark)
-        (cairo:move-to cr (* height 1/3) mid-y)
-        (cairo:rel-line-to cr (* height 1/3) (* height -1/4))
-        (cairo:rel-line-to cr 0 (* height 1/2))
-        (cairo:fill-path cr)
-        ;; Draw track (sliding area)
-        (set-source-rgb cr track-color)
-        (cairo:rectangle cr height 0 track-w height)
-        (cairo:fill-path cr)
-        (draw-border cr height 0 track-w height bg 1.5 :sunken)
-        ;; Draw right-button
-        (set-source-rgb cr bg)
-        (cairo:rectangle cr (+ height track-w) 0 height height)
-        (cairo:fill-path cr)
-        (draw-border cr (+ height track-w) 0 height height bg 1.5 :raised)
-        (set-source-rgb cr dark)
-        (cairo:move-to cr (+ width (- height) (* height 2/3)) mid-y)
-        (cairo:rel-line-to cr (* height -1/3) (* height -1/4))
-        (cairo:rel-line-to cr 0 (* height 1/2))
-        (cairo:fill-path cr)
-        ;; Draw thumb (slider)
-        (set-source-rgb cr light)
-        (cairo:rectangle cr thumb-x 2.5 thumb-w (- height 4))
-        (cairo:fill-path cr)
-        (draw-border cr thumb-x 2.5 thumb-w (- height 4) light 1.5 :raised)))))
+  (with-slots (range width height (bg background)) hs
+    (with-slots (min max page step current) range
+      (let* ((track-w (track-width hs))
+             (thumb-w (thumb-width hs))
+             (thumb-x (thumb-x hs))
+             (mid-y (- (/ height 2) 0.5))
+             (light (rgb-adjust-lumi bg 1.1))
+             (track-color (rgb-adjust-lumi bg 0.9))
+             (dark (rgb-adjust-lumi bg 0.3)))
+        (with-cairo (cr hs)
+          ;; Draw left-button
+          (set-source-rgb cr bg)
+          (cairo:rectangle cr 0 0 height height)
+          (cairo:fill-path cr)
+          (draw-border cr 0 0 height height bg 1.5 :raised)
+          (set-source-rgb cr dark)
+          (cairo:move-to cr (* height 1/3) mid-y)
+          (cairo:rel-line-to cr (* height 1/3) (* height -1/4))
+          (cairo:rel-line-to cr 0 (* height 1/2))
+          (cairo:fill-path cr)
+          ;; Draw track (sliding area)
+          (set-source-rgb cr track-color)
+          (cairo:rectangle cr height 0 track-w height)
+          (cairo:fill-path cr)
+          (draw-border cr height 0 track-w height bg 1.5 :sunken)
+          ;; Draw right-button
+          (set-source-rgb cr bg)
+          (cairo:rectangle cr (+ height track-w) 0 height height)
+          (cairo:fill-path cr)
+          (draw-border cr (+ height track-w) 0 height height bg 1.5 :raised)
+          (set-source-rgb cr dark)
+          (cairo:move-to cr (+ width (- height) (* height 2/3)) mid-y)
+          (cairo:rel-line-to cr (* height -1/3) (* height -1/4))
+          (cairo:rel-line-to cr 0 (* height 1/2))
+          (cairo:fill-path cr)
+          ;; Draw thumb (slider)
+          (set-source-rgb cr light)
+          (cairo:rectangle cr thumb-x 2.5 thumb-w (- height 4))
+          (cairo:fill-path cr)
+          (draw-border cr thumb-x 2.5 thumb-w (- height 4) light 1.5 :raised))))))
 
 (defmethod on-event :before ((hs hscrollbar) (e button-press-event))
   (with-slots (x button) e
-    (with-slots (page step current thumb-grab-x height) hs
-      (case button
-        (1
-         (let ((thumb-x (thumb-x hs))
-               (thumb-w (thumb-width hs))
-               (track-w (track-width hs)))
-           (cond
-             ((< x height)
-              (set-current hs (- current step)))
-             ((< (+ track-w height) x)
-              (set-current hs (+ current step)))
-             ((and (<= thumb-x x) (< x (+ thumb-x thumb-w)))
-              (setf thumb-grab-x (- x thumb-x)))
-             ((< x thumb-x)
-              (set-current hs (- current (- page step))))
-             (t
-              (set-current hs (+ current (- page step)))))))
-        (4 (set-current hs (- current step)))
-        (5 (set-current hs (+ current step)))))))
+    (with-slots (range thumb-grab-x height) hs
+      (with-slots (page step current) range
+        (case button
+          (1
+           (let ((thumb-x (thumb-x hs))
+                 (thumb-w (thumb-width hs))
+                 (track-w (track-width hs)))
+             (cond
+               ((< x height)
+                (set-range-current range (- current step)))
+               ((< (+ track-w height) x)
+                (set-range-current range (+ current step)))
+               ((and (<= thumb-x x) (< x (+ thumb-x thumb-w)))
+                (setf thumb-grab-x (- x thumb-x)))
+               ((< x thumb-x)
+                (set-range-current range (- current (max 0 (- page step)))))
+               (t
+                (set-range-current range (+ current (max 0 (- page step))))))))
+          (4 (set-range-current range (- current step)))
+          (5 (set-range-current range (+ current step))))
+        (redraw hs)))))
 
 (defmethod on-event :before ((hs hscrollbar) (e motion-notify-event))
   (with-slots (x state) e
-    (with-slots (page step current thumb-grab-x height) hs
-      (set-current hs (x-to-current hs (- x thumb-grab-x))))))
+    (with-slots (range thumb-grab-x height) hs
+      (set-range-current range (x-to-current hs (- x thumb-grab-x)))))
+  (redraw hs))
 
 (defmethod hscrollbar-bind ((hs hscrollbar) (client hscrollable))
   (flet
       ((update ()
-         (set-max hs (base-width client))
-         (set-page hs (get-width client))
-         (set-step hs (/ (get-width client) 30))))
+         (with-slots (range) hs
+           (set-range-max range (base-width client))
+           (set-range-page range (get-width client))
+           (set-range-step range (/ (get-width client) 30)))
+         (redraw hs)))
     (update)
     (with-signal client :base-width-changed (update))
     (with-signal client :resized (update))
     (with-signal client :x-scroll-changed
-      (set-current hs (x-scroll client)))
-    (with-signal hs :value-changed
-      (with-slots (current) hs
-        (set-x-scroll client current)))))
+      (with-slots (range) hs
+        (set-range-current range (x-scroll client)))
+      (redraw hs))
+    (with-slots (range) hs
+      (with-signal range :value-changed
+        (with-slots (current) range
+          (set-x-scroll client current))))))
 
 
-(defclass vscrollbar (scrollbar)
-  ((thumb-grab-y :initform 0)))
+(defclass vscrollbar (canvas)
+  ((range :initform (make-instance 'range) :initarg :range :reader get-range)
+   (thumb-grab-y :initform 0)))
 
 (defmethod initialize-instance :around
     ((vs vscrollbar)
@@ -218,117 +171,136 @@
           (getf args :event-flags) evf)
     (apply #'call-next-method vs args)))
 
+(defmethod initialize-instance :after
+    ((vs vscrollbar) &key range)
+
+  (when range ;; N.B.: invoked only for externally supplied range!
+    (with-signal range :value-changed
+      (redraw vs))))
+
 (defmethod track-height ((vs vscrollbar))
   (with-slots (width height) vs
     (- height (* 2 width))))
 
 (defmethod thumb-height ((vs vscrollbar))
-  (with-slots (min max page) vs
-    (let* ((track-h (track-height vs))
-           (range (- max min)))
-      (if (= range 0)
-          5
-          (clamp 5 (* track-h (/ page range)) track-h)))))
+  (with-slots (range) vs
+    (with-slots (min max page) range
+      (let* ((track-h (track-height vs))
+             (delta (- max min)))
+        (if (= delta 0)
+            5
+            (clamp 5 (* track-h (/ page delta)) track-h))))))
 
 (defmethod thumb-y ((vs vscrollbar))
-  (with-slots (min max page current width) vs
-    (let* ((range (- max min page))
-           (thumb-h (thumb-height vs))
-           (track-h (- (track-height vs) thumb-h))
-           (frac (if (= range 0)
-                     0.0
-                     (/ (- current min) range))))
-      (+ width (* track-h frac)))))
+  (with-slots (range width) vs
+    (with-slots (min max page current) range
+      (let* ((delta (- max min page))
+             (thumb-h (thumb-height vs))
+             (track-h (- (track-height vs) thumb-h))
+             (frac (if (= delta 0)
+                       0.0
+                       (/ (- current min) delta))))
+        (+ width (* track-h frac))))))
 
 (defmethod y-to-current ((vs vscrollbar) y)
-  (with-slots (min max page width) vs
-    (let* ((track-h (track-height vs))
-           (range (- max min page))
-           (thumb-h (thumb-height vs))
-           (frac (if (= track-h thumb-h)
-                     0.0
-                     (/ (- y width) (- track-h thumb-h)))))
-      (round (+ min (* range frac))))))
+  (with-slots (range width) vs
+    (with-slots (min max page) range
+      (let* ((track-h (track-height vs))
+             (delta (- max min page))
+             (thumb-h (thumb-height vs))
+             (frac (if (= track-h thumb-h)
+                       0.0
+                       (/ (- y width) (- track-h thumb-h)))))
+        (round (+ min (* delta frac)))))))
 
 (defmethod draw ((vs vscrollbar))
-  (with-slots (min max current page step width height (bg background)) vs
-    (let* ((track-h (track-height vs))
-           (thumb-h (thumb-height vs))
-           (thumb-y (thumb-y vs))
-           (mid-x (+ 0.5 (/ width 2)))
-           (light (rgb-adjust-lumi bg 1.1))
-           (track-color (rgb-adjust-lumi bg 0.9))
-           (dark (rgb-adjust-lumi bg 0.3)))
-      (with-cairo (cr vs)
-        ;; Draw up-button
-        (set-source-rgb cr bg)
-        (cairo:rectangle cr 0 0 width width)
-        (cairo:fill-path cr)
-        (draw-border cr 0 0 width width bg 1.5 :raised)
-        (set-source-rgb cr dark)
-        (cairo:move-to cr mid-x (* width 1/3))
-        (cairo:rel-line-to cr (* width -1/4) (* width 1/3))
-        (cairo:rel-line-to cr (* width 1/2) 0)
-        (cairo:fill-path cr)
-        ;; Draw track (sliding area)
-        (set-source-rgb cr track-color)
-        (cairo:rectangle cr 0 width width track-h)
-        (cairo:fill-path cr)
-        (draw-border cr 0 width width track-h bg 1.5 :sunken)
-        ;; Draw down-button
-        (set-source-rgb cr bg)
-        (cairo:rectangle cr 0 (+ width track-h) width width)
-        (cairo:fill-path cr)
-        (draw-border cr 0 (+ width track-h) width width bg 1.5 :raised)
-        (set-source-rgb cr dark)
-        (cairo:move-to cr mid-x (+ height (- width) (* width 2/3)))
-        (cairo:rel-line-to cr (* width -1/4) (* width -1/3))
-        (cairo:rel-line-to cr (* width 1/2) 0)
-        (cairo:fill-path cr)
-        ;; Draw thumb (slider)
-        (set-source-rgb cr light)
-        (cairo:rectangle cr 2.5 thumb-y (- width 4) thumb-h)
-        (cairo:fill-path cr)
-        (draw-border cr 2.5 thumb-y (- width 4) thumb-h light 1.5 :raised)))))
+  (with-slots (range width height (bg background)) vs
+    (with-slots (min max page step current) range
+      (let* ((track-h (track-height vs))
+             (thumb-h (thumb-height vs))
+             (thumb-y (thumb-y vs))
+             (mid-x (+ 0.5 (/ width 2)))
+             (light (rgb-adjust-lumi bg 1.1))
+             (track-color (rgb-adjust-lumi bg 0.9))
+             (dark (rgb-adjust-lumi bg 0.3)))
+        (with-cairo (cr vs)
+          ;; Draw up-button
+          (set-source-rgb cr bg)
+          (cairo:rectangle cr 0 0 width width)
+          (cairo:fill-path cr)
+          (draw-border cr 0 0 width width bg 1.5 :raised)
+          (set-source-rgb cr dark)
+          (cairo:move-to cr mid-x (* width 1/3))
+          (cairo:rel-line-to cr (* width -1/4) (* width 1/3))
+          (cairo:rel-line-to cr (* width 1/2) 0)
+          (cairo:fill-path cr)
+          ;; Draw track (sliding area)
+          (set-source-rgb cr track-color)
+          (cairo:rectangle cr 0 width width track-h)
+          (cairo:fill-path cr)
+          (draw-border cr 0 width width track-h bg 1.5 :sunken)
+          ;; Draw down-button
+          (set-source-rgb cr bg)
+          (cairo:rectangle cr 0 (+ width track-h) width width)
+          (cairo:fill-path cr)
+          (draw-border cr 0 (+ width track-h) width width bg 1.5 :raised)
+          (set-source-rgb cr dark)
+          (cairo:move-to cr mid-x (+ height (- width) (* width 2/3)))
+          (cairo:rel-line-to cr (* width -1/4) (* width -1/3))
+          (cairo:rel-line-to cr (* width 1/2) 0)
+          (cairo:fill-path cr)
+          ;; Draw thumb (slider)
+          (set-source-rgb cr light)
+          (cairo:rectangle cr 2.5 thumb-y (- width 4) thumb-h)
+          (cairo:fill-path cr)
+          (draw-border cr 2.5 thumb-y (- width 4) thumb-h light 1.5 :raised))))))
 
 (defmethod on-event :before ((vs vscrollbar) (e button-press-event))
   (with-slots (y button) e
-    (with-slots (page step current thumb-grab-y width) vs
-      (case button
-        (1
-         (let ((thumb-y (thumb-y vs))
-               (thumb-h (thumb-height vs))
-               (track-h (track-height vs)))
-           (cond
-             ((< y width)
-              (set-current vs (- current step)))
-             ((< (+ track-h width) y)
-              (set-current vs (+ current step)))
-             ((and (<= thumb-y y) (< y (+ thumb-y thumb-h)))
-              (setf thumb-grab-y (- y thumb-y)))
-             ((< y thumb-y)
-              (set-current vs (- current (- page step))))
-             (t
-              (set-current vs (+ current (- page step)))))))
-        (4 (set-current vs (- current step)))
-        (5 (set-current vs (+ current step)))))))
+    (with-slots (range thumb-grab-y width) vs
+      (with-slots (page step current) range
+        (case button
+          (1
+           (let ((thumb-y (thumb-y vs))
+                 (thumb-h (thumb-height vs))
+                 (track-h (track-height vs)))
+             (cond
+               ((< y width)
+                (set-range-current range (- current step)))
+               ((< (+ track-h width) y)
+                (set-range-current range (+ current step)))
+               ((and (<= thumb-y y) (< y (+ thumb-y thumb-h)))
+                (setf thumb-grab-y (- y thumb-y)))
+               ((< y thumb-y)
+                (set-range-current range (- current (max 0 (- page step)))))
+               (t
+                (set-range-current range (+ current (max 0 (- page step))))))))
+          (4 (set-range-current range (- current step)))
+          (5 (set-range-current range (+ current step))))
+        (redraw vs)))))
 
 (defmethod on-event :before ((vs vscrollbar) (e motion-notify-event))
   (with-slots (y state) e
-    (with-slots (page step current thumb-grab-y width) vs
-      (set-current vs (y-to-current vs (- y thumb-grab-y))))))
+    (with-slots (range thumb-grab-y width) vs
+      (set-range-current range (y-to-current vs (- y thumb-grab-y)))))
+  (redraw vs))
 
 (defmethod vscrollbar-bind ((vs vscrollbar) (client vscrollable))
   (flet
       ((update ()
-         (set-max vs (base-height client))
-         (set-page vs (get-height client))
-         (set-step vs (/ (get-height client) 30))))
+         (with-slots (range) vs
+           (set-range-max range (base-height client))
+           (set-range-page range (get-height client))
+           (set-range-step range (/ (get-height client) 30)))
+         (redraw vs)))
     (update)
     (with-signal client :base-height-changed (update))
     (with-signal client :resized (update))
     (with-signal client :y-scroll-changed
-      (set-current vs (y-scroll client)))
-    (with-signal vs :value-changed
-      (with-slots (current) vs
-        (set-y-scroll client current)))))
+      (with-slots (range) vs
+        (set-range-current range (y-scroll client)))
+      (redraw vs))
+    (with-slots (range) vs
+      (with-signal range :value-changed
+        (with-slots (current) range
+          (set-y-scroll client current))))))

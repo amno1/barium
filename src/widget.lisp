@@ -39,6 +39,8 @@
        background (border-width 0) (border-color #x000000) depth visual colormap
        event-flags)
 
+  (unless parent (error "Widget without parent!"))
+
   (let* ((dpy (context-dpy *context*))
          (bg (case background
                (:random (random #x1000000))

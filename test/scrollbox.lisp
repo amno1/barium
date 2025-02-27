@@ -13,8 +13,8 @@
                       :buffered t) ;; for code coverage
        (close button :parent win :text "Close"))
 
-    (let ((hscroll (get-hscrollbar sbox))  ; Normally not needed...
-          (vscroll (get-vscrollbar sbox))) ;     but provided
+    (let ((hrange (get-range (get-hscrollbar sbox)))  ; Normally not needed...
+          (vrange (get-range (get-vscrollbar sbox)))) ;     but provided
 
       (flet
           ((update ()
@@ -58,7 +58,7 @@
                (cairo:set-source-rgb cr 0.0 0.0 0.0)
                (cairo:select-font-face cr "Liberation Mono" :normal :normal)
                (cairo:set-font-size cr 0.04)
-               (with-slots (ba::min ba::max ba::page ba::step ba::current) hscroll
+               (with-slots (ba::min ba::max ba::page ba::step ba::current) hrange
                  (let* ((x (+ 0.1 (/ (x-scroll canvas) 400))) ; counter-scroll
                         (y (+ 0.3 (/ (y-scroll canvas) 400))) ;     hack!
                         (txt1 (format nil "h: min:~A max:~A page:~A"
@@ -70,7 +70,7 @@
                    (incf y 0.05)
                    (cairo:move-to cr x y)
                    (cairo:show-text cr txt2)))
-               (with-slots (ba::min ba::max ba::page ba::step ba::current) vscroll
+               (with-slots (ba::min ba::max ba::page ba::step ba::current) vrange
                  (let* ((x (+ 0.1 (/ (x-scroll canvas) 400))) ; counter-scroll
                         (y (+ 0.1 (/ (y-scroll canvas) 400))) ;     hack!
                         (txt1 (format nil "v: min:~A max:~A page:~A"
@@ -91,9 +91,9 @@
 
       ;; These would normally be :after set-{x,y}-scroll methods
       ;; specialized on the client widget
-      (with-signal hscroll :value-changed
+      (with-signal hrange :value-changed
         (redraw canvas))
-      (with-signal vscroll :value-changed
+      (with-signal vrange :value-changed
         (redraw canvas))
 
       (grid-pack win :columns 1 sbox close)
