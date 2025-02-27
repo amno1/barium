@@ -11,12 +11,16 @@
    (step :initform 1 :initarg :step :accessor scrollbar-step)
    (current :initform 0 :initarg :current :accessor scrollbar-current)))
 
+(defmethod initialize-instance :after
+    ((s scrollbar) &key)
+  (sanitize-values s))
+
 (defmethod sanitize-values ((s scrollbar))
   (with-slots (min max current page step) s
-    (setf max (max (1+ min) max)
-          page (max 1 (min page (- max min)))
-          step (max 1 (min step page))
-          current (max min (min current (- max page))))))
+    (setf max (max min max)
+          page (clamp 0 page (- max min))
+          step (clamp 0 step page)
+          current (clamp min current (- max page)))))
 
 
 (defmethod (setf scrollbar-min) (new-min (s scrollbar))
@@ -69,8 +73,7 @@
 
 
 (defclass hscrollbar (scrollbar)
-  ((thumb-grabbed :initform nil)
-   (thumb-grab-x :initform 0)))
+  ((thumb-grab-x :initform 0)))
 
 (defmethod initialize-instance :around
     ((hs hscrollbar)
@@ -79,7 +82,6 @@
        event-flags)
 
   (let ((evf (union event-flags '(:button-press-mask
-                                  :button-release-mask
                                   :button1-motion-mask))))
     (setf (getf args :color) color
           (getf args :event-flags) evf)
@@ -92,25 +94,30 @@
 (defmethod thumb-width ((hs hscrollbar))
   (with-slots (min max page) hs
     (let* ((track-w (track-width hs))
-           (range (max 1 (- max min))))
-      (max 5 (min (* track-w (/ page range)) track-w)))))
+           (range (- max min)))
+      (if (= range 0)
+          5
+          (clamp 5 (* track-w (/ page range)) track-w)))))
 
 (defmethod thumb-x ((hs hscrollbar))
   (with-slots (min max page current height) hs
-    (let* ((track-w (track-width hs))
-           (range (max 1 (- max min)))
-           (thumb-w (thumb-width hs)))
-      (+ height
-         (* (- track-w thumb-w) (/ (- current min) (max 1 (- range page))))))))
+    (let* ((range (- max min page))
+           (thumb-w (thumb-width hs))
+           (track-w (- (track-width hs) thumb-w))
+           (frac (if (= range 0)
+                     0.0
+                     (/ (- current min) range))))
+      (+ height (* track-w frac)))))
 
 (defmethod x-to-current ((hs hscrollbar) x)
   (with-slots (min max page height) hs
     (let* ((track-w (track-width hs))
-           (range (max 1 (- max min)))
-           (thumb-w (thumb-width hs)))
-      (round (+ min
-                (* (- range page) (/ (- x height)
-                                     (max 1 (- track-w thumb-w)))))))))
+           (range (- max min page))
+           (thumb-w (thumb-width hs))
+           (frac (if (= track-w thumb-w)
+                     0.0
+                     (/ (- x height) (- track-w thumb-w)))))
+      (round (+ min (* range frac))))))
 
 (defmethod draw ((hs hscrollbar))
   (with-slots (min max current page step width height (bg background)) hs
@@ -155,7 +162,7 @@
 
 (defmethod on-event :before ((hs hscrollbar) (e button-press-event))
   (with-slots (x button) e
-    (with-slots (page step current thumb-grabbed thumb-grab-x height) hs
+    (with-slots (page step current thumb-grab-x height) hs
       (case button
         (1
          (let ((thumb-x (thumb-x hs))
@@ -167,8 +174,7 @@
              ((< (+ track-w height) x)
               (set-current hs (+ current step)))
              ((and (<= thumb-x x) (< x (+ thumb-x thumb-w)))
-              (setf thumb-grabbed t
-                    thumb-grab-x (- x thumb-x)))
+              (setf thumb-grab-x (- x thumb-x)))
              ((< x thumb-x)
               (set-current hs (- current (- page step))))
              (t
@@ -176,17 +182,10 @@
         (4 (set-current hs (- current step)))
         (5 (set-current hs (+ current step)))))))
 
-(defmethod on-event :before ((hs hscrollbar) (e button-release-event))
-  (with-slots (x button) e
-    (with-slots (thumb-grabbed) hs
-      (when (= button 1)
-        (setf thumb-grabbed nil)))))
-
 (defmethod on-event :before ((hs hscrollbar) (e motion-notify-event))
   (with-slots (x state) e
-    (with-slots (page step current thumb-grabbed thumb-grab-x height) hs
-      (when thumb-grabbed
-        (set-current hs (x-to-current hs (- x thumb-grab-x)))))))
+    (with-slots (page step current thumb-grab-x height) hs
+      (set-current hs (x-to-current hs (- x thumb-grab-x))))))
 
 (defmethod hscrollbar-bind ((hs hscrollbar) (client hscrollable))
   (flet
@@ -205,8 +204,7 @@
 
 
 (defclass vscrollbar (scrollbar)
-  ((thumb-grabbed :initform nil)
-   (thumb-grab-y :initform 0)))
+  ((thumb-grab-y :initform 0)))
 
 (defmethod initialize-instance :around
     ((vs vscrollbar)
@@ -215,7 +213,6 @@
        event-flags)
 
   (let ((evf (union event-flags '(:button-press-mask
-                                  :button-release-mask
                                   :button1-motion-mask))))
     (setf (getf args :color) color
           (getf args :event-flags) evf)
@@ -228,25 +225,30 @@
 (defmethod thumb-height ((vs vscrollbar))
   (with-slots (min max page) vs
     (let* ((track-h (track-height vs))
-           (range (max 1 (- max min))))
-      (max 5 (min (* track-h (/ page range)) track-h)))))
+           (range (- max min)))
+      (if (= range 0)
+          5
+          (clamp 5 (* track-h (/ page range)) track-h)))))
 
 (defmethod thumb-y ((vs vscrollbar))
   (with-slots (min max page current width) vs
-    (let* ((track-h (track-height vs))
-           (range (max 1 (- max min)))
-           (thumb-h (thumb-height vs)))
-      (+ width
-         (* (- track-h thumb-h) (/ (- current min) (max 1 (- range page))))))))
+    (let* ((range (- max min page))
+           (thumb-h (thumb-height vs))
+           (track-h (- (track-height vs) thumb-h))
+           (frac (if (= range 0)
+                     0.0
+                     (/ (- current min) range))))
+      (+ width (* track-h frac)))))
 
 (defmethod y-to-current ((vs vscrollbar) y)
   (with-slots (min max page width) vs
     (let* ((track-h (track-height vs))
-           (range (max 1 (- max min)))
-           (thumb-h (thumb-height vs)))
-      (round (+ min
-                (* (- range page) (/ (- y width)
-                                     (max 1 (- track-h thumb-h)))))))))
+           (range (- max min page))
+           (thumb-h (thumb-height vs))
+           (frac (if (= track-h thumb-h)
+                     0.0
+                     (/ (- y width) (- track-h thumb-h)))))
+      (round (+ min (* range frac))))))
 
 (defmethod draw ((vs vscrollbar))
   (with-slots (min max current page step width height (bg background)) vs
@@ -291,7 +293,7 @@
 
 (defmethod on-event :before ((vs vscrollbar) (e button-press-event))
   (with-slots (y button) e
-    (with-slots (page step current thumb-grabbed thumb-grab-y width) vs
+    (with-slots (page step current thumb-grab-y width) vs
       (case button
         (1
          (let ((thumb-y (thumb-y vs))
@@ -303,8 +305,7 @@
              ((< (+ track-h width) y)
               (set-current vs (+ current step)))
              ((and (<= thumb-y y) (< y (+ thumb-y thumb-h)))
-              (setf thumb-grabbed t
-                    thumb-grab-y (- y thumb-y)))
+              (setf thumb-grab-y (- y thumb-y)))
              ((< y thumb-y)
               (set-current vs (- current (- page step))))
              (t
@@ -312,17 +313,10 @@
         (4 (set-current vs (- current step)))
         (5 (set-current vs (+ current step)))))))
 
-(defmethod on-event :before ((vs vscrollbar) (e button-release-event))
-  (with-slots (y button) e
-    (with-slots (thumb-grabbed) vs
-      (when (= button 1)
-         (setf thumb-grabbed nil)))))
-
 (defmethod on-event :before ((vs vscrollbar) (e motion-notify-event))
   (with-slots (y state) e
-    (with-slots (page step current thumb-grabbed thumb-grab-y width) vs
-      (when thumb-grabbed
-        (set-current vs (y-to-current vs (- y thumb-grab-y)))))))
+    (with-slots (page step current thumb-grab-y width) vs
+      (set-current vs (y-to-current vs (- y thumb-grab-y))))))
 
 (defmethod vscrollbar-bind ((vs vscrollbar) (client vscrollable))
   (flet

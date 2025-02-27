@@ -144,6 +144,7 @@
    #:popup-choice-dialog
 
    ;; Utils
+   #:clamp
    #:get-prop-value
    #:make-font
    #:select-font

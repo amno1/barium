@@ -21,6 +21,10 @@
         collecting (subseq str start finish)
         until (null finish)))
 
+(defmacro clamp (minimum value maximum)
+  "Clamp value to range between minimum and maximum"
+  `(max ,minimum (min ,value ,maximum)))
+
 
 ;; Colors as 24-bit RGB or 32-bit RGBA integers (conveniently specified in hex)
 
