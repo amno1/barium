@@ -93,6 +93,7 @@
    #:hscrollable #:hscrollbar
    #:vscrollable #:vscrollbar
    #:scrollbox
+   #:hslider #:vslider
    #:gl-area
    #:image
 
@@ -155,6 +156,8 @@
    #:make-font
    #:select-font
    #:set-source-rgb #:set-source-rgba
+   #:rgb-red #:rgb-green #:rgb-blue
+   #:rgba-red #:rgba-green #:rgba-blue #:rgba-alpha
    #:rgb-adjust-lumi
    #:text-x
    #:text-y

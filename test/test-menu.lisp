@@ -20,6 +20,8 @@
       ("Textview" . #'test-textview-body)
       ("Textedit" . #'test-textedit-body)
       ("Range" . #'test-range-body)
+      ("Slider" . #'test-slider-body)
+      ("Slider 2" . #'test-slider-2-body)
       ("Scrollbar" . #'test-scrollbar-body)
       ("Scrollbox" . #'test-scrollbox-body)
       ("GL area" . #'test-gl-body)

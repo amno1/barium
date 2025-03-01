@@ -95,7 +95,10 @@
   (set-cursor e :xc-xterm))
 
 ;; Override label method to protect from size changes triggered by text change
-(defmethod update-base-size ((e entry)))
+(defmethod update-base-size ((e entry))
+  (with-slots (text cursor-pos) e
+    (setf cursor-pos (min cursor-pos (length text))))
+  (redraw e))
 
 (defmethod draw ((e entry))
   (with-slots (font text padding width height x-align y-align

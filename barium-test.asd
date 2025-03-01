@@ -29,4 +29,5 @@
              (:file "range")
              (:file "scrollbar")
              (:file "scrollbox")
+             (:file "slider")
              (:file "test-menu")))))

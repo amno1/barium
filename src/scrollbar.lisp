@@ -51,17 +51,17 @@
                         0.0
                         (/ (- current min) delta)))
              (frac (if reversed (- 1.0 frac0) frac0)))
-        (+ height (* track-w frac))))))
+        (round (+ height (* track-w frac)))))))
 
 (defmethod x-to-current ((hs hscrollbar) x)
   (with-slots (range reversed height) hs
     (with-slots (min max page) range
-      (let* ((track-w (track-width hs))
-             (delta (- max min page))
+      (let* ((delta (- max min page))
              (thumb-w (thumb-width hs))
-             (frac0 (if (= track-w thumb-w)
+             (track-w (- (track-width hs) thumb-w))
+             (frac0 (if (= track-w 0)
                         0.0
-                        (/ (- x height) (- track-w thumb-w))))
+                        (/ x track-w)))
              (frac (if reversed (- 1.0 frac0) frac0)))
         (round (+ min (* delta frac)))))))
 
@@ -135,7 +135,7 @@
 (defmethod on-event :before ((hs hscrollbar) (e motion-notify-event))
   (with-slots (x state) e
     (with-slots (range thumb-grab-x height) hs
-      (set-range-current range (x-to-current hs (- x thumb-grab-x)))))
+      (set-range-current range (x-to-current hs (- x thumb-grab-x height)))))
   (redraw hs))
 
 (defmethod hscrollbar-bind ((hs hscrollbar) (client hscrollable))
@@ -161,7 +161,7 @@
 
 (defclass vscrollbar (canvas)
   ((range :initform (make-instance 'range) :initarg :range :reader get-range)
-   (reversed :initform nil :initarg :reversed :accessor hscrollbar-reversed)
+   (reversed :initform nil :initarg :reversed :accessor vscrollbar-reversed)
    (thumb-grab-y :initform 0)))
 
 (defmethod initialize-instance :around
@@ -206,17 +206,17 @@
                         0.0
                         (/ (- current min) delta)))
              (frac (if reversed (- 1.0 frac0) frac0)))
-        (+ width (* track-h frac))))))
+        (round (+ width (* track-h frac)))))))
 
 (defmethod y-to-current ((vs vscrollbar) y)
   (with-slots (range reversed width) vs
     (with-slots (min max page) range
-      (let* ((track-h (track-height vs))
-             (delta (- max min page))
+      (let* ((delta (- max min page))
              (thumb-h (thumb-height vs))
-             (frac0 (if (= track-h thumb-h)
+             (track-h (- (track-height vs) thumb-h))
+             (frac0 (if (= track-h 0)
                         0.0
-                        (/ (- y width) (- track-h thumb-h))))
+                        (/ y track-h)))
              (frac (if reversed (- 1.0 frac0) frac0)))
         (round (+ min (* delta frac)))))))
 
@@ -290,7 +290,7 @@
 (defmethod on-event :before ((vs vscrollbar) (e motion-notify-event))
   (with-slots (y state) e
     (with-slots (range thumb-grab-y width) vs
-      (set-range-current range (y-to-current vs (- y thumb-grab-y)))))
+      (set-range-current range (y-to-current vs (- y thumb-grab-y width)))))
   (redraw vs))
 
 (defmethod vscrollbar-bind ((vs vscrollbar) (client vscrollable))

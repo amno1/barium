@@ -47,6 +47,7 @@
      (:file "range")
      (:file "scrollbar")
      (:file "scrollbox")
+     (:file "slider")
      (:file "gl-area")
      (:file "dialog")
      (:file "image")))))
