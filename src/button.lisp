@@ -4,18 +4,16 @@
 
 (in-package #:barium)
 
-(defclass button (label kbd-receiver)
+(defclass button (label kbd-receiver pointer-focus-receiver)
   ((image :initform nil :initarg :image :accessor button-image)
    (image-scale :initform 1.0 :initarg :image-scale :accessor button-image-scale)
-   (focus-mouse :initform nil :accessor button-focus-mouse)
-   (focus-key :initform nil :accessor button-focus-key)
    (depressed :initform nil :accessor button-depressed)
    (key-depressed :initform nil :accessor button-key-depressed)))
 
 (defmethod print-slots :after ((b button) stream)
-  (with-slots (focus-mouse focus-key depressed key-depressed) b
-    (format stream " FOCUS-MOUSE=~A FOCUS-KEY=~A DEPRESSED=~A KEY-DEPRESSED=~A"
-            focus-mouse focus-key depressed key-depressed)))
+  (with-slots (depressed key-depressed) b
+    (format stream " DEPRESSED=~A KEY-DEPRESSED=~A"
+            depressed key-depressed)))
 
 (defmethod initialize-instance :around
     ((b button)
@@ -54,9 +52,9 @@
 (defmethod draw ((b button))
   (with-slots (font text image image-scale padding
                width height x-align y-align
-               focus-mouse focus-key depressed key-depressed) b
-    (let* ((highlight (or focus-mouse depressed))
-           (impressed (or (and focus-mouse depressed) key-depressed))
+               has-pointer-focus depressed key-depressed) b
+    (let* ((highlight (or has-pointer-focus depressed))
+           (impressed (or (and has-pointer-focus depressed) key-depressed))
            (area-color (if highlight
                            (rgb-adjust-lumi (widget-background b) 1.1)
                            (widget-background b)))
@@ -87,25 +85,12 @@
               (set-source-rgb cr (label-color b))
               (cairo:show-text cr text))))
       ;; Draw focus indicator
-      (with-cairo (cr b)
-        (when focus-key
+      (when (has-kbd-focus b)
+        (with-cairo (cr b)
           (let ((offset (if impressed 2.0 3.0)))
             (draw-focus-indicator cr 1.0 1.0 (- width offset) (- height offset))))))))
 
-(defmethod on-event :before ((b button) (e enter-notify-event))
-  (setf (button-focus-mouse b) t)
-  (redraw b))
-
-(defmethod on-event :before ((b button) (e leave-notify-event))
-  (setf (button-focus-mouse b) nil)
-  (redraw b))
-
-(defmethod on-event :before ((b button) (e focus-in-event))
-  (setf (button-focus-key b) t)
-  (redraw b))
-
-(defmethod on-event :before ((b button) (e focus-out-event))
-  (setf (button-focus-key b) nil)
+(defmethod focus-changed-hook ((b button))
   (redraw b))
 
 (defmethod on-event :before ((b button) (e button-press-event))
@@ -119,7 +104,7 @@
     (when (and (button-depressed b) (= 1 button))
       (setf (button-depressed b) nil)
       (redraw b)
-      (when (button-focus-mouse b)
+      (when (has-pointer-focus b)
         (emit b :clicked)))))
 
 (defmethod on-event :before ((b button) (e key-press-event))

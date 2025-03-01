@@ -11,8 +11,7 @@
 ;; - selection support
 
 (defclass textedit (textview kbd-receiver)
-  ((focus-key :initform nil :accessor textedit-focus-key)
-   (cursor-pos :initform 0 :accessor textedit-cursor-pos)
+  ((cursor-pos :initform 0 :accessor textedit-cursor-pos)
    (cursor-row :initform 0 :accessor textedit-cursor-row)
    (cursor-col :initform 0 :accessor textedit-cursor-col)
    (cursor-x :initform 0 :accessor textedit-cursor-x)
@@ -79,7 +78,7 @@
 
 (defmethod draw ((te textedit))
   (with-slots (font text wrap width height x-align y-align padding
-               focus-key cursor-x cursor-y) te
+               cursor-x cursor-y) te
     (let ((area-color (widget-background te)))
       (with-cairo (cr te)
         ;; Clear background & draw border
@@ -93,7 +92,7 @@
         (layout-text cr 0 0 width height padding
                      text wrap x-align y-align)
         ;; Draw cursor
-        (when focus-key
+        (when (has-kbd-focus te)
           (let* ((fex (cairo:font-extents cr))
                  (rh (cairo:font-extents-height fex)))
             (cairo:move-to cr (+ 0.5 cursor-x) cursor-y)
@@ -102,12 +101,7 @@
             (cairo:set-line-width cr 1)
             (cairo:stroke-path cr)))))))
 
-(defmethod on-event :before ((te textedit) (ev focus-in-event))
-  (setf (textedit-focus-key te) t)
-  (redraw te))
-
-(defmethod on-event :before ((te textedit) (ev focus-out-event))
-  (setf (textedit-focus-key te) nil)
+(defmethod focus-changed-hook ((te textedit))
   (redraw te))
 
 (defmethod on-event :before ((te textedit) (ev button-press-event))

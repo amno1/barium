@@ -42,13 +42,11 @@
 (defclass entry (label kbd-receiver)
   ((converter :initform nil :initarg :converter :accessor entry-converter)
    (value :initform nil)
-   (focus-key :initform nil)
    (cursor-pos :initform 0)))
 
 (defmethod print-slots :after ((e entry) stream)
-  (with-slots (focus-key cursor-pos) e
-    (format stream " FOCUS-KEY=~A CURSOR-POS=~A"
-            focus-key cursor-pos)))
+  (with-slots (cursor-pos) e
+    (format stream " CURSOR-POS=~A" cursor-pos)))
 
 (defmethod initialize-instance :around
     ((e entry)
@@ -101,8 +99,7 @@
   (redraw e))
 
 (defmethod draw ((e entry))
-  (with-slots (font text padding width height x-align y-align
-               focus-key cursor-pos) e
+  (with-slots (font text padding width height x-align y-align cursor-pos) e
     (let ((area-color (widget-background e)))
       (with-cairo (cr e)
         ;; Clear background & draw border
@@ -119,7 +116,7 @@
           (set-source-rgb cr (label-color e))
           (cairo:show-text cr text))
         ;; Draw cursor
-        (when focus-key
+        (when (has-kbd-focus e)
           (let* ((tx (cairo:text-extents cr (subseq text 0 cursor-pos)))
                  (cx (+ padding 0.5
                         (cairo:text-extents-x-advance tx))))
@@ -152,15 +149,8 @@
   (convert e)
   (slot-value e 'value))
 
-(defmethod on-event :before ((e entry) (ev focus-in-event))
-  (with-slots (focus-key) e
-    (setf focus-key t)
-    (redraw e)))
-
-(defmethod on-event :before ((e entry) (ev focus-out-event))
-  (with-slots (focus-key) e
-    (setf focus-key nil)
-    (redraw e)))
+(defmethod focus-changed-hook ((e entry))
+  (redraw e))
 
 (defmethod on-event :before ((e entry) (ev button-press-event))
   (with-slots (font text cursor-pos padding) e

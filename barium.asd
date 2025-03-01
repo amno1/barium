@@ -28,6 +28,7 @@
      (:file "generics")
      (:file "context")
      (:file "kbd")
+     (:file "pointer")
      (:file "event-source")
      (:file "config-store")
      (:file "widget")

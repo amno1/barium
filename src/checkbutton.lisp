@@ -9,17 +9,14 @@
 ;;   :check   - box with check mark (NYI)
 ;;   :tick    - box with tick mark  (NYI)
 
-(defclass checkbutton (label kbd-receiver)
+(defclass checkbutton (label kbd-receiver pointer-focus-receiver)
   ((style :initform :check :initarg :style :accessor checkbutton-style)
    (mark-color :initform #x6b8e23 :initarg :mark-color :accessor checkbutton-mark-color)
-   (focus-mouse :initform nil :accessor checkbutton-focus-mouse)
-   (focus-key :initform nil :accessor checkbutton-focus-key)
    (checked :initform nil :initarg :checked :accessor checkbutton-checked)))
 
 (defmethod print-slots :after ((b checkbutton) stream)
-  (with-slots (focus-mouse focus-key) b
-    (format stream " FOCUS-MOUSE=~A FOCUS-KEY=~A"
-            focus-mouse focus-key)))
+  (with-slots (checked) b
+    (format stream " CHECKED=~A" checked)))
 
 (defmethod initialize-instance :around
     ((b checkbutton)
@@ -61,8 +58,8 @@
 
 (defmethod draw ((b checkbutton))
   (with-slots (font text padding style mark-color checked
-               width height x-align y-align focus-mouse focus-key) b
-    (let* ((area-color (if focus-mouse
+               width height x-align y-align has-pointer-focus) b
+    (let* ((area-color (if has-pointer-focus
                            (rgb-adjust-lumi (widget-background b) 1.1)
                            (widget-background b))))
       (with-cairo (cr b)
@@ -92,7 +89,7 @@
             (draw-border cr x y w w color 1.5 relief)
 
             ;; Draw focus indicator
-            (when focus-key
+            (when (has-kbd-focus b)
               (draw-focus-indicator cr padding padding
                                     (- width p2) (- height p2)))))))))
 
@@ -107,20 +104,7 @@
 (defmethod set-checked ((b checkbutton) checked)
   (setf (checkbutton-checked b) checked))
 
-(defmethod on-event :before ((b checkbutton) (e enter-notify-event))
-  (setf (checkbutton-focus-mouse b) t)
-  (redraw b))
-
-(defmethod on-event :before ((b checkbutton) (e leave-notify-event))
-  (setf (checkbutton-focus-mouse b) nil)
-  (redraw b))
-
-(defmethod on-event :before ((b checkbutton) (e focus-in-event))
-  (setf (checkbutton-focus-key b) t)
-  (redraw b))
-
-(defmethod on-event :before ((b checkbutton) (e focus-out-event))
-  (setf (checkbutton-focus-key b) nil)
+(defmethod focus-changed-hook ((b checkbutton))
   (redraw b))
 
 (defmethod on-event :before ((b checkbutton) (e button-release-event))
@@ -129,7 +113,7 @@
       (with-slots (checked) b
         (setf checked (not checked))
         (redraw b)
-        (when (checkbutton-focus-mouse b)
+        (when (has-pointer-focus b)
           (emit b :toggled))))))
 
 (defmethod on-event :before ((b checkbutton) (e key-release-event))

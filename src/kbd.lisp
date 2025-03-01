@@ -9,7 +9,8 @@
 (defclass kbd-receiver ()
   ((parent :initarg :parent)
    (kbd-arbiter :initform nil)
-   (kbd-focus-id :initform nil :initarg :focus-id :accessor kbd-focus-id)))
+   (kbd-focus-id :initform nil :initarg :focus-id :accessor kbd-focus-id)
+   (has-kbd-focus :initform nil :reader has-kbd-focus)))
 
 (defun get-arbiter (obj)
   (if (subtypep (type-of obj) 'kbd-arbiter)
@@ -47,6 +48,20 @@
           ((dispatch-key (slot-value w 'kbd-arbiter) e)) ;; dispatched - no-op
           (t ;; event was not dispatched - let the widget process it
            (call-next-method)))))
+
+(defmethod on-event :before ((w kbd-receiver) (e focus-in-event))
+  (with-slots (has-kbd-focus) w
+      (setf has-kbd-focus t))
+  (focus-changed-hook w))
+
+(defmethod on-event :before ((w kbd-receiver) (e focus-out-event))
+  (with-slots (has-kbd-focus) w
+      (setf has-kbd-focus nil))
+  (focus-changed-hook w))
+
+(defmethod focus-changed-hook ((w kbd-receiver))
+  ;; no-op (widgets will normally want to redraw themselves)
+  )
 
 (defmethod focus-leave-hook ((w kbd-receiver))
   t)
