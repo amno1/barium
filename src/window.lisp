@@ -143,7 +143,10 @@
       (ungrab-input win)
       (focus popup-for))
     (when destroy-on-close-p
-      (queue-destroy win))
+      (queue-destroy win)
+      (xlib:set-input-focus (context-dpy *context*)
+                            (context-root *context*)
+                            (context-last-event-time *context*)))
     (when exit-on-close-p
       (exit-loop))))
 
