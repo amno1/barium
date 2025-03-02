@@ -9,63 +9,90 @@
 
 (defparameter *slider-size* 16)
 
-(defclass slider ()
+(defclass slider (kbd-receiver)
   ((range :initform (make-instance 'range) :initarg :range :reader slider-range)
    (reversed :initform nil :initarg :reversed :reader slider-reversed)
-   (taper :initform :linear :initarg :taper :reader slider-taper)))
+   (taper :initform :linear :initarg :taper :reader slider-taper)
+   (padding :initarg :padding :accessor slider-padding)))
+
+(defmethod initialize-instance :around
+    ((s slider)
+     &rest args
+     &key (padding 2) (buffered t) event-flags)
+
+  (let ((evf (union event-flags '(:button-press-mask
+                                  :button1-motion-mask))))
+
+    (setf (getf args :padding) padding
+          (getf args :buffered) buffered
+          (getf args :event-flags) evf)
+    (apply #'call-next-method s args)))
 
 (defmethod slider-get-pos ((s slider) track-length)
   (with-slots (range reversed taper) s
-    (with-slots (min max current) range
-      (let* ((frac0 (if (= min max)
+    (with-slots (min max page current) range
+      (let* ((frac0 (if (= min (- max page))
                         0.0
                         (if (eq taper :logarithmic)
                             (/ (- (log current) (log min))
-                               (- (log max) (log min)))
-                            (/ (- current min) (- max min)))))
+                               (- (log (- max page)) (log min)))
+                            (/ (- current min) (- max page min)))))
              (frac (if reversed (- 1.0 frac0) frac0)))
         (round (* track-length frac))))))
 
 (defmethod slider-get-current ((s slider) pos track-length)
   (with-slots (range reversed taper) s
-    (with-slots (min max) range
+    (with-slots (min max page step) range
       (let* ((frac0 (if (= track-length 0)
                         0.0
                         (/ pos track-length)))
-             (frac (if reversed (- 1.0 frac0) frac0)))
-        (if (eq taper :logarithmic)
-            (round (exp (+ (log min) (* (- (log max) (log min)) frac))))
-            (round (+ min (* (- max min) frac))))))))
+             (frac (if reversed (- 1.0 frac0) frac0))
+             (v (if (eq taper :logarithmic)
+                    (exp (+ (log min) (* (- (log (- max page)) (log min)) frac)))
+                    (+ min (* (- max page min) frac)))))
+        (if (integerp step) (round v) v)))))
+
+(defmethod focus-changed-hook ((s slider))
+  (redraw s))
+
+(defmethod on-event :before ((s slider) (ev key-press-event))
+  (with-slots (state (kc keycode) (ksym keysym) text) ev
+    (with-slots (range reversed) s
+      (with-slots (min max page step current) range
+        (let ((n (if reversed (- step) step))
+              (p (if reversed (- page) page)))
+          (cond ((or (eq ksym :left) (eq ksym :up))
+                 (set-range-current range (- current n)))
+                ((or (eq ksym :right) (eq ksym :down))
+                 (set-range-current range (+ current n)))
+                ((eq ksym :page-up)
+                 (set-range-current range (- current p)))
+                ((eq ksym :page-down)
+                 (set-range-current range (+ current p)))
+                ((eq ksym :home)
+                 (set-range-current range (if reversed max min)))
+                ((eq ksym :end)
+                 (set-range-current range (if reversed min max)))))))))
 
 (defclass hslider (slider canvas)
   ((thumb-grab-x :initform 0)))
 
-(defmethod initialize-instance :around
-    ((hs hslider)
-     &rest args
-     &key event-flags)
-
-  (let ((evf (union event-flags '(:button-press-mask
-                                  :button1-motion-mask))))
-    (setf (getf args :event-flags) evf)
-    (apply #'call-next-method hs args)))
-
 (defmethod initialize-instance :after
-    ((hs hslider) &key range)
+    ((hs hslider) &key range padding)
 
-  (setf (base-height hs) (* 2 *slider-size*)
-        (base-width hs) (* 5 *slider-size*))
+  (setf (base-height hs) (+ (* 2 padding) (* 2 *slider-size*))
+        (base-width hs) (+ (* 2 padding) (* 5 *slider-size*)))
 
   (when range ;; N.B.: invoked only for externally supplied range!
     (with-signal range :value-changed
       (redraw hs))))
 
 (defmethod track-width ((hs hslider))
-  (with-slots (width) hs
-    (- width *slider-size*)))
+  (with-slots (width padding) hs
+    (- width *slider-size* (* 2 padding))))
 
 (defmethod draw ((hs hslider))
-  (with-slots (range width height (bg background)) hs
+  (with-slots (range width height padding (bg background)) hs
     (let* ((halfsize (/ *slider-size* 2))
            (track-w (track-width hs))
            (thumb-x (slider-get-pos hs track-w))
@@ -77,19 +104,25 @@
         (set-source-rgb cr bg)
         (cairo:paint cr)
         ;; Draw track (sliding area)
-        (draw-border cr halfsize (- *slider-size* 1.5) track-w 3
-                     trk-color 1.5 :sunken)
+        (draw-border cr (+ halfsize padding 0.5) (+ *slider-size* padding -1.5)
+                     track-w 3 trk-color 1.5 :sunken)
         ;; Draw thumb (slider)
         (set-source-rgb cr light)
-        (cairo:rectangle cr thumb-x 0 *slider-size* (* 2 *slider-size*))
+        (cairo:rectangle cr (+ thumb-x padding) padding
+                         *slider-size* (* 2 *slider-size*))
         (cairo:fill-path cr)
-        (draw-border cr thumb-x 0 *slider-size* (* 2 *slider-size*)
+        (draw-border cr (+ thumb-x padding) padding
+                     *slider-size* (* 2 *slider-size*)
                      light 1.5 :raised)
         (set-source-rgb cr tick-color)
-        (cairo:move-to cr (+ thumb-x halfsize -0.5) 3)
+        (cairo:move-to cr (+ thumb-x padding halfsize -0.5) (+ padding 3))
         (cairo:rel-line-to cr 0 (- (* 2 *slider-size*) 7.5))
         (cairo:set-line-width cr 1.5)
-        (cairo:stroke-path cr)))))
+        (cairo:stroke-path cr)))
+    ;; Draw focus indicator
+    (when (has-kbd-focus hs)
+      (with-cairo (cr hs)
+        (draw-focus-indicator cr 0 0 width height)))))
 
 (defmethod on-event :before ((hs hslider) (e button-press-event))
   (with-slots (x button) e
@@ -114,34 +147,25 @@
 
 
 (defclass vslider (slider canvas)
-  ((thumb-grab-y :initform 0)))
-
-(defmethod initialize-instance :around
-    ((vs vslider)
-     &rest args
-     &key event-flags)
-
-  (let ((evf (union event-flags '(:button-press-mask
-                                  :button1-motion-mask))))
-    (setf (getf args :event-flags) evf)
-    (apply #'call-next-method vs args)))
+  ((padding :initarg :padding :accessor slider-padding)
+   (thumb-grab-y :initform 0)))
 
 (defmethod initialize-instance :after
-    ((vs vslider) &key range)
+    ((vs vslider) &key range padding)
 
-  (setf (base-width vs) (* 2 *slider-size*)
-        (base-height vs) (* 5 *slider-size*))
+  (setf (base-width vs) (+ (* 2 padding) (* 2 *slider-size*))
+        (base-height vs) (+ (* 2 padding) (* 5 *slider-size*)))
 
   (when range ;; N.B.: invoked only for externally supplied range!
     (with-signal range :value-changed
       (redraw vs))))
 
 (defmethod track-height ((vs vslider))
-  (with-slots (height) vs
-    (- height *slider-size*)))
+  (with-slots (height padding) vs
+    (- height *slider-size* (* 2 padding))))
 
 (defmethod draw ((vs vslider))
-  (with-slots (range width height (bg background)) vs
+  (with-slots (range width height padding (bg background)) vs
     (let* ((halfsize (/ *slider-size* 2))
            (track-h (track-height vs))
            (thumb-y (slider-get-pos vs track-h))
@@ -153,19 +177,26 @@
         (set-source-rgb cr bg)
         (cairo:paint cr)
         ;; Draw track (sliding area)
-        (draw-border cr (- *slider-size* 1.5) halfsize 3 track-h
-                     trk-color 1.5 :sunken)
+        (draw-border cr (+ *slider-size* padding -1.5) (+ halfsize padding 0.5)
+                     3 track-h trk-color 1.5 :sunken)
         ;; Draw thumb (slider)
         (set-source-rgb cr light)
-        (cairo:rectangle cr 0 thumb-y (* 2 *slider-size*) *slider-size*)
+        (cairo:rectangle cr padding (+ thumb-y padding)
+                         (* 2 *slider-size*) *slider-size*)
         (cairo:fill-path cr)
-        (draw-border cr 0 thumb-y (* 2 *slider-size*) *slider-size*
+        (draw-border cr padding (+ thumb-y padding)
+                     (* 2 *slider-size*) *slider-size*
                      light 1.5 :raised)
         (set-source-rgb cr tick-color)
-        (cairo:move-to cr 3 (+ thumb-y halfsize -0.5))
+        (cairo:move-to cr (+ padding 3) (+ thumb-y padding halfsize -0.5))
         (cairo:rel-line-to cr (- (* 2 *slider-size*) 7.5) 0)
         (cairo:set-line-width cr 1.5)
-        (cairo:stroke-path cr)))))
+        (cairo:stroke-path cr)))
+    ;; Draw focus indicator
+    (when (has-kbd-focus vs)
+      (with-cairo (cr vs)
+        (draw-focus-indicator cr 0 0 width height)))))
+
 
 (defmethod on-event :before ((vs vslider) (e button-press-event))
   (with-slots (y button) e

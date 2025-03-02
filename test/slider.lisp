@@ -22,15 +22,15 @@
 
        (rr range :max 255 :step 1 :page 0)
        (rs hslider :parent win :x 220 :y 30 :width 300 :range rr)
-       (rl label :parent win :x 540 :y 35 :text "" :font fnt)
+       (rl label :parent win :x 540 :y 36 :text "" :font fnt)
 
        (gr range :max 255 :step 1 :page 0)
        (gs hslider :parent win :x 220 :y 70 :width 300 :range gr)
-       (gl label :parent win :x 540 :y 75 :text "" :font fnt)
+       (gl label :parent win :x 540 :y 76 :text "" :font fnt)
 
        (br range :max 255 :step 1 :page 0)
        (bs hslider :parent win :x 220 :y 110 :width 300 :range br)
-       (bl label :parent win :x 540 :y 115 :text "" :font fnt)
+       (bl label :parent win :x 540 :y 116 :text "" :font fnt)
 
        (entry entry :parent win :x 340 :y 160 :chars 7 :text ""
                     :font (make-font :family "Liberation Mono" :size 18)
@@ -83,12 +83,23 @@
 
 (define-barium-test test-slider-2 ()
   (with-objects
-      ((fnt (make-font :size 28)))
+      ((bfnt (make-font :size 24))
+       (sfnt (make-font :size 16)))
       ((win window :title "slider-2 | Barium test")
-       (label label :parent win :text "Current: 0" :font fnt
-              :y-align :bottom)
+       (label label :parent win :text "Current: 0.01" :font bfnt
+                    :y-align :bottom)
+       (lllin label :parent win :text "Lin" :font sfnt)
+       (lllog label :parent win :text "Log" :font sfnt)
+       (lrlin label :parent win :text "R.Lin" :font sfnt)
+       (lrlog label :parent win :text "R.Log" :font sfnt)
+       (lllin2 label :parent win :text "Lin" :font sfnt)
+       (lllog2 label :parent win :text "Log" :font sfnt)
+       (lrlin2 label :parent win :text "R.Lin" :font sfnt)
+       (lrlog2 label :parent win :text "R.Log" :font sfnt)
 
-       (rr range :min 10 :max 10000 :step 1 :page 0)
+       ;; N.B.: the range will allow setting its current value up to
+       ;; max-page, which is why we set max to 101 and not 100:
+       (rr range :min 0.01 :max 101 :step 0.01 :page 1)
        (hslin hslider :parent win :range rr)
        (hslog hslider :parent win :range rr :taper :logarithmic)
        (hslinrev hslider :parent win :range rr :reversed t)
@@ -103,16 +114,17 @@
     (grid-row-configure win 3 :margin 10)
     (grid-row-configure win 4 :margin 10)
     (grid-row-configure win 5 :margin 10 :weight 1)
-    (grid-pack win :rows 5
-               hslin hslog hslinrev hslogrev label
-               (vslin :rowspan 5)
-               (vslog :rowspan 5)
-               (vslinrev :rowspan 5)
-               (vslogrev :rowspan 5))
-
-    (grid-col-configure win 1 :weight 1 :min-size 200)
+    (grid-row-configure win 6 :margin 10)
+    (grid-col-configure win 2 :weight 1 :min-size 250)
+    (grid-pack win :rows 6
+               lllin lllog lrlin lrlog :skip :skip
+               hslin hslog hslinrev hslogrev (label :rowspan 2)
+               (vslin :rowspan 5) lllin2
+               (vslog :rowspan 5) lllog2
+               (vslinrev :rowspan 5) lrlin2
+               (vslogrev :rowspan 5) lrlog2)
 
     (with-signal rr :value-changed
-      (set-text label (format nil "Current: ~S" (range-current rr))))
+      (set-text label (format nil "Current: ~$" (range-current rr))))
 
     (show win)))

@@ -133,6 +133,7 @@
    #:get-client #:set-client
    ;; slider:
    #:slider-range #:slider-reversed #:slider-taper
+   #:slider-padding
    ;; refresher:
    #:refresher
    #:refresh-enabled #:refresh-fun
