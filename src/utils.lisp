@@ -256,7 +256,7 @@ the widget's background color should be used here."
 (defun draw-focus-indicator (cr x y width height)
   "Using cairo context cr, draw a focus indicator occupying the rectangle
 defined by x, y, width and height."
-  (cairo:rectangle cr x y width height)
+  (cairo:rectangle cr (1+ x) (1+ y) (- width 2) (- height 2))
   (cairo:set-dash cr (list 1))
   (cairo:set-line-width cr 0.9)
   (set-source-rgb cr #x000000)

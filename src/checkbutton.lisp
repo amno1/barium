@@ -23,25 +23,15 @@
      &rest args
      &key (font (get-prop-value :ui.button.font))
        (color (get-prop-value :ui.button.text-color))
-       (text "checkbutton") (padding 2) (x-align :left) (y-align :center)
-       event-flags)
+       (text "checkbutton") (padding 2) (x-align :left) (y-align :center))
 
-  (let ((evf (union event-flags '(:enter-window-mask
-                                  :leave-window-mask
-                                  :focus-change-mask
-                                  :key-press-mask
-                                  :key-release-mask
-                                  :button-press-mask
-                                  :button-release-mask))))
-
-    (setf (getf args :font) font
-          (getf args :color) color
-          (getf args :text) text
-          (getf args :padding) padding
-          (getf args :x-align) x-align
-          (getf args :y-align) y-align
-          (getf args :event-flags) evf)
-    (apply #'call-next-method b args)))
+  (setf (getf args :font) font
+        (getf args :color) color
+        (getf args :text) text
+        (getf args :padding) padding
+        (getf args :x-align) x-align
+        (getf args :y-align) y-align)
+  (apply #'call-next-method b args))
 
 (defmethod update-base-size ((b checkbutton))
   (with-slots (font text padding) b
@@ -90,8 +80,7 @@
 
             ;; Draw focus indicator
             (when (has-kbd-focus b)
-              (draw-focus-indicator cr padding padding
-                                    (- width p2) (- height p2)))))))))
+              (draw-focus-indicator cr 0 0 width height))))))))
 
 (defmethod get-checked ((b checkbutton))
   (with-slots (checked) b

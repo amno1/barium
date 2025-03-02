@@ -24,23 +24,16 @@
        (color (get-prop-value :ui.entry.text-color))
        (text "") (padding 4)
        (x-align :left) (y-align :top)
-       (background (get-prop-value :ui.entry.background))
-       event-flags)
+       (background (get-prop-value :ui.entry.background)))
 
-  (let ((evf (union event-flags '(:focus-change-mask
-                                  :key-press-mask
-                                  :key-release-mask
-                                  :button-press-mask
-                                  :button-release-mask))))
-    (setf (getf args :font) font
-          (getf args :color) color
-          (getf args :text) text
-          (getf args :padding) padding
-          (getf args :x-align) x-align
-          (getf args :y-align) y-align
-          (getf args :background) background
-          (getf args :event-flags) evf)
-    (apply #'call-next-method te args)))
+  (setf (getf args :font) font
+        (getf args :color) color
+        (getf args :text) text
+        (getf args :padding) padding
+        (getf args :x-align) x-align
+        (getf args :y-align) y-align
+        (getf args :background) background)
+  (apply #'call-next-method te args))
 
 (defmethod initialize-instance :after
     ((te textedit)

@@ -10,6 +10,17 @@
 (defclass pointer-focus-receiver ()
   ((has-pointer-focus :initform nil :reader has-pointer-focus)))
 
+(defmethod initialize-instance :around
+    ((w pointer-focus-receiver)
+     &rest args
+     &key event-flags)
+
+  (let ((evf (union event-flags '(:enter-window-mask
+                                  :leave-window-mask))))
+
+    (setf (getf args :event-flags) evf)
+    (apply #'call-next-method w args)))
+
 (defmethod on-event :before ((w pointer-focus-receiver) (e enter-notify-event))
   (with-slots (has-pointer-focus) w
       (setf has-pointer-focus t))

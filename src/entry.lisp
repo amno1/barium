@@ -59,12 +59,7 @@
        event-flags)
 
   (let ((evf (union event-flags '(:enter-window-mask
-                                  :leave-window-mask
-                                  :focus-change-mask
-                                  :key-press-mask
-                                  :key-release-mask
-                                  :button-press-mask
-                                  :button-release-mask))))
+                                  :leave-window-mask))))
     (setf (getf args :font) font
           (getf args :color) color
           (getf args :text) text

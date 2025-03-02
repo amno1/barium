@@ -20,25 +20,15 @@
      &rest args
      &key (font (get-prop-value :ui.button.font))
        (color (get-prop-value :ui.button.text-color))
-       (text "button") (padding 5) (x-align :center) (y-align :center)
-       event-flags)
+       (text "button") (padding 5) (x-align :center) (y-align :center))
 
-  (let ((evf (union event-flags '(:enter-window-mask
-                                  :leave-window-mask
-                                  :focus-change-mask
-                                  :key-press-mask
-                                  :key-release-mask
-                                  :button-press-mask
-                                  :button-release-mask))))
-
-    (setf (getf args :font) font
-          (getf args :color) color
-          (getf args :text) text
-          (getf args :padding) padding
-          (getf args :x-align) x-align
-          (getf args :y-align) y-align
-          (getf args :event-flags) evf)
-    (apply #'call-next-method b args)))
+  (setf (getf args :font) font
+        (getf args :color) color
+        (getf args :text) text
+        (getf args :padding) padding
+        (getf args :x-align) x-align
+        (getf args :y-align) y-align)
+  (apply #'call-next-method b args))
 
 (defmethod update-base-size ((b button))
   (with-slots (image image-scale padding) b
@@ -87,8 +77,8 @@
       ;; Draw focus indicator
       (when (has-kbd-focus b)
         (with-cairo (cr b)
-          (let ((offset (if impressed 2.0 3.0)))
-            (draw-focus-indicator cr 1.0 1.0 (- width offset) (- height offset))))))))
+          (let ((offset (if impressed 0 1)))
+            (draw-focus-indicator cr 0 0 (- width offset) (- height offset))))))))
 
 (defmethod focus-changed-hook ((b button))
   (redraw b))

@@ -17,8 +17,22 @@
       obj
       (get-arbiter (slot-value obj 'parent))))
 
+(defmethod initialize-instance :around
+    ((w kbd-receiver)
+     &rest args
+     &key parent focus-id event-flags)
+
+  (let ((evf (union event-flags '(:focus-change-mask
+                                  :key-press-mask
+                                  :key-release-mask
+                                  :button-press-mask
+                                  :button-release-mask))))
+
+    (setf (getf args :event-flags) evf)
+    (apply #'call-next-method w args)))
+
 (defmethod initialize-instance :after
-  ((w kbd-receiver) &key parent focus-id)
+    ((w kbd-receiver) &key parent focus-id)
   (with-slots ((arbiter kbd-arbiter)) w
     (setf arbiter (get-arbiter w))
     (kbd-arbiter-add-target arbiter w)))
