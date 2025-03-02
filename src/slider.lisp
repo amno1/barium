@@ -6,14 +6,39 @@
 
 ;; Not yet implemented:
 ;; - major/minor ticks and labels at specified values
-;; - taper: linear or logarithmic
 
 (defparameter *slider-size* 16)
 
-(defclass hslider (canvas)
-  ((range :initform (make-instance 'range :page 0) :initarg :range :reader get-range)
-   (reversed :initform nil :initarg :reversed :accessor hslider-reversed)
-   (thumb-grab-x :initform 0)))
+(defclass slider ()
+  ((range :initform (make-instance 'range) :initarg :range :reader slider-range)
+   (reversed :initform nil :initarg :reversed :reader slider-reversed)
+   (taper :initform :linear :initarg :taper :reader slider-taper)))
+
+(defmethod slider-get-pos ((s slider) track-length)
+  (with-slots (range reversed taper) s
+    (with-slots (min max current) range
+      (let* ((frac0 (if (= min max)
+                        0.0
+                        (if (eq taper :logarithmic)
+                            (/ (- (log current) (log min))
+                               (- (log max) (log min)))
+                            (/ (- current min) (- max min)))))
+             (frac (if reversed (- 1.0 frac0) frac0)))
+        (round (* track-length frac))))))
+
+(defmethod slider-get-current ((s slider) pos track-length)
+  (with-slots (range reversed taper) s
+    (with-slots (min max) range
+      (let* ((frac0 (if (= track-length 0)
+                        0.0
+                        (/ pos track-length)))
+             (frac (if reversed (- 1.0 frac0) frac0)))
+        (if (eq taper :logarithmic)
+            (round (exp (+ (log min) (* (- (log max) (log min)) frac))))
+            (round (+ min (* (- max min) frac))))))))
+
+(defclass hslider (slider canvas)
+  ((thumb-grab-x :initform 0)))
 
 (defmethod initialize-instance :around
     ((hs hslider)
@@ -39,33 +64,11 @@
   (with-slots (width) hs
     (- width *slider-size*)))
 
-(defmethod thumb-x ((hs hslider))
-  (with-slots (range reversed height) hs
-    (with-slots (min max page current) range
-      (let* ((delta (- max min page))
-             (track-w (track-width hs))
-             (frac0 (if (= delta 0)
-                        0.0
-                        (/ (- current min) delta)))
-             (frac (if reversed (- 1.0 frac0) frac0)))
-        (round (* track-w frac))))))
-
-(defmethod x-to-current ((hs hslider) x)
-  (with-slots (range reversed height) hs
-    (with-slots (min max page) range
-      (let* ((delta (- max min page))
-             (track-w (track-width hs))
-             (frac0 (if (= track-w 0)
-                        0.0
-                        (/ x track-w)))
-             (frac (if reversed (- 1.0 frac0) frac0)))
-        (round (+ min (* delta frac)))))))
-
 (defmethod draw ((hs hslider))
   (with-slots (range width height (bg background)) hs
     (let* ((halfsize (/ *slider-size* 2))
            (track-w (track-width hs))
-           (thumb-x (thumb-x hs))
+           (thumb-x (slider-get-pos hs track-w))
            (light (rgb-adjust-lumi bg 1.1))
            (trk-color (rgb-adjust-lumi bg 0.9))
            (tick-color (rgb-adjust-lumi bg 0.7)))
@@ -92,7 +95,7 @@
   (with-slots (x button) e
     (with-slots (range reversed thumb-grab-x height) hs
       (with-slots (step current) range
-        (let ((thumb-x (thumb-x hs))
+        (let ((thumb-x (slider-get-pos hs (track-width hs)))
               (s (if reversed (- step) step)))
           (case button
             (1
@@ -105,14 +108,13 @@
 (defmethod on-event :before ((hs hslider) (e motion-notify-event))
   (with-slots (x state) e
     (with-slots (range thumb-grab-x) hs
-      (set-range-current range (x-to-current hs (- x thumb-grab-x)))))
+      (set-range-current range (slider-get-current hs (- x thumb-grab-x)
+                                                   (track-width hs)))))
   (redraw hs))
 
 
-(defclass vslider (canvas)
-  ((range :initform (make-instance 'range :page 0) :initarg :range :reader get-range)
-   (reversed :initform nil :initarg :reversed :accessor vslider-reversed)
-   (thumb-grab-y :initform 0)))
+(defclass vslider (slider canvas)
+  ((thumb-grab-y :initform 0)))
 
 (defmethod initialize-instance :around
     ((vs vslider)
@@ -138,33 +140,11 @@
   (with-slots (height) vs
     (- height *slider-size*)))
 
-(defmethod thumb-y ((vs vslider))
-  (with-slots (range reversed width) vs
-    (with-slots (min max page current) range
-      (let* ((delta (- max min page))
-             (track-h (track-height vs))
-             (frac0 (if (= delta 0)
-                        0.0
-                        (/ (- current min) delta)))
-             (frac (if reversed (- 1.0 frac0) frac0)))
-        (round (* track-h frac))))))
-
-(defmethod y-to-current ((vs vslider) y)
-  (with-slots (range reversed width) vs
-    (with-slots (min max page) range
-      (let* ((delta (- max min page))
-             (track-h (track-height vs))
-             (frac0 (if (= track-h 0)
-                        0.0
-                        (/ y track-h)))
-             (frac (if reversed (- 1.0 frac0) frac0)))
-        (round (+ min (* delta frac)))))))
-
 (defmethod draw ((vs vslider))
   (with-slots (range width height (bg background)) vs
     (let* ((halfsize (/ *slider-size* 2))
            (track-h (track-height vs))
-           (thumb-y (thumb-y vs))
+           (thumb-y (slider-get-pos vs track-h))
            (light (rgb-adjust-lumi bg 1.1))
            (trk-color (rgb-adjust-lumi bg 0.9))
            (tick-color (rgb-adjust-lumi bg 0.7)))
@@ -191,7 +171,7 @@
   (with-slots (y button) e
     (with-slots (range reversed thumb-grab-y width) vs
       (with-slots (step current) range
-        (let ((thumb-y (thumb-y vs))
+        (let ((thumb-y (slider-get-pos vs (track-height vs)))
               (s (if reversed (- step) step)))
           (case button
             (1
@@ -204,5 +184,6 @@
 (defmethod on-event :before ((vs vslider) (e motion-notify-event))
   (with-slots (y state) e
     (with-slots (range thumb-grab-y) vs
-      (set-range-current range (y-to-current vs (- y thumb-grab-y)))))
+      (set-range-current range (slider-get-current vs (- y thumb-grab-y)
+                                                   (track-height vs)))))
   (redraw vs))

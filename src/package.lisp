@@ -131,6 +131,8 @@
    ;; scrollbox:
    #:get-hscrollbar #:get-vscrollbar
    #:get-client #:set-client
+   ;; slider:
+   #:slider-range #:slider-reversed #:slider-taper
    ;; refresher:
    #:refresher
    #:refresh-enabled #:refresh-fun

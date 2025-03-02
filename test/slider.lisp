@@ -88,22 +88,29 @@
        (label label :parent win :text "Current: 0" :font fnt
               :y-align :bottom)
 
-       (rr range :max 500 :step 1 :page 0)
-       (hs1 hslider :parent win :range rr)
-       (hs2 hslider :parent win :range rr :reversed t)
-       (vs1 vslider :parent win :range rr)
-       (vs2 vslider :parent win :range rr :reversed t))
+       (rr range :min 10 :max 10000 :step 1 :page 0)
+       (hslin hslider :parent win :range rr)
+       (hslog hslider :parent win :range rr :taper :logarithmic)
+       (hslinrev hslider :parent win :range rr :reversed t)
+       (hslogrev hslider :parent win :range rr :taper :logarithmic :reversed t)
+       (vslin vslider :parent win :range rr)
+       (vslog vslider :parent win :range rr :taper :logarithmic)
+       (vslinrev vslider :parent win :range rr :reversed t)
+       (vslogrev vslider :parent win :range rr :taper :logarithmic :reversed t))
 
     (grid-row-configure win 1 :margin 10)
     (grid-row-configure win 2 :margin 10)
     (grid-row-configure win 3 :margin 10)
-    (grid-pack win :rows 3
-               hs1 hs2 label
-               (vs1 :rowspan 3)
-               (vs2 :rowspan 3))
+    (grid-row-configure win 4 :margin 10)
+    (grid-row-configure win 5 :margin 10 :weight 1)
+    (grid-pack win :rows 5
+               hslin hslog hslinrev hslogrev label
+               (vslin :rowspan 5)
+               (vslog :rowspan 5)
+               (vslinrev :rowspan 5)
+               (vslogrev :rowspan 5))
 
     (grid-col-configure win 1 :weight 1 :min-size 200)
-    (grid-row-configure win 3 :weight 1)
 
     (with-signal rr :value-changed
       (set-text label (format nil "Current: ~S" (range-current rr))))
