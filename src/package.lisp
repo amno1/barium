@@ -94,6 +94,7 @@
    #:vscrollable #:vscrollbar
    #:scrollbox
    #:hslider #:vslider
+   #:listbox
    #:gl-area
    #:image
 
@@ -134,6 +135,10 @@
    ;; slider:
    #:slider-range #:slider-reversed #:slider-taper
    #:slider-padding
+   ;; listbox:
+   #:get-items #:set-items
+   #:get-select-mode #:set-select-mode
+   #:get-selected #:set-selected
    ;; refresher:
    #:refresher
    #:refresh-enabled #:refresh-fun
@@ -167,4 +172,5 @@
    #:layout-text
    #:draw-border
    #:draw-focus-indicator
+   #:remove-indices
    ))

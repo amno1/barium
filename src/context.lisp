@@ -39,6 +39,16 @@
     ( :ui.label.font             :font
       ,(make-font :family "Liberation Sans" :size 20) )
     ( :ui.label.text-color       :color-rgb        #x000000 )
+    ( :ui.listbox.text-color     :color-rgb        #x000000 )
+    ( :ui.listbox.text-selected  :color-rgb        #xffffff )
+    ( :ui.listbox.background     :color-rgb        #xffffff )
+    ( :ui.listbox.bg-even-rows   :color-rgb        #xe5e5e5 )
+    ( :ui.listbox.bg-odd-rows    :color-rgb        #xffffff )
+    ( :ui.listbox.bg-selected    :color-rgb        #x0000ff )
+    ( :ui.listbox.bg-inactive    :color-rgb        #x606060 )
+    ( :ui.listbox.font           :font
+      ,(make-font :family "Liberation Sans" :size 18) )
+    ( :ui.listbox.text-color     :color-rgb        #x101010 )
     ( :ui.widget.background      :color-rgb        #xd9d9d9 )
     ))
 

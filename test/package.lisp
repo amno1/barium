@@ -22,4 +22,5 @@
    #:test-textview #:test-textedit
    #:test-range
    #:test-scrollbar #:test-scrollbox
-   #:test-slider #:test-slider-2))
+   #:test-slider #:test-slider-2
+   #:test-listbox))

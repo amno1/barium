@@ -25,6 +25,13 @@
   "Clamp value to range between minimum and maximum"
   `(max ,minimum (min ,value ,maximum)))
 
+(defun remove-indices (list indices)
+  "Return a copy of list with only those items whose zero-based indices
+are not present in the list of indices."
+  (loop for item in list
+        for i = 0 then (1+ i)
+        unless (member i indices) collect item))
+
 
 ;; Colors as 24-bit RGB or 32-bit RGBA integers (conveniently specified in hex)
 
@@ -259,11 +266,11 @@ the widget's background color should be used here."
                           (- width hw) (- height hw))
          (cairo:stroke-path cr))))))
 
-(defun draw-focus-indicator (cr x y width height)
+(defun draw-focus-indicator (cr x y width height &optional (color #x000000))
   "Using cairo context cr, draw a focus indicator occupying the rectangle
 defined by x, y, width and height."
   (cairo:rectangle cr (1+ x) (1+ y) (- width 2) (- height 2))
   (cairo:set-dash cr (list 1))
   (cairo:set-line-width cr 0.9)
-  (set-source-rgb cr #x000000)
+  (set-source-rgb cr color)
   (cairo:stroke-path cr))

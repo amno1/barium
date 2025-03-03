@@ -30,4 +30,5 @@
              (:file "scrollbar")
              (:file "scrollbox")
              (:file "slider")
+             (:file "listbox")
              (:file "test-menu")))))
