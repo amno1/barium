@@ -3,7 +3,7 @@
 ;;;; SPDX-License-Identifier: MIT
 
 (asdf:defsystem #:barium
-  :license "BSD"
+  :license "MIT"
   :version "0.1"
   :description "An X Window System toolkit for Common Lisp"
   :homepage "https://tomscii.sig7.se/barium"

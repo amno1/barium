@@ -3,7 +3,7 @@
 ;;;; SPDX-License-Identifier: MIT
 
 (asdf:defsystem #:barium-test
-  :license "BSD"
+  :license "MIT"
   :version "0.1"
   :description "Test programs for Barium, an X toolkit for Common Lisp"
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
