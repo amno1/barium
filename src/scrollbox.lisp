@@ -23,9 +23,13 @@
 (defmethod initialize-instance :around
     ((sb scrollbox)
      &rest args
-     &key)
+     &key parent (background (get-prop-value :ui.widget.background)))
 
-  (apply #'call-next-method sb args))
+  (let ((bg (resolve-background background parent)))
+
+    (setf (getf args :background) bg
+          (getf args :backing-pixel) bg)
+    (apply #'call-next-method sb args)))
 
 (defmethod initialize-instance :after
     ((sb scrollbox)

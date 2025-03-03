@@ -49,11 +49,12 @@
        (exit-on-close-p *exit-on-close-p*)
        (popup-for nil)
        (override-redirect nil)
-       event-flags)
+       background event-flags)
 
   (let* ((base-width (or width 16))
          (base-height (or height 16))
          (root (make-instance 'root-window :xwin (context-root *context*)))
+         (bg (resolve-background background root))
          (ored (if popup-for t override-redirect))
          (evf (union event-flags '(:enter-window-mask
                                    :leave-window-mask
@@ -75,7 +76,9 @@
           (getf args :override-redirect) ored
           (getf args :event-flags) evf
           (getf args :destroy-on-close-p) destroy-on-close-p
-          (getf args :exit-on-close-p) exit-on-close-p)
+          (getf args :exit-on-close-p) exit-on-close-p
+          (getf args :background) bg
+          (getf args :backing-pixel) bg)
     (apply #'call-next-method win args)))
 
 (defmethod initialize-instance :after

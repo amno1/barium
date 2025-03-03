@@ -19,7 +19,8 @@
 (defmethod initialize-instance :around
     ((l label)
      &rest args
-     &key (font (get-prop-value :ui.label.font))
+     &key parent (background :inherit)
+       (font (get-prop-value :ui.label.font))
        (color (get-prop-value :ui.label.text-color))
        (text "label") (padding 0)
        base-width base-height (x-align :left) (y-align :middle))
@@ -31,7 +32,8 @@
         (getf args :text) text
         (getf args :padding) padding
         (getf args :x-align) x-align
-        (getf args :y-align) y-align)
+        (getf args :y-align) y-align
+        (getf args :background) (resolve-background background parent))
   (apply #'call-next-method l args))
 
 (defmethod initialize-instance :after

@@ -119,7 +119,7 @@
        gear1 gear2 gear3
        (angle 0.0)
        orig-rot orig-click)
-      ((win window :title "gl-gears | Barium test")
+      ((win window :title "gl-gears | Barium test" :background #x000000)
        (gl-area gl-area :parent win
                         :event-flags '(:button-press-mask
                                        :button1-motion-mask))

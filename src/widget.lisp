@@ -42,10 +42,7 @@
   (unless parent (error "Widget without parent!"))
 
   (let* ((dpy (context-dpy *context*))
-         (bg (case background
-               (:random (random #x1000000))
-               ((:parent :inherit) (widget-background parent))
-               (t (or background (get-prop-value :ui.widget.background)))))
+         (bg (resolve-background background parent))
          (evf (union event-flags '(:structure-notify-mask
                                    :exposure-mask))))
     (setf (getf args :x) x
@@ -71,11 +68,11 @@
     ((w widget)
      &key parent x y width height base-width base-height
        background border-width border-color depth visual colormap
-       override-redirect event-flags)
+       backing-pixel override-redirect event-flags)
   (let ((xwid (xlib:create-window
                (context-dpy *context*) (widget-xwin parent)
                x y (or width base-width 1) (or height base-height 1)
-               background border-width border-color
+               backing-pixel border-width border-color
                depth visual colormap override-redirect event-flags)))
     (setf (widget-xwin w) xwid
           (gethash xwid *widget-table*) w)))

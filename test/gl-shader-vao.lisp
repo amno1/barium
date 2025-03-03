@@ -217,7 +217,7 @@ void main()
 
 (define-barium-test test-gl-shader-vao ()
   (with-objects ()
-      ((win window :title "gl-shader-vao | Barium test")
+      ((win window :title "gl-shader-vao | Barium test" :background #x000033)
        (gl-area gl-area :parent win)
        (close button :parent win :text "Close")
        (sv shader-vao))

@@ -335,23 +335,24 @@
   (value-mask x-window-attributes-flags)
   (attributes (:pointer (:struct set-window-attributes))))
 
-(defun create-window (dpy parent x y width height background
+(defun create-window (dpy parent x y width height backing-pixel
                       border-width border-color depth visual colormap
                       ovr-redirect event-flags)
   (with-foreign-object (win-attrs '(:struct set-window-attributes))
     (with-foreign-slots ((cmap override-redirect event-mask bg-pixel border-pixel)
                          win-attrs (:struct set-window-attributes))
-      (setf cmap colormap
-            override-redirect ovr-redirect
-            event-mask (foreign-bitfield-value 'x-event-mask-flags event-flags)
-            bg-pixel background
-            border-pixel border-color)
-      (%create-window
-       dpy parent x y width height border-width
-       depth :input-output visual
-       '(:cw-colormap :cw-override-redirect :cw-event-mask
-         :cw-back-pixel :cw-border-pixel)
-       win-attrs))))
+      (let ((attr-flags (list :cw-colormap :cw-override-redirect :cw-event-mask
+                                           :cw-border-pixel)))
+        (setf cmap colormap
+              override-redirect ovr-redirect
+              event-mask (foreign-bitfield-value 'x-event-mask-flags event-flags)
+              border-pixel border-color)
+        (when backing-pixel
+          (setf bg-pixel backing-pixel
+                attr-flags (cons :cw-back-pixel attr-flags)))
+        (%create-window
+         dpy parent x y width height border-width
+         depth :input-output visual attr-flags win-attrs)))))
 
 (defcfun ("XCreateSimpleWindow" create-simple-window) window
   (display-ptr :pointer)

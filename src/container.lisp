@@ -10,6 +10,17 @@
 (defclass container (widget)
   ((grid :initform nil :accessor grid)))
 
+(defmethod initialize-instance :around
+    ((c container)
+     &rest args
+     &key parent (background :inherit))
+
+  (let ((bg (resolve-background background parent)))
+
+    (setf (getf args :background) bg
+          (getf args :backing-pixel) bg)
+    (apply #'call-next-method c args)))
+
 (defmethod initialize-instance :after
     ((c container)
      &key)

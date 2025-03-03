@@ -84,6 +84,12 @@
     (multiple-value-bind (r g b) (rgb-balance red green blue)
       (+ (* 65536 (truncate r)) (* 256 (truncate g)) (truncate b)))))
 
+(defun resolve-background (background parent)
+  (case background
+    (:random (random #x1000000))
+    ((:parent :inherit) (widget-background parent))
+    (t (or background (get-prop-value :ui.widget.background)))))
+
 
 ;; Fonts and text handling
 

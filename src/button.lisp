@@ -18,7 +18,8 @@
 (defmethod initialize-instance :around
     ((b button)
      &rest args
-     &key (font (get-prop-value :ui.button.font))
+     &key parent (background (get-prop-value :ui.widget.background))
+       (font (get-prop-value :ui.button.font))
        (color (get-prop-value :ui.button.text-color))
        (text "button") (padding 5) (x-align :center) (y-align :center))
 
@@ -27,7 +28,8 @@
         (getf args :text) text
         (getf args :padding) padding
         (getf args :x-align) x-align
-        (getf args :y-align) y-align)
+        (getf args :y-align) y-align
+        (getf args :background) (resolve-background background parent))
   (apply #'call-next-method b args))
 
 (defmethod update-base-size ((b button))
