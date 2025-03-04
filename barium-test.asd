@@ -31,4 +31,5 @@
              (:file "scrollbox")
              (:file "slider")
              (:file "listbox")
+             (:file "inspector")
              (:file "test-menu")))))

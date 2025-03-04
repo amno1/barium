@@ -549,14 +549,12 @@
                          (n-children :unsigned-int))
     (%query-tree dpy win root parent children n-children)
     (let* ((n (mem-ref n-children :unsigned-int))
-           (cp (mem-aref children '(:pointer window))))
+           (cp (mem-ref children '(:pointer window))))
       (prog1
         (list :root (mem-ref root 'window)
               :parent (mem-ref parent 'window)
               :children (loop for i from 0 to (1- n)
-                              collect (mem-ref
-                                       (mem-aref children '(:pointer window) i)
-                                       'window))
+                              collect (mem-aref cp 'window i))
               :n-children n)
         (unless (null-pointer-p cp)
           (free cp))))))

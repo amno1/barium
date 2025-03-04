@@ -26,7 +26,7 @@
    #:unmap-window #:unmap-subwindows
    #:get-geometry #:set-geometry
    #:raise-window
-   #:translate-coordinates #:query-pointer
+   #:query-tree #:translate-coordinates #:query-pointer
    #:set-window-background
    #:define-cursor #:undefine-cursor
    #:intern-atom #:get-atom-name

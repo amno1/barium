@@ -29,7 +29,8 @@
       ("GL two areas" . #'test-gl-2-body)
       ("GL array" . #'test-gl-array-body)
       ("GL gears" . #'test-gl-gears-body)
-      ("GL shader-vao" . #'test-gl-shader-vao-body))))
+      ("GL shader-vao" . #'test-gl-shader-vao-body)
+      ("Inspector" . #'test-inspector-body))))
 
 (defun test-menu ()
   #+sbcl
