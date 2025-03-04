@@ -42,10 +42,9 @@
 (define-barium-test test-cairo ()
   (with-objects ()
       ((win window :width 400 :height 430 :title "cairo | Barium test")
-       (canvas canvas :parent win :x 0 :y 0 :width 400 :height 400
-                      :buffered t) ;; for code coverage
-       (button button :parent win :x 0 :y 400 :text "Draw!")
-       (close button :parent win :x 200 :y 400 :text "Close"))
+       (canvas canvas :parent win :buffered t) ;; for code coverage
+       (button button :parent win :text "Draw!")
+       (close button :parent win :text "Close"))
 
     (flet
         ((update ()

@@ -52,8 +52,8 @@
        (te textedit :parent win :background #xddffff
                     :font (make-font :family "Arial" :size 24))
 
-       (button button :parent win :x 0 :y 400 :text "Blah!")
-       (close button :parent win :x 200 :y 400 :text "Close"))
+       (button button :parent win :text "Blah!")
+       (close button :parent win :text "Close"))
 
     (flet
         ((update ()

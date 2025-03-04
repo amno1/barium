@@ -7,7 +7,7 @@
 (define-barium-test test-scrollbar ()
   (with-objects ()
       ((win window :title "scrollbar | Barium test")
-       (canvas canvas :parent win :x 0 :y 0 :width 400 :height 400
+       (canvas canvas :parent win :width 400 :height 400
                       :buffered t) ;; for code coverage
        (vrange range :step 5)
        (vscroll vscrollbar :parent win :width 20 :range vrange)

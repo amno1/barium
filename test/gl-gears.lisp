@@ -190,9 +190,11 @@
       (refresh-enable gl-area))
 
     (with-event (gl-area button-press-event (state button x y))
-      (when (= button 1)
-        (setf orig-rot (list view-rotx view-roty)
-              orig-click (list x y))))
+      (case button
+        (1 (setf orig-rot (list view-rotx view-roty)
+                 orig-click (list x y)))
+        (4 (incf view-rotz 5.0))
+        (5 (decf view-rotz 5.0))))
 
     (with-event (gl-area motion-notify-event (state x y))
       (when (and orig-rot orig-click)
