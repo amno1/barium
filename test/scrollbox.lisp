@@ -4,13 +4,17 @@
 
 (in-package #:barium-test)
 
+(defclass my-scrollable-canvas (canvas hscrollable vscrollable)
+  ())
+
 (define-barium-test test-scrollbox ()
   (with-objects ()
       ((win window :title "scrollbox | Barium test")
        (sbox scrollbox :parent win :width 420 :height 420
                        :hscroll t :vscroll t :sb-size 20)
-       (canvas canvas :parent sbox :base-width 400 :base-height 400
-                      :buffered t) ;; for code coverage
+       (canvas my-scrollable-canvas :parent sbox
+                                    :base-width 400 :base-height 400
+                                    :buffered t) ;; for code coverage
        (close button :parent win :text "Close"))
 
     (let ((hrange (get-range (get-hscrollbar sbox)))  ; Normally not needed...
@@ -85,9 +89,6 @@
 
         (with-signal canvas :draw
           (update)))
-
-      ;; Add the canvas as client to the scrollbar
-      (set-client sbox canvas)
 
       ;; These would normally be :after set-{x,y}-scroll methods
       ;; specialized on the client widget

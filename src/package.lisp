@@ -130,8 +130,7 @@
    #:x-scroll #:set-x-scroll
    #:y-scroll #:set-y-scroll
    ;; scrollbox:
-   #:get-hscrollbar #:get-vscrollbar
-   #:get-client #:set-client
+   #:get-hscrollbar #:get-vscrollbar #:get-client
    ;; slider:
    #:slider-range #:slider-reversed #:slider-taper
    #:slider-padding

@@ -10,6 +10,10 @@
 (defclass root-window ()
   ((xwin :initarg :xwin :accessor widget-xwin)))
 
+(defmethod add-child-hook ((r root-window) (child widget))
+  ;; empty
+  )
+
 ;; Default policy for top-level window close behaviour:
 (defvar *destroy-on-close-p* t)
 (defvar *exit-on-close-p* t)

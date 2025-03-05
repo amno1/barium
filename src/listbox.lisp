@@ -21,7 +21,8 @@
 ;; contents. If you want a scrollable listbox in a constrained amount
 ;; of space, put it in a scrollbox.
 
-(defclass listbox (canvas kbd-receiver pointer-focus-receiver)
+(defclass listbox (canvas kbd-receiver pointer-focus-receiver
+                   hscrollable vscrollable)
   ((font :initarg :font)
    (padding :initarg :padding)
    (item-padding :initarg :item-padding)
@@ -50,29 +51,36 @@
 (defmethod initialize-instance :after
     ((lb listbox)
      &key)
+
+  (update-base-size lb))
+
+(defmethod update-base-size ((lb listbox))
   (with-slots (font (p padding) (ip item-padding) items) lb
     (with-cairo (cr lb)
       (select-font cr font)
       (let* ((fex (cairo:font-extents cr))
              (rh (+ (* 2 ip) (cairo:font-extents-height fex)))
              (maxw (apply #'max
-                          (mapcar
-                           #'(lambda (it)
-                               (cairo:text-extents-x-advance
-                                (cairo:text-extents
-                                 cr (if (consp it) (car it) it))))
-                           items))))
+                          (cons 0 (mapcar
+                                   #'(lambda (it)
+                                       (cairo:text-extents-x-advance
+                                        (cairo:text-extents
+                                         cr (if (consp it) (car it) it))))
+                                   items)))))
         (setf (base-width lb) (truncate (+ (* 2 p) (* 2 ip) maxw))
               (base-height lb) (truncate (+ (* 2 p) (* rh (length items)))))))))
 
 (defmethod draw ((lb listbox))
   (with-slots (font (p padding) (ip item-padding) items selected width height
-               x-align stripes background kbd-focused has-kbd-focus) lb
+               x-align stripes background kbd-focused has-kbd-focus
+               x-scroll y-scroll) lb
     (with-cairo (cr lb)
       ;; Clear background & draw border
       (set-source-rgb cr background)
       (cairo:paint cr)
-      (draw-border cr 0 0 width height background p :sunken)
+
+      ;; Apply scroll offsets
+      (cairo:translate cr (- x-scroll) (- y-scroll))
 
       ;; Render items
       (select-font cr font)
@@ -86,11 +94,15 @@
              (fg-sel (get-prop-value :ui.listbox.text-selected))
              (fex (cairo:font-extents cr))
              (asc (cairo:font-extents-ascent fex))
-             (rh (+ (* 2 ip) (cairo:font-extents-height fex))))
+             (rh (+ (* 2 ip) (cairo:font-extents-height fex)))
+             (idx-min (max 0 (truncate (/ (- y-scroll p) rh))))
+             (idx-max (min (truncate (/ (+ y-scroll height (- p)) rh))
+                           (1- (length items)))))
         (loop
-          for it in items
-          for n = 0 then (1+ n) do
-            (let* ((w (- width (* 2 p)))
+          for lst = (nthcdr idx-min items) then (cdr lst)
+          for n from idx-min to idx-max do
+            (let* ((it (car lst))
+                   (w (+ width x-scroll (* -2 p)))
                    (yoff (+ p (* n rh)))
                    (itxt (if (consp it) (car it) it))
                    (tex (cairo:text-extents cr itxt))
@@ -100,18 +112,28 @@
                              ((= (mod n 2) 0) bg-even)
                              (t bg-odd)))
                    (fg (if (member n sixs) fg-sel fg-txt)))
+
+              ;; Draw item background
               (set-source-rgb cr bg)
               (cairo:rectangle cr p yoff w rh)
               (cairo:fill-path cr)
-
+              ;; Draw item text
               (set-source-rgb cr fg)
               (cairo:move-to cr text-x (+ yoff ip asc))
               (cairo:show-text cr itxt)
-
+              ;; Draw focus indicator
               (when (and has-kbd-focus (= n kbd-focused))
-                (draw-focus-indicator cr p yoff w rh fg))))))))
+                (draw-focus-indicator cr p yoff w rh fg))))))
+
+    (with-cairo (cr lb)
+      (draw-border cr 0 0 width height background p :sunken))))
 
 (defmethod focus-changed-hook ((lb listbox))
+  (redraw lb))
+
+(defmethod set-x-scroll :after ((lb listbox) x-scroll)
+  (redraw lb))
+(defmethod set-y-scroll :after ((lb listbox) y-scroll)
   (redraw lb))
 
 (defmethod get-select-mode ((lb listbox))
@@ -120,18 +142,20 @@
 (defmethod set-select-mode ((lb listbox) new-select-mode)
   (with-slots (select-mode selected) lb
     (setf select-mode new-select-mode)
-    (setf (listbox-selected lb)
-          (ecase select-mode
-            (:none nil)
-            (:single (if (consp selected) (car selected) selected))
-            (:multiple (if (listp selected) selected (list selected)))))))
+    (set-selected
+     lb (ecase select-mode
+          (:none nil)
+          (:single (if (consp selected) (car selected) selected))
+          (:multiple (if (listp selected) selected (list selected)))))))
 
 
 (defmethod get-items ((lb listbox))
   (slot-value lb 'items))
 
 (defmethod set-items ((lb listbox) items)
-  (setf (slot-value lb 'items) items))
+  (setf (slot-value lb 'items) items)
+  (update-base-size lb)
+  (redraw lb))
 
 
 (defmethod get-selected ((lb listbox))
@@ -165,10 +189,23 @@
            (maxs (apply #'max sel)))
       (set-selected lb (loop for i from mins to maxs collect i)))))
 
+(defmethod ensure-row-in-view ((lb listbox) idx)
+  (with-slots (font (p padding) (ip item-padding) height y-scroll) lb
+    (with-cairo (cr lb)
+      (select-font cr font)
+      (let* ((fex (cairo:font-extents cr))
+             (rh (+ (* 2 ip) (cairo:font-extents-height fex)))
+             (item-y (+ p (* idx rh))))
+        (when (or (< item-y y-scroll)
+                  (< (+ height y-scroll) (+ item-y rh)))
+          (set-y-scroll lb (truncate (- item-y (/ height 2))))
+          (emit lb :y-scroll-changed))))))
+
 (defmethod select-up ((lb listbox) state)
   (with-slots (select-mode kbd-focused) lb
     (when (> kbd-focused 0)
       (decf kbd-focused)
+      (ensure-row-in-view lb kbd-focused)
       (ecase select-mode
         (:none (set-selected lb nil))
         (:single (set-selected lb kbd-focused))
@@ -179,6 +216,7 @@
   (with-slots (select-mode kbd-focused items) lb
     (when (< kbd-focused (1- (length items)))
       (incf kbd-focused)
+      (ensure-row-in-view lb kbd-focused)
       (ecase select-mode
         (:none (set-selected lb nil))
         (:single (set-selected lb kbd-focused))
@@ -202,7 +240,8 @@
                   (cy (+ y y-scroll (- p)))
                   (clicked-idx (truncate (/ cy rh))))
              (when (< clicked-idx (length items))
-               (setf kbd-focused clicked-idx))
+               (setf kbd-focused clicked-idx)
+               (ensure-row-in-view lb clicked-idx))
              (cond
                ;; click past items - clear selection
                ((>= clicked-idx (length items))

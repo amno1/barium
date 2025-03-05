@@ -13,7 +13,7 @@
 ;; Otherwise, client drawing happens directly on the widget surface (and the
 ;; backing surface is not allocated).
 
-(defclass canvas (widget hscrollable vscrollable)
+(defclass canvas (widget)
   ((widget-surface)
    (backing-surface :initform nil)))
 

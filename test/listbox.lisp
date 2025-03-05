@@ -24,8 +24,6 @@
        (del-sel button :parent win :x 120 :y 215 :text "Delete selected")
        (close button :parent win :x 300 :y 270 :text "Close"))
 
-    (show win)
-
     (with-signal lb :selection-changed
       (set-text sell (format nil "Selected: ~S" (get-selected lb)))
       (let* ((sel (get-selected lb))
@@ -56,4 +54,43 @@
         (set-selected lb nil)))
 
     (with-signal close :clicked
-      (close-window win))))
+      (close-window win))
+
+    (show win)))
+
+
+(define-barium-test test-listbox-2 ()
+  (with-objects
+      ()
+      ((win window :title "listbox-2 | Barium test")
+       (sb scrollbox :parent win :width 150 :height 400 :hscroll t :vscroll t)
+       (lb listbox :parent sb :stripes t)
+       (panel container :parent win)
+       (add-1 button :parent panel :text "Add 1")
+       (add-10 button :parent panel :text "Add 10")
+       (add-100 button :parent panel :text "Add 100")
+       (count-label label :parent panel :text "Count: 0")
+       (close button :parent panel :text "Close"))
+
+    (grid-col-configure win 1 :margin 10 :weight 1)
+    (grid-col-configure win 2 :margin 5 :weight 1)
+    (grid-pack win :columns 2 sb panel)
+    (grid-col-configure panel 1 :margin 5 :min-size 135)
+    (grid-pack panel :columns 1 add-1 add-10 add-100 count-label :skip close)
+    (grid-row-configure panel 5 :weight 1)
+
+    (labels
+        ((add-items (n)
+           (let ((items (append (get-items lb)
+                                (loop for i from 1 to n
+                                      collect (random-word)))))
+             (set-items lb items)
+             (set-text count-label (format nil "Count: ~s" (length items))))))
+      (with-signal add-1 :clicked (add-items 1))
+      (with-signal add-10 :clicked (add-items 10))
+      (with-signal add-100 :clicked (add-items 100)))
+
+    (with-signal close :clicked
+      (close-window win))
+
+    (show win)))

@@ -64,6 +64,12 @@
           (getf args :event-flags) evf))
   (apply #'call-next-method w args))
 
+(defmethod add-child-hook ((w widget) (child widget))
+  ;; empty by default
+  )
+
+(defvar *add-child-hook* #'add-child-hook)
+
 (defmethod initialize-instance :after
     ((w widget)
      &key parent x y width height base-width base-height
@@ -75,7 +81,9 @@
                backing-pixel border-width border-color
                depth visual colormap override-redirect event-flags)))
     (setf (widget-xwin w) xwid
-          (gethash xwid *widget-table*) w)))
+          (gethash xwid *widget-table*) w)
+    (when *add-child-hook*
+      (funcall *add-child-hook* parent w))))
 
 ;; Getters for user code for insulation from setf-able slots
 (defmethod get-x ((w widget))

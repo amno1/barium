@@ -23,5 +23,5 @@
    #:test-range
    #:test-scrollbar #:test-scrollbox
    #:test-slider #:test-slider-2
-   #:test-listbox
+   #:test-listbox #:test-listbox-2
    #:test-inspector))

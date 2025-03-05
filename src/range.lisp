@@ -31,46 +31,53 @@
           step (clamp 0 step (- max min))
           current (clamp min current (- max page)))))
 
+(defmacro signal-current-change ((range) &body body)
+  (let ((old-current (gensym)))
+    `(let ((,old-current (slot-value ,range 'current)))
+       ,@body
+       (unless (= ,old-current (slot-value ,range 'current))
+         (emit ,range :value-changed)))))
 
 (defmethod (setf range-min) (new-min (r range))
-  (setf (slot-value r 'min) new-min)
-  (sanitize-values r))
+  (signal-current-change (r)
+    (setf (slot-value r 'min) new-min)
+    (sanitize-values r)))
 
 (defmethod set-range-min ((r range) min)
   (setf (range-min r) min))
 
 
 (defmethod (setf range-max) (new-max (r range))
-  (setf (slot-value r 'max) new-max)
-  (sanitize-values r))
+  (signal-current-change (r)
+    (setf (slot-value r 'max) new-max)
+    (sanitize-values r)))
 
 (defmethod set-range-max ((r range) max)
   (setf (range-max r) max))
 
 
 (defmethod (setf range-page) (new-page (r range))
-  (setf (slot-value r 'page) new-page)
-  (sanitize-values r))
+  (signal-current-change (r)
+    (setf (slot-value r 'page) new-page)
+    (sanitize-values r)))
 
 (defmethod set-range-page ((r range) page)
   (setf (range-page r) page))
 
 
 (defmethod (setf range-step) (new-step (r range))
-  (setf (slot-value r 'step) new-step)
-  (sanitize-values r))
+  (signal-current-change (r)
+    (setf (slot-value r 'step) new-step)
+    (sanitize-values r)))
 
 (defmethod set-range-step ((r range) step)
   (setf (range-step r) step))
 
 
 (defmethod (setf range-current) (new-current (r range))
-  (with-slots (current) r
-    (let ((old-current current))
-      (setf current new-current)
-      (sanitize-values r)
-      (unless (= current old-current)
-        (emit r :value-changed)))))
+  (signal-current-change (r)
+    (setf (slot-value r 'current) new-current)
+    (sanitize-values r)))
 
 (defmethod set-range-current ((r range) current)
   (setf (range-current r) current))
