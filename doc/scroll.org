@@ -92,6 +92,8 @@ happen if a 'naked' scrollable widget would be put in a grid layout.
 
 To use a scrollable client widget within a scrollbox:
 - Create the scrollbox, setting its :width and :height to sensible
-  values. Set :hscroll and/or :vscroll to t to enable each scroll
-  direction as desired. Set :sb-size to the desired scrollbar width.
+  values. Set :hscroll and/or :vscroll to t or nil to enable or
+  disable each scroll direction as desired, or :auto for automatic
+  show/hide of the scrollbar. Set :sb-size to the desired scrollbar
+  width (for vertical scrollbars) or height (for horizontal ones).
 - Create the client, passing the scrollbox as its :parent.

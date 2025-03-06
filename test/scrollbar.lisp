@@ -4,13 +4,13 @@
 
 (in-package #:barium-test)
 
-(defclass my-scrollable-canvas (canvas hscrollable vscrollable)
+(defclass my-simple-scrollable-canvas (canvas hscrollable vscrollable)
   ())
 
 (define-barium-test test-scrollbar ()
   (with-objects ()
       ((win window :title "scrollbar | Barium test")
-       (canvas my-scrollable-canvas :parent win :width 400 :height 400
+       (canvas my-simple-scrollable-canvas :parent win :width 400 :height 400
                       :buffered t) ;; for code coverage
        (vrange range :step 5)
        (vscroll vscrollbar :parent win :width 20 :range vrange)

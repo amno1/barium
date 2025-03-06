@@ -100,6 +100,7 @@
 
    ;; Special widget methods & vars
    ;; widget:
+   #:widget-parent
    #:widget-xwin
    #:destroy-widget
    #:grab-input #:ungrab-input

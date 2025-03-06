@@ -138,6 +138,9 @@
       (set-range-current range (x-to-current hs (- x thumb-grab-x height)))))
   (redraw hs))
 
+(defmethod hscrollbar-bind ((hs hscrollbar) client)
+  (error "hscrollbar-bind: client is not hscrollable: ~s" client))
+
 (defmethod hscrollbar-bind ((hs hscrollbar) (client hscrollable))
   (flet
       ((update ()
@@ -292,6 +295,9 @@
     (with-slots (range thumb-grab-y width) vs
       (set-range-current range (y-to-current vs (- y thumb-grab-y width)))))
   (redraw vs))
+
+(defmethod vscrollbar-bind ((vs vscrollbar) client)
+  (error "vscrollbar-bind: client is not vscrollable: ~s" client))
 
 (defmethod vscrollbar-bind ((vs vscrollbar) (client vscrollable))
   (flet

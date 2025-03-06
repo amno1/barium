@@ -5,10 +5,6 @@
 (in-package #:barium)
 
 ;; Classes to make widgets horizontally and/or vertically scrollable.
-;; These belong to scrollbar.lisp but are in a separate file to break
-;; a circular load dependency, as the canvas is scrollable (inherits
-;; from both hscrollable and vscrollable) and the scrollbars are
-;; themselves derived from canvas.
 
 (defclass hscrollable ()
   ((x-scroll :initform 0 :initarg :x-scroll :accessor x-scroll)))
