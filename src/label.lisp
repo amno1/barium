@@ -79,21 +79,21 @@
 
 (defmethod (setf label-padding) (new-padding (l label))
   (setf (slot-value l 'padding) new-padding)
-  (redraw l))
+  (update-base-size l))
 
 (defmethod set-padding ((l label) padding)
   (setf (label-padding l) padding))
 
 (defmethod (setf label-x-align) (new-x-align (l label))
   (setf (slot-value l 'x-align) new-x-align)
-  (redraw l))
+  (update-base-size l))
 
 (defmethod set-x-align ((l label) x-align)
   (setf (label-x-align l) x-align))
 
 (defmethod (setf label-y-align) (new-y-align (l label))
   (setf (slot-value l 'y-align) new-y-align)
-  (redraw l))
+  (update-base-size l))
 
 (defmethod set-y-align ((l label) y-align)
   (setf (label-y-align l) y-align))

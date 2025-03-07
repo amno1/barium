@@ -28,13 +28,14 @@
        (bp5 button :parent button-bar :text "5")
        (bp20 button :parent button-bar :text "20")
 
-       (te textedit :parent win :background #xddffff
+       (sb scrollbox :parent win :hscroll :auto :vscroll :auto)
+       (te textedit :parent sb :background #xddffff
                     :font (make-font :family "Arial" :size 24))
 
        (button button :parent win :text "Blah!")
        (close button :parent win :text "Close"))
 
-    (flet
+    (labels
         ((update ()
            (loop repeat (+ 3 (random 6)) do
              (progn
@@ -52,7 +53,7 @@
                lya byt bym byb   lpd bp0 bp5 bp20)
     (grid-pack win :columns 2
                (button-bar :colspan 2)
-               (te :colspan 2)
+               (sb :colspan 2)
                button close)
     (grid-col-configure win 1 :weight 1 :min-size 100)
     (grid-col-configure win 2 :weight 1 :min-size 100)

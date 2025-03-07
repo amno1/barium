@@ -178,29 +178,14 @@ line ending, the latter being one of :char-wrap, :word-wrap and :eol."
 (defun wrap-lines (cr width wrap lines)
   (mapcan #'(lambda (ln) (wrap-line cr width wrap ln nil)) lines))
 
-(defun row-y-offset (y-align padding height n-lines row-height)
-  (ecase y-align
-    (:top
-     padding)
-    (:bottom
-     (- height padding (* n-lines row-height)))
-    ((:center :middle)
-     (/ (- height (* n-lines row-height)) 2))))
-
-(defun layout-text (cr x y width height padding text wrap x-align y-align)
-  "Using cairo context cr, layout multi-line text with given wrap mode and
-x- and y-alignment within the rectangle defined by x, y, width and height,
-using the current font settings of cr."
-  (let* ((fex (cairo:font-extents cr))
-         (rh (cairo:font-extents-height fex))
-         (ascent (cairo:font-extents-ascent fex))
-         (hard-lines (strtok text #\Newline))
-         (lines (wrap-lines cr (- width (* 2 padding)) wrap hard-lines))
-         (y-offset (row-y-offset y-align padding height (length lines) rh)))
-    (loop for (ln . br) in lines
-          for i = 0 then (1+ i)
-          do (layout-line cr x (+ y y-offset (* i rh))
-                          width padding ascent ln x-align))))
+(defun layout-text (cr x y width padding x-align rh ascent lines)
+  "Using cairo context cr, layout multi-line text with given rh (row height),
+ascent, and lines list with given padding and x-alignment within the rectangle
+defined by x, y, width and height, using the current font settings of cr."
+  (loop for (ln . br) in lines
+        for i = 0 then (1+ i)
+        do (layout-line cr x (+ y padding (* i rh))
+                        width padding ascent ln x-align)))
 
 
 (defun find-pos-in-line (cr x line)

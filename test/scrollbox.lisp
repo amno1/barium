@@ -83,7 +83,8 @@
 (define-barium-test test-scrollbox ()
   (with-objects ()
       ((win window :title "scrollbox | Barium test")
-       (sbox scrollbox :parent win :width 400 :height 400 :sb-size 20)
+       (sbox scrollbox :parent win :width 400 :height 400
+                       :hscroll :auto :vscroll :auto)
        (canvas my-scrollable-canvas :parent sbox
                                     :base-width 600 :base-height 600
                                     :buffered t) ;; for code coverage

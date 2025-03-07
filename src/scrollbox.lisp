@@ -21,7 +21,7 @@
 (defmethod initialize-instance :around
     ((sb scrollbox)
      &rest args
-     &key parent (hscroll :auto) (vscroll :auto) (sb-size 18)
+     &key parent hscroll vscroll (sb-size 20)
        (background (get-prop-value :ui.widget.background)))
 
   (let ((bg (resolve-background background parent)))
@@ -40,16 +40,10 @@
   (let ((*add-child-hook* nil))
     (with-slots (width height hscrollbar vscrollbar) sb
       (when hscroll
-        (setf hscrollbar (make-instance
-                          'hscrollbar
-                          :parent sb :x 0 :y (- height sb-size)
-                          :width (if vscroll (- width sb-size) width) :height sb-size))
+        (setf hscrollbar (make-instance 'hscrollbar :parent sb))
         (show hscrollbar))
       (when vscroll
-        (setf vscrollbar (make-instance
-                          'vscrollbar
-                          :parent sb :x (- width sb-size) :y 0 :width sb-size
-                          :height (if hscroll (- height sb-size) height)))
+        (setf vscrollbar (make-instance 'vscrollbar :parent sb))
         (show vscrollbar)))))
 
 (defmethod show-hscroll ((sb scrollbox))
@@ -58,13 +52,14 @@
       ((nil) nil)
       ((t) t)
       (:auto
-       (cond ((<= (base-width client) (- width sb-size)) nil)
-             ((<= (base-width client) width)
-              (ecase vscroll
-                ((nil) nil)
-                ((t) t)
-                (:auto (> (base-height client) height))))
-             (t t))))))
+       (when client
+         (cond ((<= (base-width client) (- width sb-size)) nil)
+               ((<= (base-width client) width)
+                (ecase vscroll
+                  ((nil) nil)
+                  ((t) t)
+                  (:auto (> (base-height client) height))))
+               (t t)))))))
 
 (defmethod show-vscroll ((sb scrollbox))
   (with-slots (width height hscroll vscroll sb-size client) sb
@@ -72,22 +67,24 @@
       ((nil) nil)
       ((t) t)
       (:auto
-       (cond ((<= (base-height client) (- height sb-size)) nil)
-             ((<= (base-height client) height)
-              (ecase hscroll
-                ((nil) nil)
-                ((t) t)
-                (:auto (> (base-width client) width))))
-             (t t))))))
+       (when client
+         (cond ((<= (base-height client) (- height sb-size)) nil)
+               ((<= (base-height client) height)
+                (ecase hscroll
+                  ((nil) nil)
+                  ((t) t)
+                  (:auto (> (base-width client) width))))
+               (t t)))))))
 
 (defmethod update-size ((sb scrollbox))
   (with-slots (width height hscroll vscroll sb-size hscrollbar vscrollbar client) sb
     (let ((show-h (show-hscroll sb))
           (show-v (show-vscroll sb)))
 
-      (resize client
-              (if show-v (- width sb-size) width)
-              (if show-h (- height sb-size) height))
+      (when client
+        (resize client
+                (if show-v (- width sb-size) width)
+                (if show-h (- height sb-size) height)))
 
       (when hscroll
         (if show-h

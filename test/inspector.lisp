@@ -23,8 +23,9 @@
       (shooting)
       ((win window :width 800 :height 500 :title "inspector | Barium test")
        (sel-btn button :parent win :text "Select target...")
-       (msg textview :parent win :background #xffffff :text ""
-                     :font (make-font :size 18))
+       (sb scrollbox :parent win :hscroll :auto :vscroll :auto)
+       (msg textview :parent sb :background #xffffff :text ""
+                     :font (make-font :size 18) :wrap :none)
        (close button :parent win :text "Close"))
 
     (with-signal sel-btn :clicked
@@ -52,7 +53,7 @@
     (with-signal close :clicked
       (close-window win))
 
-    (grid-pack win :columns 2 (msg :colspan 2) sel-btn close)
+    (grid-pack win :columns 2 (sb :colspan 2) sel-btn close)
     (grid-col-configure-all win :weight 1)
     (grid-row-configure win 1 :weight 1)
 

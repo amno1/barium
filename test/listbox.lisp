@@ -63,7 +63,8 @@
   (with-objects
       ()
       ((win window :title "listbox-2 | Barium test")
-       (sb scrollbox :parent win :width 150 :height 400)
+       (sb scrollbox :parent win :width 150 :height 400
+                     :hscroll :auto :vscroll :auto)
        (lb listbox :parent sb :stripes t)
        (panel container :parent win)
        (add-1 button :parent panel :text "Add 1")

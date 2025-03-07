@@ -39,126 +39,110 @@
     ((te textedit)
      &key)
   (make-xic te)
-  (with-slots (font padding) te
-    (with-cairo (cr te)
-      (select-font cr font)
-      (let* ((fex (cairo:font-extents cr))
-             (height (cairo:font-extents-height fex))
-             (xadv (cairo:font-extents-max-x-advance fex)))
-        (setf (base-width te) (truncate (max 1 (+ (* 2 padding) (* 5 xadv))))
-              (base-height te) (truncate (max 1 (+ (* 2 padding) height)))))))
+  (update-base-size te)
   (set-cursor te :xc-xterm))
 
-;; No base-size change for now
 (defmethod update-base-size ((te textedit))
-  (on-cursor-pos-update te)
-  (redraw te))
-
-(defmethod on-event :after ((te textedit) (e resize-event))
+  (call-next-method)
   (on-cursor-pos-update te))
 
-(defmethod (setf label-padding) :after (new-padding (te textedit))
-  (on-cursor-pos-update te))
-
-(defmethod (setf label-x-align) :after (new-x-align (te textedit))
-  (on-cursor-pos-update te))
-
-(defmethod (setf label-y-align) :after (new-y-align (te textedit))
-  (on-cursor-pos-update te))
-
-(defmethod (setf textview-wrap) :after (new-wrap (te textedit))
+(defmethod on-event :before ((te textedit) (e resize-event))
   (on-cursor-pos-update te))
 
 (defmethod draw ((te textedit))
-  (with-slots (font text wrap width height x-align y-align padding
-               cursor-x cursor-y) te
-    (let ((area-color (widget-background te)))
-      (with-cairo (cr te)
-        ;; Clear background & draw border
-        (set-source-rgb cr area-color)
-        (cairo:paint cr)
-        (draw-border cr 0 0 width height area-color
-                     (max 0 (- padding 2)) :sunken)
-        ;; Render text
-        (select-font cr font)
-        (set-source-rgb cr (label-color te))
-        (layout-text cr 0 0 width height padding
-                     text wrap x-align y-align)
-        ;; Draw cursor
-        (when (has-kbd-focus te)
-          (let* ((fex (cairo:font-extents cr))
-                 (rh (cairo:font-extents-height fex)))
-            (cairo:move-to cr (+ 0.5 cursor-x) cursor-y)
-            (cairo:line-to cr (+ 0.5 cursor-x) (+ rh cursor-y))
-            (set-source-rgb cr (get-prop-value :ui.entry.cursor-color))
-            (cairo:set-line-width cr 1)
-            (cairo:stroke-path cr)))))))
+  (with-slots (font text color width height base-width x-align padding
+               x-scroll y-scroll rh ascent lines cursor-x cursor-y) te
+    (with-cairo (cr te)
+      ;; Clear background
+      (set-source-rgb cr (widget-background te))
+      (cairo:paint cr)
+
+      ;; Apply scroll offsets
+      (cairo:translate cr (- x-scroll) (- y-scroll))
+
+      ;; Render text
+      (select-font cr font)
+      (set-source-rgb cr color)
+      (layout-text cr 0 0 base-width padding x-align
+                   rh ascent lines)
+
+      ;; Draw cursor
+      (when (has-kbd-focus te)
+        (cairo:move-to cr (+ 0.5 cursor-x) cursor-y)
+        (cairo:line-to cr (+ 0.5 cursor-x) (+ rh cursor-y))
+        (set-source-rgb cr (get-prop-value :ui.entry.cursor-color))
+        (cairo:set-line-width cr 1)
+        (cairo:stroke-path cr)))
+
+    (with-cairo (cr te)
+      (draw-border cr 0 0 width height (widget-background te)
+                   (max 0 (- padding 2)) :sunken))))
 
 (defmethod focus-changed-hook ((te textedit))
   (redraw te))
 
 (defmethod on-event :before ((te textedit) (ev button-press-event))
-  (with-slots (font text wrap width height y-align padding
+  (with-slots (font padding rh lines x-scroll y-scroll
                cursor-pos cursor-row cursor-x) te
     (with-slots (x y) ev
-      (with-cairo (cr te)
-        (select-font cr font)
-        (let* ((fex (cairo:font-extents cr))
-               (rh (cairo:font-extents-height fex))
-               (hard-lines (strtok text #\Newline))
-               (lines (wrap-lines cr (- width (* 2 padding)) wrap hard-lines))
-               (y-offset (row-y-offset y-align padding height (length lines) rh)))
+      (let ((cx (+ x x-scroll))
+            (cy (+ y y-scroll)))
+        (with-cairo (cr te)
+          (select-font cr font)
           (loop for row below (length lines)
-                until (< y (+ y-offset (* (1+ row) rh)))
-                finally (setf cursor-row row))))
-      (setf cursor-x x)))
+                until (< cy (+ padding (* (1+ row) rh)))
+                finally (setf cursor-row row)))
+        (setf cursor-x cx))))
   (find-cursor-pos te)
   (on-cursor-pos-update te)
   (redraw te))
 
 (defmethod on-event :before ((te textedit) (ev button-release-event)))
 
-(defun rowlen (ln br)
+(defun te.rowlen (ln br)
   (+ (length ln) (if (eq br :char-wrap) 0 1)))
+
+(defmethod ensure-cursor-in-view ((te textedit))
+  (with-slots (cursor-x cursor-y x-scroll y-scroll width height rh) te
+    (when (or (< cursor-x x-scroll) (<= (+ x-scroll width) cursor-x))
+      (set-x-scroll te (truncate (- cursor-x (/ width 2))))
+      (emit te :x-scroll-changed))
+    (when (or (< cursor-y y-scroll) (< (+ y-scroll height) (+ cursor-y rh)))
+      (set-y-scroll te (truncate (- cursor-y (/ height 2))))
+      (emit te :y-scroll-changed))))
 
 (defmethod on-cursor-pos-update ((te textedit))
   "Comupte cursor-{row,col,x,y} based on cursor-pos"
-  (with-slots (font text padding width height x-align y-align wrap
+  (with-slots (font padding base-width x-align rh lines
                cursor-pos cursor-row cursor-col cursor-x cursor-y) te
     (with-cairo (cr te)
       (select-font cr font)
-      (let* ((fex (cairo:font-extents cr))
-             (rh (cairo:font-extents-height fex))
-             (hard-lines (strtok text #\Newline))
-             (lines (wrap-lines cr (- width (* 2 padding)) wrap hard-lines))
-             (y-offset (row-y-offset y-align padding height (length lines) rh)))
-        (loop for (ln . br) in lines
-              for row = 0 then (1+ row)
-              for rowlen = (rowlen ln br) then (rowlen ln br)
-              and start = 0 then (+ start rowlen)
-              for end = (rowlen ln br) then (+ end (rowlen ln br))
-              until (and (<= start cursor-pos) (< cursor-pos end))
-              finally (setf cursor-row row
-                            cursor-col (- cursor-pos start)))
-        (setf cursor-y (+ y-offset (* cursor-row rh)))
-        (let* ((ln (car (nth cursor-row lines)))
-               (sl (subseq ln 0 (min cursor-col (length ln))))
-               (tex-sl (cairo:text-extents cr sl))
-               (tex (cairo:text-extents cr ln))
-               (text-x (text-x width tex x-align padding)))
-          (setf cursor-x (+ text-x (cairo:text-extents-x-advance tex-sl))))))))
+      (loop for (ln . br) in lines
+            for row = 0 then (1+ row)
+            for rowlen = (te.rowlen ln br) then (te.rowlen ln br)
+            and start = 0 then (+ start rowlen)
+            for end = (te.rowlen ln br) then (+ end (te.rowlen ln br))
+            until (and (<= start cursor-pos) (< cursor-pos end))
+            finally (setf cursor-row row
+                          cursor-col (- cursor-pos start)))
+      (setf cursor-y (+ padding (* cursor-row rh)))
+      (let* ((ln (car (nth cursor-row lines)))
+             (sl (subseq ln 0 (min cursor-col (length ln))))
+             (tex-sl (cairo:text-extents cr sl))
+             (tex (cairo:text-extents cr ln))
+             (text-x (text-x base-width tex x-align padding)))
+        (setf cursor-x (+ text-x (cairo:text-extents-x-advance tex-sl)))))
+    (ensure-cursor-in-view te)))
 
 (defmethod find-cursor-pos ((te textedit))
   "Based on cursor-row and cursor-x, find best cursor-pos."
-  (with-slots (font text padding width height x-align y-align wrap
+  (with-slots (font padding base-width x-align rh lines
                cursor-pos cursor-row cursor-x cursor-y) te
     (with-cairo (cr te)
       (select-font cr font)
-      (let* ((hard-lines (strtok text #\Newline))
-             (lines (wrap-lines cr (- width (* 2 padding)) wrap hard-lines))
-             (pos-row (loop for (ln . br) in lines
+      (let* ((pos-row (loop for (ln . br) in lines
                             for row = 0 then (1+ row)
-                            for rowlen = (rowlen ln br) then (rowlen ln br)
+                            for rowlen = (te.rowlen ln br) then (te.rowlen ln br)
                             and start = 0 then (+ start rowlen)
                             until (= row cursor-row)
                             finally (progn
@@ -167,7 +151,7 @@
                                       (return start))))
              (ln (car (nth cursor-row lines)))
              (tex (cairo:text-extents cr ln))
-             (text-x (text-x width tex x-align padding))
+             (text-x (text-x base-width tex x-align padding))
              (pos-offset (find-pos-in-line cr (- cursor-x text-x) ln)))
         (setf cursor-pos (+ pos-row pos-offset))))))
 
@@ -206,6 +190,7 @@
                             (subseq text 0 cursor-pos)
                             (coerce (list ch) 'string)
                             (subseq text cursor-pos)))
+    (update-state te)
     (cursor-right te)))
 
 (defmethod backspace-character ((te textedit))
@@ -214,6 +199,7 @@
       (setf text (concatenate 'string
                               (subseq text 0 (1- cursor-pos))
                               (subseq text cursor-pos)))
+      (update-state te)
       (cursor-left te))))
 
 (defmethod delete-character ((te textedit))
@@ -222,6 +208,7 @@
       (setf text (concatenate 'string
                               (subseq text 0 cursor-pos)
                               (subseq text (1+ cursor-pos))))
+      (update-state te)
       (on-cursor-pos-update te) ;; N.B.: possible wrapping changes!
       (redraw te))))
 
