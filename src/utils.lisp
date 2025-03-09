@@ -140,13 +140,25 @@ are not present in the list of indices."
     (cairo:move-to cr text-x text-y)
     (cairo:show-text cr line)))
 
+(defun line-width (cr line)
+  (cairo:text-extents-x-advance
+   (cairo:text-extents cr line)))
+
 (defun wrap-line-fit-chars (cr width wrap line acc)
-  (loop for i from (length line) downto 1 do
-    (let* ((chunk (subseq line 0 i))
-           (tex (cairo:text-extents cr chunk)))
-      (when (or (= i 1) (<= (cairo:text-extents-x-advance tex) width))
-        (push (cons chunk (if (= i (length line)) :eol :char-wrap)) acc)
-        (return (wrap-line cr width wrap (subseq line i) acc))))))
+  (if (<= (line-width cr line) width)
+      (nreverse (push (cons line :eol) acc))
+      ;; Binary search between 1 and (length line)
+      (do ((lower 1)
+           (upper (length line)))
+          ((>= lower (1- upper))
+           (push (cons (subseq line 0 lower)
+                       (if (= lower (length line)) :eol :char-wrap))
+                 acc)
+           (wrap-line cr width wrap (subseq line lower) acc))
+        (let* ((i (truncate (/ (+ lower upper) 2))))
+          (if (<= (line-width cr (subseq line 0 i)) width)
+              (setf lower i)
+              (setf upper i))))))
 
 (defun wrap-line (cr width wrap line acc)
   "Using cairo context cr, wrap a single line into a list of lines according
