@@ -94,6 +94,7 @@
       (close-window win))
 
     (grid-pack win :columns 1 sbox close)
+    (grid-col-configure win 1 :weight 1)
     (grid-row-configure win 1 :weight 1)
     (grid-row-configure win 2 :weight 0)
 

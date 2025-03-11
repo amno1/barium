@@ -6,73 +6,61 @@
 
 (define-barium-test test-fonts ()
   (with-objects
-      ((dpy (ba::context-dpy ba::*context*))
+      ((fontsize 20)
+       (dpy (ba::context-dpy ba::*context*))
        (screen (ba::context-screen ba::*context*))
        (fnames (xft:list-font-names dpy screen))
-       (page-size 25)
-       (page 0)
-       nrs
-       labels)
+       font-labels)
       ((win window :title "fonts | Barium test")
-       (caption label :parent win :padding 8
-                      :font (make-font :family "liberation mono")
-                      :x-align :center :color #x2020a0 :background #xf0e0d0)
-       (prev button :parent win :text "Prev")
-       (next button :parent win :text "Next")
-       (close button :parent win :text "Close"))
+       (panel container :parent win)
+       (caption label :parent panel
+                      :text (format nil "~d fonts found." (length fnames)))
+       (size-label label :parent panel :text "Size:")
+       (size-entry entry :parent panel :chars 2 :text (format nil "~d" fontsize)
+                         :converter #'entry-convert-integer)
+       (close button :parent panel :text "Close")
+       (sbox scrollbox :parent win :hscroll :auto :vscroll :auto)
+       (outer-table container :parent sbox)
+       (table container :parent outer-table))
 
-    (flet
-        ((update-page ()
-           (loop for ix from 0 below page-size do
-             (let* ((font-ix (+ (* page page-size) ix))
-                    (font (nth font-ix fnames)))
-               (set-text caption
-                         (format nil "Fonts: Total ~A  Page ~A/~A"
-                                 (length fnames)
-                                 (1+ page)
-                                 (ceiling (/ (length fnames) page-size))))
-               (if font
-                   (progn
-                     (set-text (nth ix nrs) (format nil "~A" font-ix))
-                     (set-font (nth ix labels) (make-font :family font))
-                     (set-text (nth ix labels) font))
-                   (progn
-                     (set-text (nth ix nrs) " ")
-                     (set-text (nth ix labels) " ")))))))
+    (grid-pack panel :rows 1 caption (size-label :margin-left 10)
+               size-entry (close :margin-left 10))
+    (grid-col-configure panel 1 :weight 1)
+    (grid-pack win :columns 1 sbox (panel :margin 5))
+    (grid-col-configure win 1 :weight 1)
+    (grid-row-configure win 1 :weight 1 :min-size 400)
 
-      ;;(format t "~A~%" fnames)
+    ;; N.B.: for performance reasons, there are two containers, embedded.
+    ;; The scrollable `outer-table' has only a single widget in it: the
+    ;; inner `table'. In theory, this is not strictly necessary; the table
+    ;; containing all labels could be scrolled directly.
+    ;; In practice, sending potentially hundreds of geometry (move/resize)
+    ;; requests to X on each move of a scrollbar is asking for trouble...
+    (grid-pack outer-table :columns 1 table)
 
-      (grid-pack win :columns 4
-                 (caption :colspan 4) (prev :colspan 2) next close)
-      (grid-col-configure-all win :weight 1)
-      (grid-col-configure win 1 :weight 0)
+    (loop for font in fnames
+          for n = 1 then (1+ n)
+          do (with-objects
+                 ((bg (if (= (mod n 2) 0) #xe5e5e5 #xffffff)))
+                 ((lnr label :parent table :text (format nil "~d." n) :padding 2
+                             :background bg :x-align :right)
+                  (lname label :parent table :text font :background bg)
+                  (lface label :parent table :background bg :padding 2 :text font
+                               :font (make-font :family font :size fontsize)))
+               (grid-attach lnr n 1)
+               (grid-attach lname n 2)
+               (grid-attach lface n 3)
+               (push lface font-labels)))
+    (setf font-labels (nreverse font-labels))
 
-      (loop for ix from 0 below page-size do
-        (with-objects
-            ((row (+ ix 3)))
-            ((nr label :parent win :text " " :padding 1
-                       :x-align :right :y-align :bottom)
-             (label label :parent win :background #xffffff :padding 1
-                          :y-align :bottom))
-          (setf nrs (append nrs (list nr)))
-          (setf labels (append labels (list label)))
-          (grid-attach nr row 1)
-          (grid-attach label row 2 :colspan 3)
-          (grid-row-configure win row :weight 1)))
+    (with-signal size-entry :value-entered
+      (unless (= fontsize (get-value size-entry))
+        (setf fontsize (get-value size-entry))
+        (loop for f in fnames
+              for l in font-labels do
+          (set-font l (make-font :family f :size fontsize)))))
 
-      (update-page)
-
-      (with-signal prev :clicked
-        (when (> page 0)
-          (decf page)
-          (update-page)))
-
-      (with-signal next :clicked
-        (when (< page (1- (ceiling (/ (length fnames) page-size))))
-          (incf page)
-          (update-page)))
-
-      (with-signal close :clicked
-        (close-window win)))
+    (with-signal close :clicked
+      (close-window win))
 
     (show win)))

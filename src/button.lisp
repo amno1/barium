@@ -37,8 +37,8 @@
     (if image
       (let ((width (* (get-width image) image-scale))
             (height (* (get-height image) image-scale)))
-        (setf (base-width b) (truncate (max 1 (+ (* 2 padding) width)))
-              (base-height b) (truncate (max 1 (+ (* 2 padding) height)))))
+        (setf (base-width b) (+ (* 2 padding) width)
+              (base-height b) (+ (* 2 padding) height)))
       (call-next-method))))
 
 (defmethod draw ((b button))

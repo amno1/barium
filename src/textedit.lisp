@@ -105,10 +105,10 @@
 (defmethod ensure-cursor-in-view ((te textedit))
   (with-slots (cursor-x cursor-y x-scroll y-scroll width height rh) te
     (when (or (< cursor-x x-scroll) (<= (+ x-scroll width) cursor-x))
-      (set-x-scroll te (truncate (- cursor-x (/ width 2))))
+      (set-x-scroll te (- cursor-x (/ width 2)))
       (emit te :x-scroll-changed))
     (when (or (< cursor-y y-scroll) (< (+ y-scroll height) (+ cursor-y rh)))
-      (set-y-scroll te (truncate (- cursor-y (/ height 2))))
+      (set-y-scroll te (- cursor-y (/ height 2)))
       (emit te :y-scroll-changed))))
 
 (defmethod on-cursor-pos-update ((te textedit))

@@ -52,13 +52,13 @@
                                            (cairo:text-extents-x-advance
                                             (cairo:text-extents cr line)))
                                        hard-lines)))))
-             (setf (base-width tv) (truncate (+ (* 2 p) maxw))
-                   (base-height tv) (truncate (+ (* 2 p) (* rh num-lines))))))
+             (setf (base-width tv) (+ (* 2 p) maxw)
+                   (base-height tv) (+ (* 2 p) (* rh num-lines)))))
           ((:word :char)
            (let* ((lines (wrap-lines cr (- width (* 2 p)) wrap hard-lines))
                   (num-lines (length lines)))
              (setf (base-width tv) width
-                   (base-height tv) (truncate (+ (* 2 p) (* rh num-lines)))))))))))
+                   (base-height tv) (+ (* 2 p) (* rh num-lines))))))))))
 
 (defmethod update-scroll ((tv textview))
   (with-slots (width height x-align y-align) tv
@@ -66,16 +66,16 @@
     (set-x-scroll
      tv (ecase x-align
           (:left 0)
-          ((:center :middle) (truncate (/ (- (base-width tv) width) 2)))
-          (:right (truncate (- (base-width tv) width)))))
+          ((:center :middle) (/ (- (base-width tv) width) 2))
+          (:right (- (base-width tv) width))))
     (emit tv :x-scroll-changed)
 
     ;; set y-scroll based on y-align
     (set-y-scroll
      tv (ecase y-align
           (:top 0)
-          ((:center :middle) (truncate (/ (- (base-height tv) height) 2)))
-          (:bottom (truncate (- (base-height tv) height)))))
+          ((:center :middle) (/ (- (base-height tv) height) 2))
+          (:bottom (- (base-height tv) height))))
     (emit tv :y-scroll-changed)))
 
 (defmethod update-base-size ((tv textview))

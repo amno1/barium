@@ -39,17 +39,20 @@
 (defvar *grid-layout-list* nil)
 
 (defun queue-grid-layout (grid)
-  (setf *grid-layout-list* (nunion (list grid) *grid-layout-list*)))
+  (unless (member grid *grid-layout-list*)
+    (push grid *grid-layout-list*)))
 
 (defvar *grid-resize-list* nil)
 
 (defun queue-grid-resize (grid)
-  (setf *grid-resize-list* (nunion (list grid) *grid-resize-list*)))
+  (unless (member grid *grid-resize-list*)
+    (push grid *grid-resize-list*)))
 
 (defvar *set-geometry-list* nil)
 
 (defun queue-set-geometry (widget)
-  (setf *set-geometry-list* (nunion (list widget) *set-geometry-list*)))
+  (unless (member widget *set-geometry-list*)
+    (push widget *set-geometry-list*)))
 
 (defvar *refresh-list* nil)
 
@@ -61,12 +64,14 @@
 (defvar *redraw-list* nil)
 
 (defun queue-redraw (widget)
-  (setf *redraw-list* (nunion (list widget) *redraw-list*)))
+  (unless (member widget *redraw-list*)
+    (push widget *redraw-list*)))
 
 (defvar *destroy-list* nil)
 
 (defun queue-destroy (widget)
-  (setf *destroy-list* (nunion (list widget) *destroy-list*)))
+  (unless (member widget *destroy-list*)
+    (push widget *destroy-list*)))
 
 (defun unqueue-widget (widget)
   (setf *grid-layout-list* (delete widget *grid-layout-list*)
@@ -76,35 +81,26 @@
         *destroy-list* (delete widget *destroy-list*)))
 
 (defun do-grid-layout ()
-  (when *grid-layout-list*
-    (dolist (g *grid-layout-list*)
-      (layout g))
-    (setf *grid-layout-list* nil)))
+  (loop while *grid-layout-list* do
+    (layout (pop *grid-layout-list*))))
 
 (defun do-grid-resize ()
-  (when *grid-resize-list*
-    (dolist (g *grid-resize-list*)
+  (loop while *grid-resize-list* do
+    (let ((g (pop *grid-resize-list*)))
       (on-event g (make-resize-event :width (widget-width (grid-owner g))
-                                     :height (widget-height (grid-owner g)))))
-    (setf *grid-resize-list* nil)))
+                                     :height (widget-height (grid-owner g)))))))
 
 (defun do-set-geometry ()
-  (when *set-geometry-list*
-    (dolist (w *set-geometry-list*)
-      (set-geometry w))
-    (setf *set-geometry-list* nil)))
+  (loop while *set-geometry-list* do
+    (set-geometry (pop *set-geometry-list*))))
 
 (defun do-refresh ()
-  (when *refresh-list*
-    (dolist (w *refresh-list*)
-      (refresh w))))
+  (dolist (w *refresh-list*)
+    (refresh w)))
 
 (defun do-redraw ()
-  (when *redraw-list*
-    (dolist (w *redraw-list*)
-      (when (widget-xwin w)
-        (draw w)))
-    (setf *redraw-list* nil)))
+  (loop while *redraw-list* do
+    (draw (pop *redraw-list*))))
 
 (defun do-frame ()
   (let ((now (get-internal-real-time)))
@@ -119,10 +115,8 @@
       (do-redraw))))
 
 (defun do-destroy ()
-  (when *destroy-list*
-    (dolist (w *destroy-list*)
-      (destroy w))
-    (setf *destroy-list* nil)))
+  (loop while *destroy-list* do
+    (destroy (pop *destroy-list*))))
 
 (defun containing-widget (c wp w)
   "Return w if c is (direct or indirect) parent of w; c otherwise."

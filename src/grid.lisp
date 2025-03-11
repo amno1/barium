@@ -21,8 +21,8 @@
   margin-left margin-right margin-x margin
   (x 0))
 
-(defclass grid ()
-  ((owner :initarg :owner :accessor grid-owner) ;; needed?
+(defclass grid (hscrollable vscrollable)
+  ((owner :initarg :owner :accessor grid-owner)
    (widgets :initform nil :accessor grid-widgets)
    (rows :initform (make-hash-table) :accessor grid-rows)
    (cols :initform (make-hash-table) :accessor grid-cols)))
@@ -89,14 +89,18 @@
       0))
 
 (defmethod alloc-base-height ((g grid) r rs extra)
-  (let ((sum (grid-for-rows (gr g r rs) summing (gr-weight gr))))
+  (let* ((sum0 (grid-for-rows (gr g r rs) summing (gr-weight gr)))
+         (sum (if (= sum0 0) rs sum0)))
     (grid-for-rows (gr g r rs) do
-      (incf (gr-base-height gr) (proportion extra sum (gr-weight gr))))))
+      (let ((weight (if (= sum0 0) 1 (gr-weight gr))))
+        (incf (gr-base-height gr) (proportion extra sum weight))))))
 
 (defmethod alloc-base-width ((g grid) c cs extra)
-  (let ((sum (grid-for-cols (gc g c cs) summing (gc-weight gc))))
+  (let* ((sum0 (grid-for-cols (gc g c cs) summing (gc-weight gc)))
+         (sum (if (= sum0 0) cs sum0)))
     (grid-for-cols (gc g c cs) do
-      (incf (gc-base-width gc) (proportion extra sum (gc-weight gc))))))
+      (let ((weight (if (= sum0 0) 1 (gc-weight gc))))
+        (incf (gc-base-width gc) (proportion extra sum weight))))))
 
 (defmethod alloc-height ((g grid) extra)
   (let ((sum (grid-for-rows (gr g) summing (gr-weight gr))))
@@ -143,48 +147,60 @@
             (when (> bw total-width)
               (alloc-base-width g c cs (- bw total-width))))))))
 
+  (with-slots (owner) g
+    (setf (base-width owner) (base-width g)
+          (base-height owner) (base-height g)))
+  (queue-grid-resize g))
+
+(defmethod set-x-scroll :after ((g grid) x-scroll)
+  (queue-grid-resize g))
+
+(defmethod set-y-scroll :after ((g grid) y-scroll)
   (queue-grid-resize g))
 
 ;; Invoked after changes to the owner widget (container) geometry
 (defmethod on-event ((g grid) (e resize-event))
-  (with-slots (width height) e
-    ;; allocate extra width and height among cols and rows
-    (alloc-width g (- width (base-width g)))
-    (alloc-height g (- height (base-height g)))
+  (with-slots (x-scroll y-scroll) g
+    (with-slots (width height) e
+      ;; allocate extra width and height among cols and rows
+      (alloc-width g (+ width x-scroll (- (base-width g))))
+      (alloc-height g (+ height y-scroll (- (base-height g))))
 
-    ;; compute cumulative start positions for all rows and cols
-    (loop for i in (row-keys g)
-          and y = 0 then (+ y (gr-height (get-row g i)))
-          do (setf (gr-y (get-row g i)) (round y)))
-    (loop for i in (col-keys g)
-          and x = 0 then (+ x (gc-width (get-col g i)))
-          do (setf (gc-x (get-col g i)) (round x)))
-
-    ;; back-annotate coords into exact dimensions
-    (let ((ys (loop for i in (row-keys g) collect (gr-y (get-row g i)))))
+      ;; compute cumulative start positions for all rows and cols
       (loop for i in (row-keys g)
-            for next-y in (append (cdr ys) (list height))
-            do (setf (gr-height (get-row g i))
-                     (- next-y (gr-y (get-row g i))))))
-    (let ((xs (loop for i in (col-keys g) collect (gc-x (get-col g i)))))
+            and y = 0 then (+ y (gr-height (get-row g i)))
+            do (setf (gr-y (get-row g i)) (round y)))
       (loop for i in (col-keys g)
-            for next-x in (append (cdr xs) (list width))
-            do (setf (gc-width (get-col g i))
-                     (- next-x (gc-x (get-col g i))))))
+            and x = 0 then (+ x (gc-width (get-col g i)))
+            do (setf (gc-x (get-col g i)) (round x)))
 
-    ;; compute and set geometry of each widget
-    (dolist (gw (grid-widgets g))
-      (with-slots ((r row) (rs rowspan) (c col) (cs colspan) widget
-                   margin-left margin-right margin-top margin-bottom) gw
-        (let* ((x (gc-x (get-col g c)))
-               (y (gr-y (get-row g r)))
-               (width (grid-for-cols (gc g c cs) summing (gc-width gc)))
-               (height (grid-for-rows (gr g r rs) summing (gr-height gr))))
-          (setf (slot-value widget 'req-x) (+ x margin-left)
-                (slot-value widget 'req-y) (+ y margin-top)
-                (slot-value widget 'req-width) (- width margin-left margin-right)
-                (slot-value widget 'req-height) (- height margin-top margin-bottom))
-          (queue-set-geometry widget))))))
+      ;; back-annotate coords into exact dimensions
+      (let ((rk (row-keys g)))
+        (loop for row in rk
+              for next-row in (cdr rk)
+              do (setf (gr-height (get-row g row))
+                       (- (gr-y (get-row g next-row))
+                          (gr-y (get-row g row))))))
+      (let ((ck (col-keys g)))
+        (loop for col in ck
+              for next-col in (cdr ck)
+              do (setf (gc-width (get-col g col))
+                       (- (gc-x (get-col g next-col))
+                          (gc-x (get-col g col))))))
+
+      ;; compute and set geometry of each widget
+      (dolist (gw (grid-widgets g))
+        (with-slots ((r row) (rs rowspan) (c col) (cs colspan) widget
+                     margin-left margin-right margin-top margin-bottom) gw
+          (let* ((x (gc-x (get-col g c)))
+                 (y (gr-y (get-row g r)))
+                 (width (grid-for-cols (gc g c cs) summing (gc-width gc)))
+                 (height (grid-for-rows (gr g r rs) summing (gr-height gr))))
+            (setf (slot-value widget 'req-x) (+ x margin-left (- x-scroll))
+                  (slot-value widget 'req-y) (+ y margin-top (- y-scroll))
+                  (slot-value widget 'req-width) (- width margin-left margin-right)
+                  (slot-value widget 'req-height) (- height margin-top margin-bottom))
+            (queue-set-geometry widget)))))))
 
 ;; API
 (defun grid-attach (widget row col

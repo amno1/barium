@@ -144,6 +144,14 @@
     (setf (req-x win) x
           (req-y win) y)))
 
+;; Override widget's target-width so manually set size does not decrease
+(defmethod target-width ((win window))
+  (or (req-width win) (max (base-width win) (widget-width win))))
+
+;; Override widget's target-height so manually set size does not decrease
+(defmethod target-height ((win window))
+  (or (req-height win) (max (base-height win) (widget-height win))))
+
 (defmethod on-event :after ((win window) (e close-event))
   (with-slots (popup-for destroy-on-close-p exit-on-close-p) win
     (when popup-for

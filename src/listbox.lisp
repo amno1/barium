@@ -67,8 +67,8 @@
                                         (cairo:text-extents
                                          cr (if (consp it) (car it) it))))
                                    items)))))
-        (setf (base-width lb) (truncate (+ (* 2 p) (* 2 ip) maxw))
-              (base-height lb) (truncate (+ (* 2 p) (* rh (length items)))))))))
+        (setf (base-width lb) (+ (* 2 p) (* 2 ip) maxw)
+              (base-height lb) (+ (* 2 p) (* rh (length items))))))))
 
 (defmethod draw ((lb listbox))
   (with-slots (font (p padding) (ip item-padding) items selected width height
@@ -198,7 +198,7 @@
              (item-y (+ p (* idx rh))))
         (when (or (< item-y y-scroll)
                   (< (+ height y-scroll) (+ item-y rh)))
-          (set-y-scroll lb (truncate (- item-y (/ height 2))))
+          (set-y-scroll lb (- item-y (/ height 2)))
           (emit lb :y-scroll-changed))))))
 
 (defmethod select-up ((lb listbox) state)

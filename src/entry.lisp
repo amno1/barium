@@ -82,8 +82,8 @@
              (height (cairo:font-extents-height fex))
              (tex (cairo:text-extents cr "W"))
              (xadv (cairo:text-extents-x-advance tex)))
-        (setf (base-width e) (truncate (max 1 (+ (* 2 padding) (* chars xadv))))
-              (base-height e) (truncate (max 1 (+ (* 2 padding) height))))))
+        (setf (base-width e) (+ (* 2 padding) (* chars xadv))
+              (base-height e) (+ (* 2 padding) height))))
     (setf cursor-pos (length text)))
   (set-cursor e :xc-xterm))
 

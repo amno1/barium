@@ -43,9 +43,8 @@
              (tex (cairo:text-extents cr text))
              (row-height (cairo:font-extents-height fex)))
         (cairo:with-text-extents ((xbr ybr width height) tex)
-          (setf (base-width b) (truncate (+ row-height
-                                            (max 1 (+ (* 6 padding) width))))
-                (base-height b) (truncate (max 1 (+ (* 3 padding) row-height))))))))
+          (setf (base-width b) (+ row-height (* 6 padding) width)
+                (base-height b) (+ (* 3 padding) row-height))))))
   (redraw b))
 
 (defmethod draw ((b checkbutton))

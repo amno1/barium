@@ -7,7 +7,7 @@
 ;; Base class for widgets that act as containers, i.e., have
 ;; children and their own grid layout manager to arrange them.
 
-(defclass container (widget)
+(defclass container (widget hscrollable vscrollable)
   ((grid :initform nil :accessor grid)))
 
 (defmethod initialize-instance :around
@@ -36,3 +36,9 @@
 
 (defmethod on-event :before ((c container) (e resize-event))
   (on-event (grid c) e))
+
+(defmethod set-x-scroll :after ((c container) x-scroll)
+  (set-x-scroll (grid c) x-scroll))
+
+(defmethod set-y-scroll :after ((c container) y-scroll)
+  (set-y-scroll (grid c) y-scroll))

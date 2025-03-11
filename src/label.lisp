@@ -49,8 +49,8 @@
              (tex (cairo:text-extents cr text))
              (row-height (cairo:font-extents-height fex)))
         (cairo:with-text-extents ((xbr ybr width height xadv) tex)
-          (setf (base-width l) (truncate (max 1 (+ (* 2 padding) xadv)))
-                (base-height l) (truncate (max 1 (+ (* 2 padding) row-height))))))))
+          (setf (base-width l) (+ (* 2 padding) xadv)
+                (base-height l) (+ (* 2 padding) row-height))))))
   (redraw l))
 
 (defmethod get-text ((l label))

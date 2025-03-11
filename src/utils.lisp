@@ -203,8 +203,7 @@ defined by x, y, width and height, using the current font settings of cr."
 (defun find-pos-in-line (cr x line)
   "Return character position best matching x offset from left of line."
   (let* ((char-xs (loop for i from 0 to (length line)
-                        collect (cairo:text-extents-x-advance
-                                 (cairo:text-extents cr (subseq line 0 i)))))
+                        collect (line-width cr (subseq line 0 i))))
          (bounds (cdr (mapcar #'(lambda (x y) (truncate (/ (+ x y) 2)))
                               char-xs (cons 0 char-xs)))))
     (or (position x bounds :test #'<=)

@@ -74,9 +74,10 @@
        (close button :parent panel :text "Close"))
 
     (grid-col-configure win 1 :margin 10 :weight 1)
-    (grid-col-configure win 2 :margin 5 :weight 1)
+    (grid-col-configure win 2 :margin 5)
+    (grid-row-configure win 1 :weight 1)
     (grid-pack win :columns 2 sb panel)
-    (grid-col-configure panel 1 :margin 5 :min-size 135)
+    (grid-col-configure panel 1 :margin 5)
     (grid-pack panel :columns 1 add-1 add-10 add-100 count-label :skip close)
     (grid-row-configure panel 5 :weight 1)
 

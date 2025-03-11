@@ -29,6 +29,8 @@
     (grid-row-configure win 1 :weight 1)
     (grid-row-configure win 2 :weight 0)
     (grid-col-configure-all c1 :weight 1)
+    (grid-row-configure-all c1 :weight 1)
+    (grid-col-configure-all c2 :weight 1)
     (grid-row-configure-all c2 :weight 1)
 
     (with-signal close :clicked
