@@ -5,7 +5,8 @@
 (in-package #:barium)
 
 (defclass button (label kbd-receiver pointer-focus-receiver)
-  ((image :initform nil :initarg :image :accessor button-image)
+  ((figure :initform nil :initarg :figure :accessor button-figure)
+   (image :initform nil :initarg :image :accessor button-image)
    (image-scale :initform 1.0 :initarg :image-scale :accessor button-image-scale)
    (depressed :initform nil :accessor button-depressed)
    (key-depressed :initform nil :accessor button-key-depressed)))
@@ -33,16 +34,18 @@
   (apply #'call-next-method b args))
 
 (defmethod update-base-size ((b button))
-  (with-slots (image image-scale padding) b
-    (if image
-      (let ((width (* (get-width image) image-scale))
-            (height (* (get-height image) image-scale)))
-        (setf (base-width b) (+ (* 2 padding) width)
-              (base-height b) (+ (* 2 padding) height)))
-      (call-next-method))))
+  (with-slots (figure image image-scale padding) b
+    (cond
+      (image
+       (let ((width (* (get-width image) image-scale))
+             (height (* (get-height image) image-scale)))
+         (setf (base-width b) (+ (* 2 padding) width)
+               (base-height b) (+ (* 2 padding) height))))
+      ((not figure)
+       (call-next-method)))))
 
 (defmethod draw ((b button))
-  (with-slots (font text image image-scale padding
+  (with-slots (font text figure image image-scale padding
                width height x-align y-align
                has-pointer-focus depressed key-depressed) b
     (let* ((highlight (or has-pointer-focus depressed))
@@ -52,35 +55,38 @@
                            (widget-background b)))
            (relief (if impressed :sunken :raised)))
       (with-cairo (cr b)
-        ;; Clear background & draw border
+        ;; Clear background
         (set-source-rgb cr area-color)
         (cairo:paint cr)
-        (draw-border cr 0 0 width height (widget-background b) 1.5 relief))
-      (if image
-          ;; Paint image
-          (with-cairo (cr b)
-            (let ((offset (if impressed (+ padding 1) padding)))
-              (cairo:scale cr image-scale image-scale)
-              (cairo:set-source-surface cr (get-surface image)
-                                        (/ offset image-scale)
-                                        (/ offset image-scale))
-              (cairo:paint cr)))
-          ;; Else render text
-          (with-cairo (cr b)
-            (select-font cr font)
-            (let* ((fex (cairo:font-extents cr))
-                   (tex (cairo:text-extents cr text))
-                   (offset (if impressed 1 0))
-                   (text-x (+ (text-x width tex x-align padding) offset))
-                   (text-y (+ (text-y height fex tex y-align padding) offset)))
-              (cairo:move-to cr text-x text-y)
-              (set-source-rgb cr (label-color b))
-              (cairo:show-text cr text))))
-      ;; Draw focus indicator
-      (when (has-kbd-focus b)
-        (with-cairo (cr b)
-          (let ((offset (if impressed 0 1)))
-            (draw-focus-indicator cr 0 0 (- width offset) (- height offset))))))))
+        (cond
+          (image      ;; Paint image
+           (let ((ofs (if impressed (+ padding 1) padding)))
+             (cairo:scale cr image-scale image-scale)
+             (cairo:set-source-surface cr (get-surface image)
+                                       (/ ofs image-scale)
+                                       (/ ofs image-scale))
+             (cairo:paint cr)))
+          (figure    ;; Draw figure
+           (let ((ofs (if impressed 1 0)))
+             (draw-figure cr ofs ofs width height (label-color b) figure)))
+          (t         ;; Else render text
+           (select-font cr font)
+           (let* ((fex (cairo:font-extents cr))
+                  (tex (cairo:text-extents cr text))
+                  (ofs (if impressed 1 0))
+                  (text-x (+ (text-x width tex x-align padding) ofs))
+                  (text-y (+ (text-y height fex tex y-align padding) ofs)))
+             (cairo:move-to cr text-x text-y)
+             (set-source-rgb cr (label-color b))
+             (cairo:show-text cr text)))))
+
+      (with-cairo (cr b)
+        ;; Draw border
+        (draw-border cr 0 0 width height (widget-background b) 1.5 relief)
+        ;; Draw focus indicator
+        (when (has-kbd-focus b)
+          (let ((ofs (if impressed 0 1)))
+            (draw-focus-indicator cr 0 0 (- width ofs) (- height ofs))))))))
 
 (defmethod focus-changed-hook ((b button))
   (redraw b))
