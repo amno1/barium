@@ -172,5 +172,6 @@
    #:layout-text
    #:draw-border
    #:draw-focus-indicator
+   #:draw-figure
    #:remove-indices
    ))

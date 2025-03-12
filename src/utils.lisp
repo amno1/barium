@@ -270,3 +270,31 @@ defined by x, y, width and height."
   (cairo:set-line-width cr 0.9)
   (set-source-rgb cr color)
   (cairo:stroke-path cr))
+
+(defun draw-figure (cr x y width height color figure)
+  "Using cairo context cr, draw given figure within the rectangle defined by
+x, y, width and height, with the specified color."
+  (let ((mid-x (+ x (/ width 2)))
+        (mid-y (+ y (/ height 2))))
+    (set-source-rgb cr color)
+    (ecase figure
+      (:arrow-up
+       (cairo:move-to cr mid-x (+ y (* height 1/3)))
+       (cairo:rel-line-to cr (* width -1/4) (* height 1/3))
+       (cairo:rel-line-to cr (* width 1/2) 0)
+       (cairo:fill-path cr))
+      (:arrow-down
+       (cairo:move-to cr mid-x (+ y (* height 2/3)))
+       (cairo:rel-line-to cr (* width -1/4) (* height -1/3))
+       (cairo:rel-line-to cr (* width 1/2) 0)
+       (cairo:fill-path cr))
+      (:arrow-left
+       (cairo:move-to cr (+ x (* width 1/3)) mid-y)
+       (cairo:rel-line-to cr (* width 1/3) (* height -1/4))
+       (cairo:rel-line-to cr 0 (* height 1/2))
+       (cairo:fill-path cr))
+      (:arrow-right
+       (cairo:move-to cr (+ x (* width 2/3)) mid-y)
+       (cairo:rel-line-to cr (* width -1/3) (* height -1/4))
+       (cairo:rel-line-to cr 0 (* height 1/2))
+       (cairo:fill-path cr)))))
