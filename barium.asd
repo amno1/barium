@@ -50,6 +50,7 @@
      (:file "scrollbox")
      (:file "slider")
      (:file "listbox")
+     (:file "combobox")
      (:file "gl-area")
      (:file "dialog")
      (:file "image")))))

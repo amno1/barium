@@ -49,8 +49,7 @@
                  (maxw (apply #'max
                               (cons 0 (mapcar
                                        #'(lambda (line)
-                                           (cairo:text-extents-x-advance
-                                            (cairo:text-extents cr line)))
+                                           (line-width cr line))
                                        hard-lines)))))
              (setf (base-width tv) (+ (* 2 p) maxw)
                    (base-height tv) (+ (* 2 p) (* rh num-lines)))))

@@ -10,10 +10,10 @@
 (defparameter *slider-size* 16)
 
 (defclass slider (kbd-receiver)
-  ((range :initform (make-instance 'range) :initarg :range :reader slider-range)
-   (reversed :initform nil :initarg :reversed :reader slider-reversed)
-   (taper :initform :linear :initarg :taper :reader slider-taper)
-   (padding :initarg :padding :accessor slider-padding)))
+  ((range :initform (make-instance 'range) :initarg :range :reader get-range)
+   (reversed :initform nil :initarg :reversed :reader get-reversed)
+   (taper :initform :linear :initarg :taper :reader get-taper)
+   (padding :initarg :padding :accessor get-padding)))
 
 (defmethod initialize-instance :around
     ((s slider)

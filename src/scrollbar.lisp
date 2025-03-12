@@ -6,7 +6,7 @@
 
 (defclass hscrollbar (canvas)
   ((range :initform (make-instance 'range) :initarg :range :reader get-range)
-   (reversed :initform nil :initarg :reversed :accessor hscrollbar-reversed)
+   (reversed :initform nil :initarg :reversed :reader get-reversed)
    (thumb-grab-x :initform 0)))
 
 (defmethod initialize-instance :around
@@ -155,7 +155,7 @@
 
 (defclass vscrollbar (canvas)
   ((range :initform (make-instance 'range) :initarg :range :reader get-range)
-   (reversed :initform nil :initarg :reversed :accessor vscrollbar-reversed)
+   (reversed :initform nil :initarg :reversed :reader get-reversed)
    (thumb-grab-y :initform 0)))
 
 (defmethod initialize-instance :around

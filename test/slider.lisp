@@ -32,7 +32,7 @@
        (bs hslider :parent win :x 220 :y 110 :width 300 :range br)
        (bl label :parent win :x 540 :y 116 :text "" :font fnt)
 
-       (entry entry :parent win :x 340 :y 160 :chars 7 :text ""
+       (entry entry :parent win :x 330 :y 160 :text "" :width 80
                     :font (make-font :family "Liberation Mono" :size 18)
                     :converter #'entry-convert-rgb-hex))
 

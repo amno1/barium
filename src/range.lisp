@@ -32,11 +32,8 @@
           current (clamp min current (- max page)))))
 
 (defmacro signal-current-change ((range) &body body)
-  (let ((old-current (gensym)))
-    `(let ((,old-current (slot-value ,range 'current)))
-       ,@body
-       (unless (= ,old-current (slot-value ,range 'current))
-         (emit ,range :value-changed)))))
+  `(with-signal-on-value-change (,range current :value-changed)
+     ,@body))
 
 (defmethod (setf range-min) (new-min (r range))
   (signal-current-change (r)

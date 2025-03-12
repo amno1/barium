@@ -22,6 +22,7 @@
    #:event-source
    #:emit #:bind #:unbind
    #:with-event #:with-signal
+   #:with-signal-on-value-change
 
    ;; Event loop:
    #:event-loop
@@ -52,14 +53,16 @@
    #:redraw
    #:show #:hide
    #:focus
+   #:set-focus-enabled
    #:get-x #:get-y #:get-width #:get-height
    #:set-cursor #:unset-cursor
    #:get-background #:set-background
    #:set-color
    #:get-text #:set-text
-   #:set-font
-   #:set-padding
-   #:set-x-align #:set-y-align
+   #:get-font #:set-font
+   #:get-padding #:set-padding
+   #:get-x-align #:set-x-align
+   #:get-y-align #:set-y-align
 
    ;; Keyboard shortcuts:
    #:register-key
@@ -95,6 +98,7 @@
    #:scrollbox
    #:hslider #:vslider
    #:listbox
+   #:combobox
    #:gl-area
    #:image
 
@@ -133,12 +137,15 @@
    ;; scrollbox:
    #:get-hscrollbar #:get-vscrollbar #:get-client
    ;; slider:
-   #:slider-range #:slider-reversed #:slider-taper
-   #:slider-padding
+   #:get-range #:get-reversed #:get-taper
    ;; listbox:
    #:get-items #:set-items
    #:get-select-mode #:set-select-mode
    #:get-selected #:set-selected
+   ;; combobox:
+   #:combobox-entry #:combobox-button
+   #:get-editable #:set-editable
+   #:get-selected-item
    ;; refresher:
    #:refresher
    #:refresh-enabled #:refresh-fun

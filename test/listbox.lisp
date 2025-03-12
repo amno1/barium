@@ -14,12 +14,13 @@
                                 (list "fünf" 5 55 555) "fél tucat"
                                 (cons "7" #'(lambda (x) (* 2 x)))
                                 "åtta" "nine"))
-       (sml label :parent win :x 120 :y 20 :text "Select mode: :SINGLE")
-       (sm-none button :parent win :x 120 :y 50 :text "None")
-       (sm-single button :parent win :x 190 :y 50 :text "Single")
-       (sm-multiple button :parent win :x 270 :y 50 :text "Multiple")
-       (sell label :parent win :x 120 :y 100 :text "Selected: NIL")
-       (s1l label :parent win :x 120 :y 130 :text "First:")
+       (sml label :parent win :x 120 :y 22 :text "Select mode:")
+       (smc combobox :parent win :x 250 :y 20 :text "single"
+                     :items `(("none" . :none) ("single" . :single)
+                              ("multiple" . :multiple))
+                     :editable nil)
+       (sell label :parent win :x 120 :y 62 :text "Selected: NIL")
+       (s1l label :parent win :x 120 :y 102 :text "First:")
        (clear-sel button :parent win :x 120 :y 170 :text "Clear selection")
        (del-sel button :parent win :x 120 :y 215 :text "Delete selected")
        (close button :parent win :x 300 :y 270 :text "Close"))
@@ -31,17 +32,8 @@
         (set-text s1l (format nil "First: ~A"
                               (if s1 (nth s1 (get-items lb)) "")))))
 
-    (with-signal sm-none :clicked
-      (set-select-mode lb :none)
-      (set-text sml (format nil "Select mode: ~S" (get-select-mode lb))))
-
-    (with-signal sm-single :clicked
-      (set-select-mode lb :single)
-      (set-text sml (format nil "Select mode: ~S" (get-select-mode lb))))
-
-    (with-signal sm-multiple :clicked
-      (set-select-mode lb :multiple)
-      (set-text sml (format nil "Select mode: ~S" (get-select-mode lb))))
+    (with-signal smc :selection-changed
+      (set-select-mode lb (cdr (get-selected-item smc))))
 
     (with-signal clear-sel :clicked
       (set-selected lb nil))

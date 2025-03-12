@@ -32,5 +32,6 @@
   (focus-changed-hook w))
 
 (defmethod focus-changed-hook ((w pointer-focus-receiver))
-  ;; no-op (widgets will normally want to redraw themselves)
+  "Called both on acquiring and losing focus. Widgets will normally
+want to redraw themselves on such occasions."
   )

@@ -16,7 +16,7 @@
        (caption label :parent panel
                       :text (format nil "~d fonts found." (length fnames)))
        (size-label label :parent panel :text "Size:")
-       (size-entry entry :parent panel :chars 2 :text (format nil "~d" fontsize)
+       (size-entry entry :parent panel :text (format nil "~d" fontsize)
                          :converter #'entry-convert-integer)
        (close button :parent panel :text "Close")
        (sbox scrollbox :parent win :hscroll :auto :vscroll :auto)
@@ -26,6 +26,7 @@
     (grid-pack panel :rows 1 caption (size-label :margin-left 10)
                size-entry (close :margin-left 10))
     (grid-col-configure panel 1 :weight 1)
+    (grid-col-configure panel 3 :min-size 35)
     (grid-pack win :columns 1 sbox (panel :margin 5))
     (grid-col-configure win 1 :weight 1)
     (grid-row-configure win 1 :weight 1 :min-size 400)
@@ -54,11 +55,10 @@
     (setf font-labels (nreverse font-labels))
 
     (with-signal size-entry :value-entered
-      (unless (= fontsize (get-value size-entry))
-        (setf fontsize (get-value size-entry))
-        (loop for f in fnames
-              for l in font-labels do
-          (set-font l (make-font :family f :size fontsize)))))
+      (setf fontsize (get-value size-entry))
+      (loop for f in fnames
+            for l in font-labels
+            do (set-font l (make-font :family f :size fontsize))))
 
     (with-signal close :clicked
       (close-window win))

@@ -12,8 +12,9 @@
                      :text "Are we there yet?")
        (btn button :parent win :x 30 :y 150 :text "Click me!")
        (img image :source (test-image-path "white-queen"))
-       (btn2 button :parent win :x 280 :y 60 :text ""
-                    :image img :image-scale 0.3)
+       (imgbtn button :parent win :x 280 :y 60 :image img :image-scale 0.3)
+       (figbtn button :parent win :x 480 :y 16 :width 25 :height 25
+                      :figure :arrow-up)
        (chkbtn checkbutton :parent win :x 390 :y 50
                            :text "Batteries included")
        (chkbtn2 checkbutton :parent win :x 390 :y 85
@@ -21,7 +22,13 @@
        (chkbtn3 checkbutton :parent win :x 390 :y 120
                             :text "All of the above!"
                             :mark-color #x66cdaa)
-       (entry entry :parent win :x 30 :y 200))
+       (entry entry :parent win :x 30 :y 200 :width 180)
+       (combo combobox :parent win :x 280 :y 200
+                       :text "Any colour you like"
+                       :items `(("red" . #xff0000) ("green" . #x00ff00)
+                                ("blue" . #x0000ff) ("cyan" . #x00ffff)
+                                ("yellow" . #xffff00) ("magenta" . #xff00ff)
+                                ("black" . #x000000) ("white" . #xffffff))))
 
     (with-event (win configure-notify-event (width height))
       (trace-evt win configure-notify-event)
@@ -58,8 +65,16 @@
     (with-signal (chkbtn3) :toggled
       (set-checked chkbtn (get-checked chkbtn3))
       (set-checked chkbtn2 (get-checked chkbtn3)))
-    (with-signal btn2 :clicked
-      (trace-evt btn2 :clicked))
+    (with-signal imgbtn :clicked
+      (trace-evt imgbtn :clicked))
+    (with-signal combo :selection-changed
+      (format t "selected=~s selected-item=~s~%"
+              (get-selected combo) (get-selected-item combo))
+      (set-background imgbtn (cdr (get-selected-item combo))))
+    (with-signal combo :value-entered
+      (format t "combo: value=~s~%" (get-value combo)))
+    (with-signal combo :text-changed
+      (format t "combo: text=~s~%" (get-text combo)))
     (bind btn 'button-release-event #'trace-evt)
     (format t "Created: ~A~%" win)
     (show win)))

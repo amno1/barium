@@ -7,30 +7,9 @@
 (define-barium-test test-grid ()
   (with-objects ()
       ((win window :title "grid | Barium test")
-       (label label :parent win :text "Do you like ice-cream?" :x-align :center)
-       (yes-but button :parent win :text "Yes")
-       (no-but button :parent win :text "No"))
-
-    (grid-pack win :columns 2
-               (label :colspan 2 :margin 10)
-               (yes-but :pad 5 :margin 2) (no-but :pad 5 :margin 2))
-    (grid-col-configure win 1 :weight 0.5)
-    (grid-col-configure win 2 :weight 1)
-    (grid-row-configure win 1 :weight 1)
-
-    (with-signal no-but :clicked
-      (set-text label "Oh come on !!!"))
-    (with-signal yes-but :clicked
-      (close-window win))
-
-    (show win)))
-
-(define-barium-test test-grid-2 ()
-  (with-objects ()
-      ((win window :title "grid-2 | Barium test")
        (frame label :parent win :text "Frame" :x-align :center)
        (name-label label :parent win :text "Name:")
-       (name-entry entry :parent win :text "" :chars 5)
+       (name-entry entry :parent win :text "")
        (cb-1 button :parent win :text "Resize" :background #xffff44)
        (cb-2 button :parent win :text "Move" :background #xff8844)
        (cb-3 button :parent win :text "NOP")
@@ -65,9 +44,9 @@
 
     (show win)))
 
-(define-barium-test test-grid-3 ()
+(define-barium-test test-grid-2 ()
   (with-objects ()
-      ((win window :title "grid-3 | Barium test")
+      ((win window :title "grid-2 | Barium test")
        (left button :parent win :text "Left" :background #x88ff66)
        (right button :parent win :text "Right" :background #x88ff66)
        (up button :parent win :text "Up" :background #x88ff66)

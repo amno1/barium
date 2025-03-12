@@ -12,7 +12,7 @@
 (defclass checkbutton (label kbd-receiver pointer-focus-receiver)
   ((style :initform :check :initarg :style :accessor checkbutton-style)
    (mark-color :initform #x6b8e23 :initarg :mark-color :accessor checkbutton-mark-color)
-   (checked :initform nil :initarg :checked :accessor checkbutton-checked)))
+   (checked :initform nil :initarg :checked :reader get-checked)))
 
 (defmethod print-slots :after ((b checkbutton) stream)
   (with-slots (checked) b
@@ -66,7 +66,7 @@
                (text-x (+ (text-x (- width rh) tex x-align padding) rh p2))
                (text-y (text-y height fex tex y-align padding)))
           (cairo:move-to cr text-x text-y)
-          (set-source-rgb cr (label-color b))
+          (set-source-rgb cr (get-color b))
           (cairo:show-text cr text)
           ;; Render checkbox
           (let* ((x (1+ p2))
@@ -83,16 +83,9 @@
             (when (has-kbd-focus b)
               (draw-focus-indicator cr 0 0 width height))))))))
 
-(defmethod get-checked ((b checkbutton))
-  (with-slots (checked) b
-    checked))
-
-(defmethod (setf checkbutton-checked) (new-checked (b checkbutton))
-  (setf (slot-value b 'checked) new-checked)
+(defmethod set-checked ((b checkbutton) new-value)
+  (setf (slot-value b 'checked) new-value)
   (redraw b))
-
-(defmethod set-checked ((b checkbutton) checked)
-  (setf (checkbutton-checked b) checked))
 
 (defmethod focus-changed-hook ((b checkbutton))
   (redraw b))

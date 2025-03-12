@@ -5,12 +5,12 @@
 (in-package #:barium)
 
 (defclass label (canvas)
-  ((font :initarg :font :accessor label-font)
-   (color :initarg :color :accessor label-color)
-   (text :initarg :text :accessor label-text)
-   (padding :initarg :padding :accessor label-padding)
-   (x-align :initarg :x-align :accessor x-align)
-   (y-align :initarg :y-align :accessor y-align)))
+  ((font :initarg :font :reader get-font)
+   (color :initarg :color :reader get-color)
+   (text :initarg :text :reader get-text)
+   (padding :initarg :padding :reader get-padding)
+   (x-align :initarg :x-align :reader get-x-align)
+   (y-align :initarg :y-align :reader get-y-align)))
 
 (defmethod print-slots :after ((l label) stream)
   (with-slots (text) l
@@ -45,61 +45,39 @@
   (with-slots (font text padding) l
     (with-cairo (cr l)
       (select-font cr font)
-      (let* ((fex (cairo:font-extents cr))
-             (tex (cairo:text-extents cr text))
+      (let* ((text-width (line-width cr text))
+             (fex (cairo:font-extents cr))
              (row-height (cairo:font-extents-height fex)))
-        (cairo:with-text-extents ((xbr ybr width height xadv) tex)
-          (setf (base-width l) (+ (* 2 padding) xadv)
-                (base-height l) (+ (* 2 padding) row-height))))))
+        (setf (base-width l) (+ (* 2 padding) text-width)
+              (base-height l) (+ (* 2 padding) row-height)))))
   (redraw l))
 
-(defmethod get-text ((l label))
-  (slot-value l 'text))
-
-(defmethod (setf label-text) (new-text (l label))
-  (setf (slot-value l 'text) new-text)
+(defmethod set-text ((l label) new-value)
+  (setf (slot-value l 'text) new-value)
   (update-base-size l))
 
-(defmethod set-text ((l label) text)
-  (setf (label-text l) text))
-
-(defmethod (setf label-font) (new-font (l label))
-  (setf (slot-value l 'font) new-font)
+(defmethod set-font ((l label) new-value)
+  (setf (slot-value l 'font) new-value)
   (update-base-size l))
 
-(defmethod set-font ((l label) font)
-  (setf (label-font l) font))
-
-(defmethod (setf label-color) (new-color (l label))
-  (setf (slot-value l 'color) new-color)
+(defmethod set-color ((l label) new-value)
+  (setf (slot-value l 'color) new-value)
   (redraw l))
 
-(defmethod set-color ((l label) color)
-  (setf (label-color l) color))
-
-(defmethod (setf label-padding) (new-padding (l label))
-  (setf (slot-value l 'padding) new-padding)
+(defmethod set-padding ((l label) new-value)
+  (setf (slot-value l 'padding) new-value)
   (update-base-size l))
 
-(defmethod set-padding ((l label) padding)
-  (setf (label-padding l) padding))
-
-(defmethod (setf label-x-align) (new-x-align (l label))
-  (setf (slot-value l 'x-align) new-x-align)
+(defmethod set-x-align ((l label) new-value)
+  (setf (slot-value l 'x-align) new-value)
   (update-base-size l))
 
-(defmethod set-x-align ((l label) x-align)
-  (setf (label-x-align l) x-align))
-
-(defmethod (setf label-y-align) (new-y-align (l label))
-  (setf (slot-value l 'y-align) new-y-align)
+(defmethod set-y-align ((l label) new-value)
+  (setf (slot-value l 'y-align) new-value)
   (update-base-size l))
-
-(defmethod set-y-align ((l label) y-align)
-  (setf (label-y-align l) y-align))
 
 (defmethod draw ((l label))
-  (with-slots (font text padding width height x-align y-align) l
+  (with-slots (font color text padding width height x-align y-align) l
     (with-cairo (cr l)
       ;; Clear background
       (set-source-rgb cr (widget-background l))
@@ -111,5 +89,5 @@
              (text-x (text-x width tex x-align padding))
              (text-y (text-y height fex tex y-align padding)))
         (cairo:move-to cr text-x text-y)
-        (set-source-rgb cr (label-color l))
+        (set-source-rgb cr color)
         (cairo:show-text cr text)))))

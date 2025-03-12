@@ -10,8 +10,9 @@
    #:test-window
    #:test-transient-and-popup-window
    #:test-multiple-windows
-   #:test-grid #:test-grid-2 #:test-grid-3
+   #:test-grid #:test-grid-2
    #:test-container
+   #:test-combobox
    #:test-fonts
    #:test-cairo
    #:test-chessboard

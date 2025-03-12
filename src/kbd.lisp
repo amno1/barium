@@ -10,6 +10,8 @@
   ((parent :initarg :parent)
    (kbd-arbiter :initform nil)
    (kbd-focus-id :initform nil :initarg :focus-id :accessor kbd-focus-id)
+   (kbd-focus-enabled :initform t :initarg :kbd-focus-enabled
+                      :accessor kbd-focus-enabled)
    (has-kbd-focus :initform nil :reader has-kbd-focus)))
 
 (defun get-arbiter (obj)
@@ -38,10 +40,11 @@
     (kbd-arbiter-add-target arbiter w)))
 
 (defmethod on-event :around ((w kbd-receiver) (e button-press-event))
-  (with-slots ((arbiter kbd-arbiter)) w
-    (when (kbd-arbiter-request-focus arbiter w)
-      (when (next-method-p)
-        (call-next-method)))))
+  (with-slots (kbd-arbiter kbd-focus-enabled) w
+    (when kbd-focus-enabled
+      (when (kbd-arbiter-request-focus kbd-arbiter w)))
+    (when (next-method-p)
+      (call-next-method))))
 
 (defmethod on-event :around ((w kbd-receiver) (e key-press-event))
   (with-slots (state keysym) e
@@ -64,9 +67,12 @@
            (call-next-method)))))
 
 (defmethod on-event :before ((w kbd-receiver) (e focus-in-event))
-  (with-slots (has-kbd-focus) w
-      (setf has-kbd-focus t))
-  (focus-changed-hook w))
+  (with-slots (kbd-arbiter kbd-focus-enabled has-kbd-focus) w
+    (if kbd-focus-enabled
+        (progn
+          (setf has-kbd-focus t)
+          (focus-changed-hook w))
+        (focus kbd-arbiter))))
 
 (defmethod on-event :before ((w kbd-receiver) (e focus-out-event))
   (with-slots (has-kbd-focus) w
@@ -74,11 +80,25 @@
   (focus-changed-hook w))
 
 (defmethod focus-changed-hook ((w kbd-receiver))
-  ;; no-op (widgets will normally want to redraw themselves)
+  "Called both on acquiring and losing focus. Widgets will normally
+want to redraw themselves on such occasions."
   )
 
 (defmethod focus-leave-hook ((w kbd-receiver))
+  "Override this method to signal whether focus can be taken away. Return nil
+in case focus must remain on the widget. For example, an entry failing input
+validation may want to force the user to go back and continue editing."
   t)
+
+(defmethod set-focus-enabled ((w kbd-receiver) value)
+  (setf (kbd-focus-enabled w) value))
+
+(defmethod (setf kbd-focus-enabled) (new-value (w kbd-receiver))
+  (with-slots (kbd-arbiter kbd-focus-enabled has-kbd-focus) w
+    (setf kbd-focus-enabled new-value)
+    (when (and has-kbd-focus (not new-value))
+      (kbd-arbiter-focus-next kbd-arbiter))))
+
 
 ;; Base class for container widgets that control the keyboard focus
 ;; of registered sub-widgets (keyboard receivers).
@@ -96,8 +116,8 @@
 
 (defmethod kbd-arbiter-add-target ((arb kbd-arbiter) (w kbd-receiver))
   (with-slots ((next-id kbd-next-id) (targets kbd-targets)) arb
-    (with-slots ((focus-id kbd-focus-id)) w
-      (setf focus-id (or focus-id next-id)
+    (with-slots (kbd-focus-id) w
+      (setf kbd-focus-id (or kbd-focus-id next-id)
             targets (cons w targets))
       (bump-next-id arb))))
 
@@ -120,31 +140,31 @@
   (with-slots ((targets kbd-targets)) arb
     (find id targets :key #'kbd-focus-id)))
 
-(defun get-first-target (arb)
+(defmethod get-target-ids ((arb kbd-arbiter))
   (with-slots ((targets kbd-targets)) arb
-    (when targets
-      (lookup-id arb (apply #'min (mapcar #'kbd-focus-id targets))))))
+    (mapcar #'kbd-focus-id (remove-if #'(lambda (w)
+                                          (not (kbd-focus-enabled w)))
+                                      targets))))
+
+(defun get-first-target (arb)
+  (let ((ids (get-target-ids arb)))
+    (when ids
+      (lookup-id arb (apply #'min ids)))))
 
 (defun get-last-target (arb)
-  (with-slots ((targets kbd-targets)) arb
-    (when targets
-      (lookup-id arb (apply #'max (mapcar #'kbd-focus-id targets))))))
+  (let ((ids (get-target-ids arb)))
+    (when ids
+      (lookup-id arb (apply #'max ids)))))
 
 (defun get-next-target (arb id)
-  (with-slots ((targets kbd-targets)) arb
-    (when targets
-      (let ((ids (remove-if #'(lambda (x) (<= x id))
-                            (mapcar #'kbd-focus-id targets))))
-        (when ids
-          (lookup-id arb (apply #'min ids)))))))
+  (let ((ids (remove-if #'(lambda (x) (<= x id)) (get-target-ids arb))))
+    (when ids
+      (lookup-id arb (apply #'min ids)))))
 
 (defun get-prev-target (arb id)
-  (with-slots ((targets kbd-targets)) arb
-    (when targets
-      (let ((ids (remove-if #'(lambda (x) (>= x id))
-                            (mapcar #'kbd-focus-id targets))))
-        (when ids
-          (lookup-id arb (apply #'max ids)))))))
+  (let ((ids (remove-if #'(lambda (x) (>= x id)) (get-target-ids arb))))
+    (when ids
+      (lookup-id arb (apply #'max ids)))))
 
 (defmethod kbd-arbiter-request-focus ((arb kbd-arbiter) (w kbd-receiver))
   (with-slots ((last-focused kbd-last-focused)) arb
@@ -168,16 +188,16 @@
 (defmethod kbd-arbiter-focus-next ((arb kbd-arbiter))
   (with-slots ((last-focused kbd-last-focused) (targets kbd-targets)) arb
     (when last-focused
-      (let ((next-target (or (get-next-target arb (kbd-focus-id last-focused))
-                             (get-first-target arb))))
-        (kbd-arbiter-request-focus arb next-target)))))
+      (let ((target (or (get-next-target arb (kbd-focus-id last-focused))
+                        (get-first-target arb))))
+        (kbd-arbiter-request-focus arb target)))))
 
 (defmethod kbd-arbiter-focus-prev ((arb kbd-arbiter))
   (with-slots ((last-focused kbd-last-focused)) arb
     (when last-focused
-      (let ((prev-target (or (get-prev-target arb (kbd-focus-id last-focused))
-                             (get-last-target arb))))
-        (kbd-arbiter-request-focus arb prev-target)))))
+      (let ((target (or (get-prev-target arb (kbd-focus-id last-focused))
+                        (get-last-target arb))))
+        (kbd-arbiter-request-focus arb target)))))
 
 ;; key-spec, ex.: '(:control :alt :x)
 ;; N.B. capitals: '(:shift :control :capital-x)

@@ -52,3 +52,12 @@
   (with-slots (listeners) es
     (loop for (ref fun) in (gethash sig listeners) do
       (funcall fun es))))
+
+(defmacro with-signal-on-value-change ((evsrc slot signal) &body body)
+  (let ((old-value (gensym))
+        (return-value (gensym)))
+    `(let ((,old-value (slot-value ,evsrc ',slot))
+           (,return-value (progn ,@body)))
+       (unless (equal ,old-value (slot-value ,evsrc ',slot))
+         (emit ,evsrc ,signal))
+       ,return-value)))

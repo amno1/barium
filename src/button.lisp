@@ -8,8 +8,8 @@
   ((figure :initform nil :initarg :figure :accessor button-figure)
    (image :initform nil :initarg :image :accessor button-image)
    (image-scale :initform 1.0 :initarg :image-scale :accessor button-image-scale)
-   (depressed :initform nil :accessor button-depressed)
-   (key-depressed :initform nil :accessor button-key-depressed)))
+   (depressed :initform nil)
+   (key-depressed :initform nil)))
 
 (defmethod print-slots :after ((b button) stream)
   (with-slots (depressed key-depressed) b
@@ -68,7 +68,7 @@
              (cairo:paint cr)))
           (figure    ;; Draw figure
            (let ((ofs (if impressed 1 0)))
-             (draw-figure cr ofs ofs width height (label-color b) figure)))
+             (draw-figure cr ofs ofs width height (get-color b) figure)))
           (t         ;; Else render text
            (select-font cr font)
            (let* ((fex (cairo:font-extents cr))
@@ -77,7 +77,7 @@
                   (text-x (+ (text-x width tex x-align padding) ofs))
                   (text-y (+ (text-y height fex tex y-align padding) ofs)))
              (cairo:move-to cr text-x text-y)
-             (set-source-rgb cr (label-color b))
+             (set-source-rgb cr (get-color b))
              (cairo:show-text cr text)))))
 
       (with-cairo (cr b)
@@ -92,29 +92,33 @@
   (redraw b))
 
 (defmethod on-event :before ((b button) (e button-press-event))
-  (with-slots (button) e
-    (when (= 1 button)
-      (setf (button-depressed b) t)
-      (redraw b))))
+  (with-slots (depressed) b
+    (with-slots (button) e
+      (when (= 1 button)
+        (setf depressed t)
+        (redraw b)))))
 
 (defmethod on-event :before ((b button) (e button-release-event))
-  (with-slots (button) e
-    (when (and (button-depressed b) (= 1 button))
-      (setf (button-depressed b) nil)
-      (redraw b)
-      (when (has-pointer-focus b)
-        (emit b :clicked)))))
+  (with-slots (depressed) b
+    (with-slots (button) e
+      (when (and depressed (= 1 button))
+        (setf depressed nil)
+        (redraw b)
+        (when (has-pointer-focus b)
+          (emit b :clicked))))))
 
 (defmethod on-event :before ((b button) (e key-press-event))
-  (with-slots (state keysym) e
-    (when (and (null state) (or (eq :space keysym) (eq :return keysym)))
-      (setf (button-key-depressed b) t)
-      (redraw b))))
+  (with-slots (key-depressed) b
+    (with-slots (state keysym) e
+      (when (and (null state) (or (eq :space keysym) (eq :return keysym)))
+        (setf key-depressed t)
+        (redraw b)))))
 
 (defmethod on-event :before ((b button) (e key-release-event))
-  (with-slots (state keysym) e
-    (when (and (button-key-depressed b)
-               (null state) (or (eq :space keysym) (eq :return keysym)))
-      (setf (button-key-depressed b) nil)
-      (redraw b)
-      (emit b :clicked))))
+  (with-slots (key-depressed) b
+    (with-slots (state keysym) e
+      (when (and key-depressed
+                 (null state) (or (eq :space keysym) (eq :return keysym)))
+        (setf key-depressed nil)
+        (redraw b)
+        (emit b :clicked)))))

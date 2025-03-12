@@ -9,24 +9,20 @@
       ((win window :width 600 :height 430 :title "textedit | Barium test")
        (button-bar container :parent win)
        (lxa label :parent button-bar :text "x-align" :x-align :right :padding 5)
-       (bxl button :parent button-bar :text ":left")
-       (bxc button :parent button-bar :text ":center")
-       (bxr button :parent button-bar :text ":right")
+       (cxa combobox :parent button-bar :text "left" :editable nil
+            :items `(("left" . :left) ("center" . :center) ("right" . :right)))
 
        (lya label :parent button-bar :text "y-align" :x-align :right :padding 5)
-       (byt button :parent button-bar :text ":top")
-       (bym button :parent button-bar :text ":middle")
-       (byb button :parent button-bar :text ":bottom")
+       (cya combobox :parent button-bar :text "top" :editable nil
+            :items `(("top" . :top) ("middle" . :middle) ("bottom" . :bottom)))
 
        (lwr label :parent button-bar :text "wrap" :x-align :right :padding 5)
-       (bwn button :parent button-bar :text ":none")
-       (bww button :parent button-bar :text ":word")
-       (bwc button :parent button-bar :text ":char")
+       (cwr combobox :parent button-bar :text "word" :editable nil
+            :items `(("none" . :none) ("word" . :word) ("char" . :char)))
 
        (lpd label :parent button-bar :text "padding" :x-align :right :padding 5)
-       (bp0 button :parent button-bar :text "0")
-       (bp5 button :parent button-bar :text "5")
-       (bp20 button :parent button-bar :text "20")
+       (epd entry :parent button-bar :text "4"
+                  :converter #'entry-convert-integer)
 
        (sb scrollbox :parent win :hscroll :auto :vscroll :auto)
        (te textedit :parent sb :background #xddffff
@@ -47,10 +43,10 @@
         (update)))
 
     (grid-col-configure button-bar 1 :weight 1)
-    (grid-col-configure button-bar 5 :weight 1)
-    (grid-pack button-bar :columns 8
-               lxa bxl bxc bxr   lwr bwn bww bwc
-               lya byt bym byb   lpd bp0 bp5 bp20)
+    (grid-col-configure button-bar 3 :weight 1)
+    (grid-pack button-bar :columns 4
+               lxa cxa lwr cwr
+               lya cya lpd epd)
     (grid-pack win :columns 2
                (button-bar :colspan 2)
                (sb :colspan 2)
@@ -63,21 +59,17 @@
 
     (show win)
 
-    (with-signal bxl :clicked (set-x-align te :left))
-    (with-signal bxc :clicked (set-x-align te :center))
-    (with-signal bxr :clicked (set-x-align te :right))
+    (with-signal cxa :selection-changed
+      (set-x-align te (cdr (get-selected-item cxa))))
 
-    (with-signal byt :clicked (set-y-align te :top))
-    (with-signal bym :clicked (set-y-align te :middle))
-    (with-signal byb :clicked (set-y-align te :bottom))
+    (with-signal cya :selection-changed
+      (set-y-align te (cdr (get-selected-item cya))))
 
-    (with-signal bwn :clicked (set-wrap te :none))
-    (with-signal bww :clicked (set-wrap te :word))
-    (with-signal bwc :clicked (set-wrap te :char))
+    (with-signal cwr :selection-changed
+      (set-wrap te (cdr (get-selected-item cwr))))
 
-    (with-signal bp0 :clicked (set-padding te 0))
-    (with-signal bp5 :clicked (set-padding te 5))
-    (with-signal bp20 :clicked (set-padding te 20))
+    (with-signal epd :value-entered
+      (set-padding te (get-value epd)))
 
     (with-signal close :clicked
       (close-window win))))

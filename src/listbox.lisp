@@ -28,10 +28,10 @@
    (item-padding :initarg :item-padding)
    (x-align :initarg :x-align)
    (stripes :initform nil :initarg :stripes)
-   (select-mode :initarg :select-mode)
-   (items :initform nil :initarg :items)
+   (select-mode :initarg :select-mode :reader get-select-mode)
+   (items :initform nil :initarg :items :reader get-items)
    (selected :initform nil :initarg :selected)
-   (kbd-focused :initform 0)))
+   (kbd-focused :initform -1 :initarg :kbd-focused)))
 
 (defmethod initialize-instance :around
     ((lb listbox)
@@ -54,21 +54,35 @@
 
   (update-base-size lb))
 
+(defun listbox-item-text (item)
+  (if (consp item)
+      (car item)
+      item))
+
+(defun listbox-item-index-by-text (text items)
+  (position text items :key #'listbox-item-text :test #'equal))
+
+(defun listbox-items-base-size (cr font item-padding items)
+  (select-font cr font)
+  (let* ((fex (cairo:font-extents cr))
+         (rh (+ (* 2 item-padding) (cairo:font-extents-height fex))))
+    (values
+     ;; base-width:
+     (+ (* 2 item-padding)
+        (apply #'max
+               (cons 0 (mapcar
+                        #'(lambda (it)
+                            (line-width cr (listbox-item-text it)))
+                        items))))
+     ;; base-height:
+     (* rh (length items)))))
+
 (defmethod update-base-size ((lb listbox))
   (with-slots (font (p padding) (ip item-padding) items) lb
     (with-cairo (cr lb)
-      (select-font cr font)
-      (let* ((fex (cairo:font-extents cr))
-             (rh (+ (* 2 ip) (cairo:font-extents-height fex)))
-             (maxw (apply #'max
-                          (cons 0 (mapcar
-                                   #'(lambda (it)
-                                       (cairo:text-extents-x-advance
-                                        (cairo:text-extents
-                                         cr (if (consp it) (car it) it))))
-                                   items)))))
-        (setf (base-width lb) (+ (* 2 p) (* 2 ip) maxw)
-              (base-height lb) (+ (* 2 p) (* rh (length items))))))))
+      (multiple-value-bind (bw bh) (listbox-items-base-size cr font ip items)
+        (setf (base-width lb) (+ (* 2 p) bw)
+              (base-height lb) (+ (* 2 p) bh))))))
 
 (defmethod draw ((lb listbox))
   (with-slots (font (p padding) (ip item-padding) items selected width height
@@ -104,7 +118,7 @@
             (let* ((it (car lst))
                    (w (+ width x-scroll (* -2 p)))
                    (yoff (+ p (* n rh)))
-                   (itxt (if (consp it) (car it) it))
+                   (itxt (listbox-item-text it))
                    (tex (cairo:text-extents cr itxt))
                    (text-x (text-x width tex x-align (+ p ip)))
                    (bg (cond ((member n sixs) bg-sel)
@@ -136,9 +150,6 @@
 (defmethod set-y-scroll :after ((lb listbox) y-scroll)
   (redraw lb))
 
-(defmethod get-select-mode ((lb listbox))
-  (slot-value lb 'select-mode))
-
 (defmethod set-select-mode ((lb listbox) new-select-mode)
   (with-slots (select-mode selected) lb
     (setf select-mode new-select-mode)
@@ -149,9 +160,6 @@
           (:multiple (if (listp selected) selected (list selected)))))))
 
 
-(defmethod get-items ((lb listbox))
-  (slot-value lb 'items))
-
 (defmethod set-items ((lb listbox) items)
   (setf (slot-value lb 'items) items)
   (update-base-size lb)
@@ -159,17 +167,19 @@
 
 
 (defmethod get-selected ((lb listbox))
-  (slot-value lb 'selected))
+  (with-slots (select-mode selected) lb
+    (ecase select-mode
+      (:none nil)
+      (:single (when (and selected (>= selected 0))
+                 selected))
+      (:multiple selected))))
 
-(defmethod (setf listbox-selected) (new-selected (lb listbox))
+(defmethod set-selected ((lb listbox) new-value)
   (with-slots (selected) lb
-    (unless (equal selected new-selected)
-      (setf (slot-value lb 'selected) new-selected)
+    (unless (equal selected new-value)
+      (setf (slot-value lb 'selected) new-value)
       (emit lb :selection-changed)
       (redraw lb))))
-
-(defmethod set-selected ((lb listbox) selected)
-  (setf (listbox-selected lb) selected))
 
 (defmethod toggle-selected ((lb listbox) idx)
   (with-slots (select-mode selected) lb
@@ -196,8 +206,9 @@
       (let* ((fex (cairo:font-extents cr))
              (rh (+ (* 2 ip) (cairo:font-extents-height fex)))
              (item-y (+ p (* idx rh))))
-        (when (or (< item-y y-scroll)
-                  (< (+ height y-scroll) (+ item-y rh)))
+        ;; N.B.: use 0.1 pixels of tolerance for rounding errors
+        (when (or (< (+ item-y 0.1) y-scroll)
+                  (< (+ height y-scroll 0.1) (+ item-y rh)))
           (set-y-scroll lb (- item-y (/ height 2)))
           (emit lb :y-scroll-changed))))))
 

@@ -53,7 +53,7 @@
      &rest args
      &key (font (get-prop-value :ui.entry.font))
        (color (get-prop-value :ui.entry.text-color))
-       (text "") (chars 10) (padding 2)
+       (text "") (padding 2)
        (x-align :left) (y-align :middle)
        (background (get-prop-value :ui.entry.background))
        event-flags)
@@ -67,31 +67,22 @@
           (getf args :x-align) x-align
           (getf args :y-align) y-align
           (getf args :background) background
-          (getf args :chars) chars
           (getf args :event-flags) evf)
     (apply #'call-next-method e args)))
 
 (defmethod initialize-instance :after
     ((e entry)
-     &key chars)
+     &key)
   (make-xic e)
-  (with-slots (font text padding cursor-pos) e
-    (with-cairo (cr e)
-      (select-font cr font)
-      (let* ((fex (cairo:font-extents cr))
-             (height (cairo:font-extents-height fex))
-             (tex (cairo:text-extents cr "W"))
-             (xadv (cairo:text-extents-x-advance tex)))
-        (setf (base-width e) (+ (* 2 padding) (* chars xadv))
-              (base-height e) (+ (* 2 padding) height))))
+  (with-slots (text cursor-pos) e
     (setf cursor-pos (length text)))
+  (update-base-size e)
   (set-cursor e :xc-xterm))
 
-;; Override label method to protect from size changes triggered by text change
 (defmethod update-base-size ((e entry))
   (with-slots (text cursor-pos) e
     (setf cursor-pos (min cursor-pos (length text))))
-  (redraw e))
+  (call-next-method))
 
 (defmethod draw ((e entry))
   (with-slots (font text padding width height x-align y-align cursor-pos) e
@@ -108,18 +99,16 @@
                (text-x (text-x width tex x-align padding))
                (text-y (text-y height fex tex y-align padding)))
           (cairo:move-to cr text-x text-y)
-          (set-source-rgb cr (label-color e))
-          (cairo:show-text cr text))
-        ;; Draw cursor
-        (when (has-kbd-focus e)
-          (let* ((tx (cairo:text-extents cr (subseq text 0 cursor-pos)))
-                 (cx (+ padding 0.5
-                        (cairo:text-extents-x-advance tx))))
-            (cairo:move-to cr cx (+ 1 padding))
-            (cairo:line-to cr cx (- height padding))
-            (set-source-rgb cr (get-prop-value :ui.entry.cursor-color))
-            (cairo:set-line-width cr 1)
-            (cairo:stroke-path cr)))))))
+          (set-source-rgb cr (get-color e))
+          (cairo:show-text cr text)
+          ;; Draw cursor
+          (when (has-kbd-focus e)
+            (let ((cx (+ text-x 0.5 (line-width cr (subseq text 0 cursor-pos)))))
+              (cairo:move-to cr cx (1+ padding))
+              (cairo:line-to cr cx (- height padding))
+              (set-source-rgb cr (get-prop-value :ui.entry.cursor-color))
+              (cairo:set-line-width cr 1)
+              (cairo:stroke-path cr))))))))
 
 (defmethod convert ((e entry))
   (with-slots (text value converter) e
@@ -136,9 +125,14 @@
           t))))
 
 (defmethod focus-leave-hook ((e entry))
-  (when (convert e)
-    (emit e :value-entered)
-    t))
+  (with-signal-on-value-change (e value :value-entered)
+    (convert e)))
+
+(defmethod set-text ((e entry) new-text)
+  (with-signal-on-value-change (e text :text-changed)
+    (call-next-method))
+  (with-signal-on-value-change (e value :value-entered)
+    (convert e)))
 
 (defmethod get-value ((e entry))
   (convert e)
@@ -148,11 +142,14 @@
   (redraw e))
 
 (defmethod on-event :before ((e entry) (ev button-press-event))
-  (with-slots (font text cursor-pos padding) e
+  (with-slots (font text cursor-pos padding width x-align) e
     (with-slots (x) ev
       (with-cairo (cr e)
         (select-font cr font)
-        (setf cursor-pos (find-pos-in-line cr (- x padding) text)))))
+        (let* ((tex (cairo:text-extents cr text))
+               (text-x (text-x width tex x-align padding))
+               (pos-offset (find-pos-in-line cr (- x text-x) text)))
+          (setf cursor-pos pos-offset)))))
   (redraw e))
 
 (defmethod on-event :before ((e entry) (ev button-release-event)))
@@ -186,7 +183,8 @@
                             (coerce (list ch) 'string)
                             (subseq text cursor-pos)))
     (emit e :text-changed)
-    (cursor-right e)))
+    (cursor-right e)
+    (update-base-size e)))
 
 (defmethod backspace-character ((e entry))
   (with-slots (cursor-pos text) e
@@ -195,7 +193,8 @@
                               (subseq text 0 (1- cursor-pos))
                               (subseq text cursor-pos)))
       (emit e :text-changed)
-      (cursor-left e))))
+      (cursor-left e)
+      (update-base-size e))))
 
 (defmethod delete-character ((e entry))
   (with-slots (cursor-pos text) e
@@ -204,7 +203,7 @@
                               (subseq text 0 cursor-pos)
                               (subseq text (1+ cursor-pos))))
       (emit e :text-changed)
-      (redraw e))))
+      (update-base-size e))))
 
 (defmethod on-event :before ((e entry) (ev key-press-event))
   (with-slots (state (kc keycode) (ksym keysym) text) ev
