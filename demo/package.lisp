@@ -6,4 +6,5 @@
   (:nicknames #:ba-demo)
   (:use #:cl #:barium)
   (:export
-   #:bmi-calculator))
+   #:bmi-calculator
+   #:tonegen))
