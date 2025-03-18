@@ -73,7 +73,7 @@
    #:set-x #:set-y #:set-width #:set-height
 
    ;; Grid layout manager:
-   #:base-height #:base-width
+   #:base-height #:base-width #:set-base-size
    #:grid-attach
    #:grid-detach
    #:grid-configure
@@ -118,7 +118,7 @@
    #:entry-convert-integer
    #:entry-convert-number
    ;; checkbutton:
-   #:get-checked #:set-checked
+   #:checkbutton-checked #:get-checked #:set-checked
    ;; gl-area:
    #:gl-make-current #:gl-swap-buffers
    ;; canvas:
@@ -166,6 +166,7 @@
    #:popup-choice-dialog
 
    ;; Utils
+   #:with-multi-accessors
    #:clamp
    #:get-prop-value
    #:make-font

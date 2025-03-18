@@ -148,8 +148,7 @@
               (alloc-base-width g c cs (- bw total-width))))))))
 
   (with-slots (owner) g
-    (setf (base-width owner) (base-width g)
-          (base-height owner) (base-height g)))
+    (set-base-size owner (base-width g) (base-height g)))
   (queue-grid-resize g))
 
 (defmethod set-x-scroll :after ((g grid) x-scroll)

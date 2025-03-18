@@ -51,13 +51,13 @@
                                        #'(lambda (line)
                                            (line-width cr line))
                                        hard-lines)))))
-             (setf (base-width tv) (+ (* 2 p) maxw)
-                   (base-height tv) (+ (* 2 p) (* rh num-lines)))))
+             (set-base-size tv (+ (* 2 p) maxw)
+                            (+ (* 2 p) (* rh num-lines)))))
           ((:word :char)
            (let* ((lines (wrap-lines cr (- width (* 2 p)) wrap hard-lines))
                   (num-lines (length lines)))
-             (setf (base-width tv) width
-                   (base-height tv) (+ (* 2 p) (* rh num-lines))))))))))
+             (set-base-size tv width
+                            (+ (* 2 p) (* rh num-lines))))))))))
 
 (defmethod update-scroll ((tv textview))
   (with-slots (width height x-align y-align) tv

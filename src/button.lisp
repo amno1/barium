@@ -39,8 +39,8 @@
       (image
        (let ((width (* (get-width image) image-scale))
              (height (* (get-height image) image-scale)))
-         (setf (base-width b) (+ (* 2 padding) width)
-               (base-height b) (+ (* 2 padding) height))))
+         (set-base-size b (+ (* 2 padding) width)
+                        (+ (* 2 padding) height))))
       ((not figure)
        (call-next-method)))))
 

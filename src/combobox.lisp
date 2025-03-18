@@ -55,6 +55,9 @@
            'button :parent cb :x (base-width entry) :y 0 :figure :arrow-down
                    :width (base-height entry) :height (base-height entry)))
 
+    (let ((sel-idx (or (listbox-item-index-by-text (get-text entry) items) -1)))
+      (setf selected (when (>= sel-idx 0) sel-idx)))
+
     ;; Popup list window on several events:
     (with-signal button :clicked
       (combobox-popup cb))
@@ -64,18 +67,20 @@
     (with-event (entry key-press-event (state keysym))
       (when (and (null state) (eq keysym :down))
         (combobox-popup cb)))
-    (with-event (entry button-press-event (state button))
+    (with-event (entry button-release-event (state button))
+      ;; N.B.: button-release-event because button-press-event is blocked
+      ;; by kbd-receiver unless kbd-focus-enabled (aka, for us, editable).
       (cond
-        ((and (not editable) (null state) (= button 1))
+        ((and (not editable) (equal state '(:button1)) (= button 1))
          (combobox-popup cb))
         ;; Handle mouse wheel on non-editable entry:
-        ((and (not editable) (null state) (= button 4))
+        ((and (not editable) (equal state '(:button4)) (= button 4))
          (let ((sel-idx (listbox-item-index-by-text (get-text entry) items)))
            (when (and sel-idx (> sel-idx 0))
              (setf selected (1- sel-idx))
              (set-text entry (listbox-item-text (get-selected-item cb)))
              (emit cb :selection-changed))))
-        ((and (not editable) (null state) (= button 5))
+        ((and (not editable) (equal state '(:button5)) (= button 5))
          (let ((sel-idx (listbox-item-index-by-text (get-text entry) items)))
            (when (and sel-idx (< sel-idx (1- (length items))))
              (setf selected (1+ sel-idx))
@@ -104,9 +109,9 @@
     (with-cairo (cr cb)
       (multiple-value-bind (bw bh) (listbox-items-base-size cr font ip items)
         (declare (ignore bh))
-        (setf (base-width cb) (+ (max (+ 2 bw) (base-width entry))
-                                 (base-height entry))
-              (base-height cb) (base-height entry))))))
+        (set-base-size cb (+ (max (+ 2 bw) (base-width entry))
+                             (base-height entry))
+                       (base-height entry))))))
 
 (defmethod combobox-popup ((cb combobox))
   (with-slots (font width height (p padding) (ip item-padding) x-align
@@ -167,8 +172,9 @@
             ((eq keysym :escape)
              (close-popup))))
 
-        (with-event (popup button-press-event (button x y))
-          ;; clicked outside - close without change to entry
+        (with-event (popup button-release-event (button x y))
+          ;; N.B.: button-release-event b/c we use that event above (see note)
+          ;; and using button-press-event here would cause weirdness.
           (close-popup)))
 
       (show popup))))

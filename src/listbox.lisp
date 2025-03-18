@@ -81,8 +81,8 @@
   (with-slots (font (p padding) (ip item-padding) items) lb
     (with-cairo (cr lb)
       (multiple-value-bind (bw bh) (listbox-items-base-size cr font ip items)
-        (setf (base-width lb) (+ (* 2 p) bw)
-              (base-height lb) (+ (* 2 p) bh))))))
+        (set-base-size lb (+ (* 2 p) bw)
+                       (+ (* 2 p) bh))))))
 
 (defmethod draw ((lb listbox))
   (with-slots (font (p padding) (ip item-padding) items selected width height

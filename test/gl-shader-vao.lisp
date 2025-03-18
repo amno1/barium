@@ -217,14 +217,15 @@ void main()
 
 (define-barium-test test-gl-shader-vao ()
   (with-objects ()
-      ((win window :title "gl-shader-vao | Barium test" :background #x000033)
+      ((win window :width 300 :height 335
+                   :title "gl-shader-vao | Barium test" :background #x000033)
        (gl-area gl-area :parent win)
        (close button :parent win :text "Close")
        (sv shader-vao))
 
     (grid-pack win :columns 1 gl-area close)
-    (grid-col-configure win 1 :weight 1 :min-size 300)
-    (grid-row-configure win 1 :weight 1 :min-size 300)
+    (grid-col-configure win 1 :weight 1)
+    (grid-row-configure win 1 :weight 1)
 
     (with-event (gl-area resize-event (width height))
       (reshape sv width height))

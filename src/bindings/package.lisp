@@ -25,6 +25,7 @@
    #:map-window #:map-subwindows
    #:unmap-window #:unmap-subwindows
    #:get-geometry #:set-geometry
+   #:move-window #:resize-window #:move-resize-window
    #:raise-window
    #:query-tree #:translate-coordinates #:query-pointer
    #:set-window-background
@@ -42,6 +43,8 @@
    #:create-ic #:destroy-ic
    #:filter-event #:xmb-lookup-string
    #:store-name
+   #:size-hints #:make-size-hints #:merge-size-hints
+   #:get-wm-normal-hints #:set-wm-normal-hints
    #:set-wm-protocols #:set-wm-hints
    #:client-message-get-protocol-event #:client-message-get-timestamp
    #:set-transient-for-hint

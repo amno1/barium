@@ -51,11 +51,9 @@
                (button-bar :colspan 2)
                (sb :colspan 2)
                button close)
-    (grid-col-configure win 1 :weight 1 :min-size 100)
-    (grid-col-configure win 2 :weight 1 :min-size 100)
-    (grid-row-configure win 1 :weight 0 :min-size 30)
+    (grid-col-configure win 1 :weight 1)
+    (grid-col-configure win 2 :weight 1)
     (grid-row-configure win 2 :weight 1 :min-size 100)
-    (grid-row-configure win 3 :weight 0 :min-size 30)
 
     (show win)
 

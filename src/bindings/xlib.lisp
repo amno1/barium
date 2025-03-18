@@ -6,6 +6,8 @@
 
 (defun our-symbol (sym)
   (find-symbol (format nil "~s" sym) 'xlib))
+(defun our-symbol-from-keyword (sym)
+  (find-symbol (subseq (format nil "~s" sym) 1) 'xlib))
 
 ;;;; Functions prefixed with '%' (e.g., %query-tree) have a wrapping
 ;;;; counterpart without the prefix.  The prefixed symbols should
@@ -426,17 +428,12 @@
   (value-mask x-window-configure-flags)
   (values (:pointer (:struct x-window-changes))))
 
-(defun set-geometry (dpy win x y width height)
+(defun set-geometry (dpy win new-x new-y new-width new-height)
   (with-foreign-object (changes '(:struct x-window-changes))
-    (setf (foreign-slot-value changes '(:struct x-window-changes) 'x) x
-          (foreign-slot-value changes '(:struct x-window-changes) 'y) y
-          (foreign-slot-value changes '(:struct x-window-changes) 'width) width
-          (foreign-slot-value changes '(:struct x-window-changes) 'height) height)
-    (%configure-window dpy win
-                       (foreign-bitfield-value
-                        'x-window-configure-flags
-                        '(:cw-x :cw-y :cw-width :cw-height))
-                       changes)))
+    (with-foreign-slots ((x y width height) changes (:struct x-window-changes))
+      (setf x new-x y new-y width new-width height new-height)
+      (%configure-window dpy win (list :cw-x :cw-y :cw-width :cw-height)
+                         changes))))
 
 (defcfun ("XMoveWindow" move-window) :int
   (display-ptr :pointer)
@@ -1583,8 +1580,33 @@
   (with-foreign-string (s string)
     (%store-name display window s)))
 
+(defcenum (x-bit-gravity :int)
+  (:unmap      0)
+  (:north-west 1)
+  (:north      2)
+  (:north-east 3)
+  (:west       4)
+  (:center     5)
+  (:east       6)
+  (:south-west 7)
+  (:south      8)
+  (:south-east 9)
+  (:static    10))
+
+(defbitfield (x-size-hints-mask :long)
+  (:us-position #x0001)
+  :us-size
+  :p-position
+  :p-size
+  :p-min-size
+  :p-max-size
+  :p-resize-inc
+  :p-aspect
+  :p-base-size
+  :p-win-gravity)
+
 (defcstruct x-size-hints
-  (flags :long)
+  (flags x-size-hints-mask)
   (x :int)
   (y :int)
   (width :int)
@@ -1601,20 +1623,24 @@
   (max-aspect-denominator :int)
   (base-width :int)
   (base-height :int)
-  ;; FIXME: define an enum for gravity
-  (win-gravity :int))
+  (win-gravity x-bit-gravity))
 
-(defbitfield x-size-hints-mask :long
-  (:us-position 1)
-  :us-size
-  :p-position
-  :p-size
-  :p-min-size
-  :p-max-size
-  :p-resize-inc
-  :p-aspect
-  :p-base-size
-  :p-win-gravity)
+(defstruct size-hints
+  x y
+  width height
+  min-width min-height
+  max-width max-height
+  width-inc height-inc
+  min-aspect-numerator min-aspect-denominator
+  max-aspect-numerator max-aspect-denominator
+  base-width base-height
+  win-gravity)
+
+(defun merge-size-hints (sh &rest args)
+  (loop for k in args by #'cddr
+        for v in (cdr args) by #'cddr
+        do (setf (slot-value sh (our-symbol-from-keyword k)) v))
+  sh)
 
 (defcfun ("XGetWMNormalHints" %get-wm-normal-hints) x-status
   (display :pointer)
@@ -1626,40 +1652,66 @@
   (with-foreign-objects ((hints '(:struct x-size-hints))
                          (%mask 'x-size-hints-mask))
     (%get-wm-normal-hints display window hints %mask)
-    (let ((r nil)
-          (mask (mem-aref %mask 'x-size-hints-mask)))
-      (macrolet ((s (k s)
-                   `(setf r (list* ,k
-                                   (foreign-slot-value hints
-                                                       '(:struct x-size-hints)
-                                                       ',s)
-                                   r))))
-        (when (member :p-min-size mask)
-          (s :min-width min-width)
-          (s :min-height min-height))
-        (when (member :p-max-size mask)
-          (s :max-width max-width)
-          (s :max-height max-height))
-        (when (member :p-resize-inc mask)
-          (s :width-inc width-inc)
-          (s :height-inc height-inc))
-        (when (member :p-base-size mask)
-          (s :base-width base-width)
-          (s :base-height base-height))
-        (when (member :p-aspect mask)
-          (setf r
-                (list* :min-aspect
-                       (list (foreign-slot-value hints '(:struct x-size-hints)
-                                                 'min-aspect-numerator)
-                             (foreign-slot-value hints '(:struct x-size-hints)
-                                                 'min-aspect-denominator))
-                       :max-aspect
-                       (list (foreign-slot-value hints '(:struct x-size-hints)
-                                                 'max-aspect-numerator)
-                             (foreign-slot-value hints '(:struct x-size-hints)
-                                                 'max-aspect-denominator))
-                       r)))
-        r))))
+    (let ((r (make-size-hints))
+          (mask (mem-ref %mask 'x-size-hints-mask)))
+      (macrolet
+          ((set-field (fld)
+             `(setf (slot-value r ',fld)
+                    (foreign-slot-value hints '(:struct x-size-hints) ',fld)))
+           (decode (flag &rest fields)
+             `(when (member ,flag mask)
+                ,@(loop for field in fields collect `(set-field ,field)))))
+        (decode :p-position x y)
+        (decode :p-size width height)
+        (decode :p-min-size min-width min-height)
+        (decode :p-max-size max-width max-height)
+        (decode :p-resize-inc width-inc height-inc)
+        (decode :p-aspect min-aspect-numerator min-aspect-denominator
+                max-aspect-numerator max-aspect-denominator)
+        (decode :p-base-size base-width base-height)
+        (decode :p-win-gravity win-gravity))
+        r)))
+
+(defcfun ("XSetWMNormalHints" %set-wm-normal-hints) :void
+  (display :pointer)
+  (window window)
+  (hints (:pointer (:struct x-size-hints))))
+
+(defun set-wm-normal-hints (display window size-hints)
+  (with-foreign-object (hints '(:struct x-size-hints))
+    (with-foreign-slots ((flags) hints (:struct x-size-hints))
+      (setf flags nil)
+      (macrolet
+          ((set-field (fld)
+             `(setf (foreign-slot-value hints '(:struct x-size-hints) ',fld)
+                    (slot-value size-hints ',fld)))
+           (encode (flag &rest fields)
+             `(when (and ,@(loop for fld in fields collect
+                                 `(slot-value size-hints ',fld)))
+                (push ,flag flags)
+                ,@(loop for fld in fields collect `(set-field ,fld)))))
+        (encode :p-position x y)
+        (encode :p-size width height)
+        (encode :p-min-size min-width min-height)
+        (encode :p-max-size max-width max-height)
+        (encode :p-resize-inc width-inc height-inc)
+        (encode :p-aspect min-aspect-numerator min-aspect-denominator
+                max-aspect-numerator max-aspect-denominator)
+        (encode :p-base-size base-width base-height)
+        (encode :p-win-gravity win-gravity))
+      (%set-wm-normal-hints display window hints))))
+
+(defun set-wm-normal-hints-old (display window min-w min-h)
+  (with-foreign-object (hints '(:struct x-size-hints))
+    (with-foreign-slots
+        ((x y width height min-width min-height max-width max-height base-width base-height flags)
+         hints (:struct x-size-hints))
+      (let ((set-flags (list :p-min-size)))
+        (setf min-width min-w
+              min-height min-h
+              flags set-flags)
+        (%set-wm-normal-hints display window hints)))))
+
 
 (defcfun ("XSetWMProtocols" %set-wm-protocols) :int
   (display-ptr :pointer)

@@ -42,9 +42,9 @@
 (defmethod on-event :around ((w kbd-receiver) (e button-press-event))
   (with-slots (kbd-arbiter kbd-focus-enabled) w
     (when kbd-focus-enabled
-      (when (kbd-arbiter-request-focus kbd-arbiter w)))
-    (when (next-method-p)
-      (call-next-method))))
+      (when (kbd-arbiter-request-focus kbd-arbiter w)
+        (when (next-method-p)
+          (call-next-method))))))
 
 (defmethod on-event :around ((w kbd-receiver) (e key-press-event))
   (with-slots (state keysym) e

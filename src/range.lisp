@@ -5,11 +5,11 @@
 (in-package #:barium)
 
 (defclass range (event-source)
-  ((min :initform 0 :initarg :min :reader range-min)
-   (max :initform 100 :initarg :max :reader range-max)
-   (page :initform 10 :initarg :page :reader range-page)
-   (step :initform 1 :initarg :step :reader range-step)
-   (current :initform 0 :initarg :current :reader range-current)))
+  ((min :initform 0 :initarg :min :accessor range-min)
+   (max :initform 100 :initarg :max :accessor range-max)
+   (page :initform 10 :initarg :page :accessor range-page)
+   (step :initform 1 :initarg :step :accessor range-step)
+   (current :initform 0 :initarg :current :accessor range-current)))
 
 (defmethod print-slots ((r range) stream)
   (with-slots (min max page step current) r

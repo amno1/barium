@@ -116,9 +116,7 @@
         (multiple-value-bind (result valid) (funcall converter text)
           (if valid
               (setf value result)
-              (progn
-                (setf value nil)
-                (popup-validation-failure e result)))
+              (popup-validation-failure e result))
           valid)
         (progn
           (setf value text)
@@ -151,8 +149,6 @@
                (pos-offset (find-pos-in-line cr (- x text-x) text)))
           (setf cursor-pos pos-offset)))))
   (redraw e))
-
-(defmethod on-event :before ((e entry) (ev button-release-event)))
 
 (defmethod cursor-left ((e entry))
   (with-slots (cursor-pos) e
@@ -231,5 +227,3 @@
            (insert-character e (char text 0)))
           (t
            (format t "kc=~A -> ks=~A text=~A~%" kc ksym text)))))
-
-(defmethod on-event :before ((e entry) (ev key-release-event)))

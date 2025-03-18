@@ -21,7 +21,6 @@
     ("Range" . test-range-body)
     ("Slider" . test-slider-body)
     ("Slider 2" . test-slider-2-body)
-    ("Scrollbar" . test-scrollbar-body)
     ("Scrollbox" . test-scrollbox-body)
     ("Listbox" . test-listbox-body)
     ("Listbox 2" . test-listbox-2-body)
@@ -41,8 +40,8 @@
      cairo:select-font-face cairo:text-extents cairo:show-text
      cairo:image-surface-create cairo:image-surface-create-from-png
      ba::process-events bind unbind emit ba::on-event
-     ba::layout ba::draw ba::get-widget ba::set-geometry
-     gl-make-current gl-swap-buffers))
+     ba::layout ba::draw ba::get-widget ba::set-size ba::set-position
+     ba::set-geometry gl-make-current gl-swap-buffers))
 
   (with-barium ()
     (with-objects

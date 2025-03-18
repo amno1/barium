@@ -20,9 +20,12 @@
 
 (defclass window (kbd-arbiter container)
   ((title :initarg :title :accessor window-title)
+   (x-align :initarg :x-align :accessor window-x-align)
+   (y-align :initarg :y-align :accessor window-y-align)
    (popup-for :initarg :popup-for :accessor popup-for)
    (destroy-on-close-p :initarg :destroy-on-close-p :accessor destroy-on-close-p)
-   (exit-on-close-p :initarg :exit-on-close-p :accessor exit-on-close-p)))
+   (exit-on-close-p :initarg :exit-on-close-p :accessor exit-on-close-p)
+   (size-hints :initform (xlib:make-size-hints :win-gravity :north-west))))
 
 (defmethod print-slots :after ((win window) stream)
   (with-slots (title) win
@@ -31,7 +34,7 @@
 (defun resolve-x (x width)
   (case x
     ((:random) (random (- (context-width *context*) width)))
-    ((:left) 0)
+    ((:left nil) 0)
     ((:right) (- (context-width *context*) width))
     ((:center :middle) (round (/ (- (context-width *context*) width) 2)))
     (t x)))
@@ -39,7 +42,7 @@
 (defun resolve-y (y height)
   (case y
     ((:random) (random (- (context-height *context*) height)))
-    ((:top) 0)
+    ((:top nil) 0)
     ((:bottom) (- (context-height *context*) height))
     ((:center :middle) (round (/ (- (context-height *context*) height) 2)))
     (t y)))
@@ -47,8 +50,8 @@
 (defmethod initialize-instance :around
     ((win window)
      &rest args
-     &key (x :center) (y :center) width height
-       (title "barium")
+     &key (x :center) (y :middle) (x-align x) (y-align y)
+       width height (title "barium")
        (destroy-on-close-p *destroy-on-close-p*)
        (exit-on-close-p *exit-on-close-p*)
        (popup-for nil)
@@ -68,9 +71,18 @@
                                    :button-press-mask
                                    :button-release-mask))))
 
+    (when popup-for
+      (let ((tcoords (xlib:translate-coordinates
+                      (context-dpy *context*) (widget-xwin popup-for)
+                      (context-root *context*) x y)))
+        (setf x (getf tcoords :x)
+              y (getf tcoords :y))))
+
     (setf (getf args :parent) root
           (getf args :x) (resolve-x x base-width)
           (getf args :y) (resolve-y y base-height)
+          (getf args :x-align) x-align
+          (getf args :y-align) y-align
           (getf args :base-width) base-width
           (getf args :base-height) base-height
           (getf args :req-width) width
@@ -87,8 +99,7 @@
 
 (defmethod initialize-instance :after
     ((win window)
-     &key parent title x y
-       popup-for transient-for)
+     &key title popup-for transient-for)
 
   (set-title win title)
   (let ((dpy (context-dpy *context*))
@@ -98,13 +109,6 @@
     (when (or popup-for transient-for)
       (setf (destroy-on-close-p win) t
             (exit-on-close-p win) nil))
-    (when popup-for
-      (let ((tcoords (xlib:translate-coordinates
-                      dpy (widget-xwin popup-for)
-                      (widget-xwin parent) x y)))
-        (set-x win (getf tcoords :x))
-        (set-y win (getf tcoords :y))
-        (set-geometry win)))
     (when transient-for
       (xlib:set-transient-for-hint dpy xwin (widget-xwin transient-for)))))
 
@@ -123,26 +127,55 @@
                               background)
   (show win))
 
+(defmethod update-size-hints ((win window) &rest args)
+  (with-slots (size-hints) win
+    (setf size-hints (apply #'xlib:merge-size-hints size-hints args))
+    (xlib:set-wm-normal-hints (context-dpy *context*) (widget-xwin win)
+                              size-hints)))
+
+(defmethod set-base-size ((win window) width height)
+  (call-next-method)
+  (update-size-hints win :min-width width :min-height height))
+
 (defmethod on-event :before ((win window) (e map-notify-event))
-  (when (grid-widgets (grid win))
-    (let* ((width (base-width (grid win)))
-           (height (base-height (grid win)))
-           (x (round (/ (- (context-width *context*) width) 2)))
-           (y (round (/ (- (context-height *context*) height) 2))))
-      (unless (popup-for win)
-        (set-x win x)
-        (set-y win y))
-      (setf (base-width win) width
-            (base-height win) height)
-      (set-geometry win)))
+  (let* ((width (or (req-width win) (base-width win)))
+         (height (or (req-height win) (base-height win)))
+         (x (widget-x win))
+         (y (widget-y win)))
+
+    ;; Random positions are already resolved. For anything else, finalize
+    ;; based on a better knowledge of our initial size.
+    (with-slots (x-align y-align) win
+      (unless (eq x-align :random)
+        (setf x (resolve-x x-align width)))
+      (unless (eq y-align :random)
+        (setf y (resolve-y y-align height))))
+
+    (unless (popup-for win) ; set our resolved, final position
+      (setf (slot-value win 'x) x (slot-value win 'req-x) x
+            (slot-value win 'y) y (slot-value win 'req-y) y)
+      (queue-set-position win)
+      (update-size-hints win :x x :y y
+                             :min-width (base-width win)
+                             :min-height (base-height win)))
+
+    (when (popup-for win) ; no configure-notify will come from WM; do it here:
+      (setf (widget-width win) width
+            (widget-height win) height)
+      (queue-grid-resize (grid win))))
+
   (when (popup-for win)
     (grab-input win)))
 
-;; Accept whatever position
+;; Accept whatever size by updating WM_SIZE_HINTS
+(defmethod on-event :before ((win window) (e resize-event))
+  (with-slots (width height) e
+    (update-size-hints win :width width :height height)))
+
+;; Accept whatever position by updating WM_SIZE_HINTS
 (defmethod on-event :before ((win window) (e relocate-event))
   (with-slots (x y) e
-    (setf (req-x win) x
-          (req-y win) y)))
+    (update-size-hints win :x x :y y)))
 
 ;; Override widget's target-width so manually set size does not decrease
 (defmethod target-width ((win window))

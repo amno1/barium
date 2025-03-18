@@ -119,7 +119,8 @@
        gear1 gear2 gear3
        (angle 0.0)
        orig-rot orig-click)
-      ((win window :title "gl-gears | Barium test" :background #x000000)
+      ((win window :width 300 :height 370
+                   :title "gl-gears | Barium test" :background #x000000)
        (gl-area gl-area :parent win
                         :event-flags '(:button-press-mask
                                        :button1-motion-mask))
@@ -135,8 +136,8 @@
                (gl-area :colspan 6)
                xp xn yp yn zp zn
                (close :colspan 6))
-    (grid-col-configure-all win :weight 1 :min-size (/ 300 6))
-    (grid-row-configure win 1 :weight 1 :min-size 300)
+    (grid-col-configure-all win :weight 1)
+    (grid-row-configure win 1 :weight 1 :min-size 50)
 
     (with-event (gl-area resize-event (width height))
       (gl:viewport 0 0 width height)

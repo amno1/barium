@@ -29,9 +29,8 @@
 
 (defmethod on-event :before ((c container) (e map-notify-event))
   (when (grid-widgets (grid c))
-    (setf (base-width c) (base-width (grid c))
-          (base-height c) (base-height (grid c)))
-    (set-geometry c))
+    (set-base-size c (base-width (grid c))
+                   (base-height (grid c))))
   (show c))
 
 (defmethod on-event :before ((c container) (e resize-event))

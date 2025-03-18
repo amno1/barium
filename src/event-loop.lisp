@@ -49,10 +49,20 @@
     (push grid *grid-resize-list*)))
 
 (defvar *set-geometry-list* nil)
+(defvar *set-position-list* nil)
+(defvar *set-size-list* nil)
 
 (defun queue-set-geometry (widget)
   (unless (member widget *set-geometry-list*)
     (push widget *set-geometry-list*)))
+
+(defun queue-set-position (widget)
+  (unless (member widget *set-position-list*)
+    (push widget *set-position-list*)))
+
+(defun queue-set-size (widget)
+  (unless (member widget *set-size-list*)
+    (push widget *set-size-list*)))
 
 (defvar *refresh-list* nil)
 
@@ -92,7 +102,11 @@
 
 (defun do-set-geometry ()
   (loop while *set-geometry-list* do
-    (set-geometry (pop *set-geometry-list*))))
+    (set-geometry (pop *set-geometry-list*)))
+  (loop while *set-position-list* do
+    (set-position (pop *set-position-list*)))
+  (loop while *set-size-list* do
+    (set-size (pop *set-size-list*))))
 
 (defun do-refresh ()
   (dolist (w *refresh-list*)
@@ -184,12 +198,18 @@ grab-stack."
                              :format format
                              :data data))))))))
       (:configure-notify (win x y width height send-event)
-       (when (or send-event ;; synthetic from WM
-                 (not (eq (class-name (class-of win)) 'window)))
-         (with-widget (win w)
-           (on-event (get-widget win)
-                     (make-configure-notify-event
-                      :x x :y y :width width :height height)))))
+       (with-widget (win w)
+         (if (and (eq (class-name (class-of w)) 'window) (null send-event))
+             ;; Top-level window, direct from X - since window is reparented,
+             ;; we cannot use the position.
+             (on-event (get-widget win)
+                       (make-configure-notify-event
+                        :x (widget-x w) :y (widget-y w)
+                        :width width :height height))
+             ;; Sub-window widget or sent by WM - all fields valid
+             (on-event (get-widget win)
+                       (make-configure-notify-event
+                        :x x :y y :width width :height height)))))
       (:expose (win x y width height count)
        (with-widget (win w)
          (on-event w (make-exposure-event

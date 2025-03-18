@@ -48,8 +48,8 @@
       (let* ((text-width (line-width cr text))
              (fex (cairo:font-extents cr))
              (row-height (cairo:font-extents-height fex)))
-        (setf (base-width l) (+ (* 2 padding) text-width)
-              (base-height l) (+ (* 2 padding) row-height)))))
+        (set-base-size l (+ (* 2 padding) text-width)
+                       (+ (* 2 padding) row-height)))))
   (redraw l))
 
 (defmethod set-text ((l label) new-value)

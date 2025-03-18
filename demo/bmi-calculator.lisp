@@ -8,9 +8,9 @@
   (with-barium ()
     (with-objects ()
         ((win window :title "Calculate your BMI" :width 290 :height 190)
-         (entry-h entry :parent win :text "" :chars 5 :x 150 :y 30
+         (entry-h entry :parent win :text "" :x 150 :y 30 :width 100
                         :converter #'entry-convert-number)
-         (entry-w entry :parent win :text "" :chars 5 :x 150 :y 70
+         (entry-w entry :parent win :text "" :x 150 :y 70 :width 100
                         :converter #'entry-convert-number)
          (calc button :parent win :x 30 :y 120 :padding 8 :text "Calculate")
          (label-bmi label :parent win :x 150 :y 126 :text "" :padding 2

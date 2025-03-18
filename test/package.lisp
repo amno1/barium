@@ -21,8 +21,7 @@
    #:test-gl-gears
    #:test-gl-shader-vao
    #:test-textview #:test-textedit
-   #:test-range
-   #:test-scrollbar #:test-scrollbox
+   #:test-range #:test-scrollbox
    #:test-slider #:test-slider-2
    #:test-listbox #:test-listbox-2
    #:test-inspector))

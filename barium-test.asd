@@ -27,7 +27,6 @@
              (:file "textview")
              (:file "textedit")
              (:file "range")
-             (:file "scrollbar")
              (:file "scrollbox")
              (:file "slider")
              (:file "combobox")

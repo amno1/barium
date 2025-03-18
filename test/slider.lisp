@@ -86,7 +86,7 @@
       ((bfnt (make-font :size 24))
        (sfnt (make-font :size 16)))
       ((win window :title "slider-2 | Barium test")
-       (label label :parent win :text "Current: 0.01" :font bfnt
+       (lcurr label :parent win :text "Current: 0.01" :font bfnt
                     :y-align :bottom)
        (lllin label :parent win :text "Lin" :font sfnt)
        (lllog label :parent win :text "Log" :font sfnt)
@@ -118,13 +118,13 @@
     (grid-col-configure win 2 :weight 1 :min-size 250)
     (grid-pack win :rows 6
                lllin lllog lrlin lrlog :skip :skip
-               hslin hslog hslinrev hslogrev (label :rowspan 2)
+               hslin hslog hslinrev hslogrev (lcurr :rowspan 2)
                (vslin :rowspan 5) lllin2
                (vslog :rowspan 5) lllog2
                (vslinrev :rowspan 5) lrlin2
                (vslogrev :rowspan 5) lrlog2)
 
     (with-signal rr :value-changed
-      (set-text label (format nil "Current: ~$" (range-current rr))))
+      (set-text lcurr (format nil "Current: ~$" (range-current rr))))
 
     (show win)))

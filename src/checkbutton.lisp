@@ -12,7 +12,10 @@
 (defclass checkbutton (label kbd-receiver pointer-focus-receiver)
   ((style :initform :check :initarg :style :accessor checkbutton-style)
    (mark-color :initform #x6b8e23 :initarg :mark-color :accessor checkbutton-mark-color)
-   (checked :initform nil :initarg :checked :reader get-checked)))
+   (checked :initform nil :initarg :checked :accessor checkbutton-checked
+            :reader get-checked)
+   (depressed :initform nil)
+   (key-depressed :initform nil)))
 
 (defmethod print-slots :after ((b checkbutton) stream)
   (with-slots (checked) b
@@ -43,18 +46,19 @@
              (tex (cairo:text-extents cr text))
              (row-height (cairo:font-extents-height fex)))
         (cairo:with-text-extents ((xbr ybr width height) tex)
-          (setf (base-width b) (+ row-height (* 6 padding) width)
-                (base-height b) (+ (* 3 padding) row-height))))))
+          (set-base-size b (+ row-height (* 6 padding) width)
+                         (+ (* 3 padding) row-height))))))
   (redraw b))
 
 (defmethod draw ((b checkbutton))
-  (with-slots (font text padding style mark-color checked
-               width height x-align y-align has-pointer-focus) b
-    (let* ((area-color (if has-pointer-focus
+  (with-slots (font text padding style mark-color checked width height
+               x-align y-align has-pointer-focus depressed key-depressed) b
+    (let* ((highlight (or has-pointer-focus depressed))
+           (area-color (if highlight
                            (rgb-adjust-lumi (widget-background b) 1.1)
                            (widget-background b))))
       (with-cairo (cr b)
-        ;; Clear background & draw border
+        ;; Clear background
         (set-source-rgb cr area-color)
         (cairo:paint cr)
         ;; Render text
@@ -83,26 +87,47 @@
             (when (has-kbd-focus b)
               (draw-focus-indicator cr 0 0 width height))))))))
 
+(defmethod (setf checkbutton-checked) (new-value (b checkbutton))
+  (with-signal-on-value-change (b checked :toggled)
+    (setf (slot-value b 'checked) new-value)
+    (redraw b)))
+
 (defmethod set-checked ((b checkbutton) new-value)
-  (setf (slot-value b 'checked) new-value)
-  (redraw b))
+  (setf (checkbutton-checked b) new-value))
 
 (defmethod focus-changed-hook ((b checkbutton))
   (redraw b))
 
+(defmethod on-event :before ((b checkbutton) (e button-press-event))
+  (with-slots (depressed) b
+    (with-slots (button) e
+      (when (= 1 button)
+        (setf depressed t)
+        (redraw b)))))
+
 (defmethod on-event :before ((b checkbutton) (e button-release-event))
-  (with-slots (button) e
-    (when (= 1 button)
-      (with-slots (checked) b
-        (setf checked (not checked))
+  (with-slots (checked depressed) b
+    (with-slots (button) e
+      (when (and depressed (= 1 button))
+        (setf checked (not checked)
+              depressed nil)
         (redraw b)
         (when (has-pointer-focus b)
           (emit b :toggled))))))
 
+(defmethod on-event :before ((b checkbutton) (e key-press-event))
+  (with-slots (key-depressed) b
+    (with-slots (state keysym) e
+      (when (and (null state) (or (eq :space keysym) (eq :return keysym)))
+        (setf key-depressed t)
+        (redraw b)))))
+
 (defmethod on-event :before ((b checkbutton) (e key-release-event))
-  (with-slots (state keysym) e
-    (when (and (null state) (eq :space keysym))
-      (with-slots (checked) b
-        (setf checked (not checked))
+  (with-slots (checked key-depressed) b
+    (with-slots (state keysym) e
+      (when (and key-depressed
+                 (null state) (or (eq :space keysym) (eq :return keysym)))
+        (setf checked (not checked)
+              key-depressed nil)
         (redraw b)
         (emit b :toggled)))))

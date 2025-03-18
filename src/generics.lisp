@@ -74,5 +74,7 @@
 ;; Internals
 (defgeneric print-slots (widget stream))
 (defgeneric set-geometry (widget))
+(defgeneric set-position (widget))
+(defgeneric set-size (widget))
 (defgeneric emit (widget event))
 (defgeneric focus (widget))

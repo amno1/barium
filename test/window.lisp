@@ -90,6 +90,7 @@
                             :border-width 3 :border-color #xffff00)
               (pbtn button :parent popup :x 30 :y 30 :text "Button in popup")
               (label label :parent popup :x 30 :y 120 :background bgcolor
+                           :font (make-font :slant :italic)
                            :text "Right-click me..."))
            (with-signal pbtn :clicked
              (format t "Popup button clicked~%"))
@@ -109,18 +110,35 @@
 
     (with-objects ()
         ((win window :width 300 :height 300 :title "window | Barium test")
-         (btn button :parent win :x 30 :y 130 :text "Create transient window")
-         (btn2 button :parent win :x 30 :y 200 :text "Open popup dialog")
-         (label label :parent win :x 30 :y 50 :text "Right-click for popup window"))
+         (lxa label :parent win :x 20 :y 20 :text "x:" :padding 5)
+         (cxa combobox :parent win :x 50 :y 23 :text "center" :editable nil
+                       :items `(("nil" . nil) ("left" . :left)
+                                ("center" . :center) ("right" . :right)
+                                ("random" . :random)))
+         (lya label :parent win :x 20 :y 60 :text "y:" :padding 5)
+         (cya combobox :parent win :x 50 :y 63 :text "middle" :editable nil
+                       :items `(("nil" . nil) ("top" . :top)
+                                ("middle" . :middle) ("bottom" . :bottom)
+                                ("random" . :random)))
+         (chkbtn checkbutton :parent win :x 20 :y 103 :text "Transient")
+         (btn button :parent win :x 20 :y 150 :text "Create window")
+         (btn2 button :parent win :x 20 :y 200 :text "Open popup dialog")
+         (label label :parent win :x 20 :y 260 :font (make-font :slant :italic)
+                      :text "Right-click for popup window "))
 
       (with-signal btn :clicked
         (with-objects ()
-            ((trwin window :transient-for win
-                           :width 200 :height 160 :title "window | Barium test")
-             (label label :parent trwin :x 25 :y 60 :text "Transient window"))
-          (with-event (trwin close-event ())
-            (format t "Transient window closed~%"))
-          (show trwin)))
+            ((w window :transient-for (when (get-checked chkbtn) win)
+                       :exit-on-close-p nil
+                       :x (cdr (get-selected-item cxa))
+                       :y (cdr (get-selected-item cya))
+                       :width 200 :height 160 :title "window | Barium test")
+             (label label :parent w :x 25 :y 60
+                          :text (if (get-checked chkbtn)
+                                    "Transient window" "Normal window")))
+          (with-event (w close-event ())
+            (format t "Window closed~%"))
+          (show w)))
 
       (with-signal btn2 :clicked
         (format t "User says: ")

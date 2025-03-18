@@ -22,8 +22,7 @@ to be bound to in other parts of the program."
       (declare (ignore button x y))
       (setf qp (xlib:query-pointer (context-dpy *context*) (widget-xwin parent)))
       (set-x popup (getf qp :root-x))
-      (set-y popup (getf qp :root-y))
-      (set-geometry popup))
+      (set-y popup (getf qp :root-y)))
 
     (grid-attach label 1 1 :colspan (/ (length choices) 2))
     (loop for btxt in choices by #'cddr
@@ -59,11 +58,9 @@ on the next mouse click or keypress, and the client widget will receive focus."
     (grid-attach label 1 1)
 
     (with-event (popup button-press-event ())
-      (close-window popup)
-      (focus client))
+      (close-window popup))
 
     (with-event (popup key-press-event ())
-      (close-window popup)
-      (focus client))
+      (close-window popup))
 
     (show popup)))

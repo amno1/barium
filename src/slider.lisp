@@ -80,8 +80,8 @@
 (defmethod initialize-instance :after
     ((hs hslider) &key range padding)
 
-  (setf (base-height hs) (+ (* 2 padding) (* 2 *slider-size*))
-        (base-width hs) (+ (* 2 padding) (* 5 *slider-size*)))
+  (set-base-size hs (+ (* 2 padding) (* 5 *slider-size*))
+                 (+ (* 2 padding) (* 2 *slider-size*)))
 
   (when range ;; N.B.: invoked only for externally supplied range!
     (with-signal range :value-changed
@@ -153,8 +153,8 @@
 (defmethod initialize-instance :after
     ((vs vslider) &key range padding)
 
-  (setf (base-width vs) (+ (* 2 padding) (* 2 *slider-size*))
-        (base-height vs) (+ (* 2 padding) (* 5 *slider-size*)))
+  (set-base-size vs (+ (* 2 padding) (* 2 *slider-size*))
+                 (+ (* 2 padding) (* 5 *slider-size*)))
 
   (when range ;; N.B.: invoked only for externally supplied range!
     (with-signal range :value-changed

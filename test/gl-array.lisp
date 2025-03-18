@@ -15,7 +15,7 @@
       ((edges 5)
        (vertex-array (gl:alloc-gl-array '(:struct position-color) *max-edges*))
        (indices-array (gl:alloc-gl-array :unsigned-short (* 2 *max-edges*))))
-      ((win window :title "gl-array | Barium test")
+      ((win window :width 300 :height 360 :title "gl-array | Barium test")
        (gl-area gl-area :parent win)
        (less button :parent win :text "Less")
        (count label :parent win :padding 1 :x-align :center
@@ -60,9 +60,8 @@
                (gl-area :colspan 3)
                less count more
                (close :colspan 3))
-    (grid-col-configure-all win :min-size 100)
     (grid-col-configure win 2 :weight 1)
-    (grid-row-configure win 1 :weight 1 :min-size 300)
+    (grid-row-configure win 1 :weight 1)
 
     (with-event (gl-area resize-event (width height))
       (gl:viewport 0 0 width height))

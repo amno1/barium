@@ -73,7 +73,7 @@
 (defmethod initialize-instance :after
     ((w widget)
      &key parent x y width height base-width base-height
-       background border-width border-color depth visual colormap
+       border-width border-color depth visual colormap
        backing-pixel override-redirect event-flags)
   (let ((xwid (xlib:create-window
                (context-dpy *context*) (widget-xwin parent)
@@ -100,19 +100,14 @@
 
 ;; User code calls these for managing a fixed layout, or top-level window
 (defmethod move ((w widget) x y &optional relative)
-  ;; anchor current width and height
-  (let ((geom (xlib:get-geometry (context-dpy *context*) (widget-xwin w))))
-    (setf (slot-value w 'req-width) (getf geom :width)
-          (slot-value w 'req-height) (getf geom :height))
-    ;; set new origin
-    (if relative
-        (let ((cur-x (widget-x w))
-              (cur-y (widget-y w)))
-          (set-x w (+ cur-x x))
-          (set-y w (+ cur-y y)))
-        (progn
-          (set-x w x)
-          (set-y w y)))))
+  (if relative
+      (let ((cur-x (widget-x w))
+            (cur-y (widget-y w)))
+        (set-x w (+ cur-x x))
+        (set-y w (+ cur-y y)))
+      (progn
+        (set-x w x)
+        (set-y w y))))
 
 (defmethod resize ((w widget) width height &optional relative)
   (if relative
@@ -144,6 +139,17 @@
   (or (req-height w) (base-height w)))
 
 ;; Perform geometry change (triggered from event loop on queued requests)
+;; N.B.: these are not to be used directly by widget or user code!
+(defmethod set-size ((w widget))
+  (xlib:resize-window (context-dpy *context*) (widget-xwin w)
+                      (truncate (max 1 (target-width w)))
+                      (truncate (max 1 (target-height w)))))
+
+(defmethod set-position ((w widget))
+  (xlib:move-window (context-dpy *context*) (widget-xwin w)
+                    (truncate (req-x w))
+                    (truncate (req-y w))))
+
 (defmethod set-geometry ((w widget))
   (xlib:set-geometry (context-dpy *context*) (widget-xwin w)
                      (truncate (req-x w))
@@ -151,12 +157,16 @@
                      (truncate (max 1 (target-width w)))
                      (truncate (max 1 (target-height w)))))
 
+(defmethod set-base-size ((w widget) width height)
+  (setf (base-width w) width
+        (base-height w) height))
+
 (defmethod (setf base-width) (nw (w widget))
   (let ((new-width (truncate (max 1 nw))))
     (unless (equal (base-width w) new-width)
       (setf (slot-value w 'base-width) new-width)
       (when (/= (target-width w) (widget-width w))
-        (queue-set-geometry w))
+        (queue-set-size w))
       (emit w :base-width-changed))))
 
 (defmethod (setf base-height) (nh (w widget))
@@ -164,28 +174,28 @@
     (unless (equal (base-height w) new-height)
       (setf (slot-value w 'base-height) new-height)
       (when (/= (target-height w) (widget-height w))
-        (queue-set-geometry w))
+        (queue-set-size w))
       (emit w :base-height-changed))))
 
 (defmethod (setf req-width) (new-width (w widget))
   (setf (slot-value w 'req-width) new-width)
   (when (/= (target-width w) (widget-width w))
-    (queue-set-geometry w)))
+    (queue-set-size w)))
 
 (defmethod (setf req-height) (new-height (w widget))
   (setf (slot-value w 'req-height) new-height)
   (when (/= (target-height w) (widget-height w))
-    (queue-set-geometry w)))
+    (queue-set-size w)))
 
 (defmethod (setf req-x) (new-x (w widget))
   (setf (slot-value w 'req-x) new-x)
   (when (/= new-x (widget-x w))
-    (queue-set-geometry w)))
+    (queue-set-position w)))
 
 (defmethod (setf req-y) (new-y (w widget))
   (setf (slot-value w 'req-y) new-y)
   (when (/= new-y (widget-y w))
-    (queue-set-geometry w)))
+    (queue-set-position w)))
 
 (defmethod set-cursor ((w widget) shape)
   (let* ((dpy (context-dpy *context*))
