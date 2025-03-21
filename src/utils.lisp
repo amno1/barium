@@ -4,7 +4,14 @@
 
 (in-package #:barium)
 
-;; Internal helper functions
+;; Helper macros/functions
+
+(defmacro with-multi-accessors (entries &body body)
+  (if entries
+      (destructuring-bind (var accessor instance) (car entries)
+        `(with-accessors (,(list var accessor)) ,instance
+           (with-multi-accessors ,(cdr entries) ,@body)))
+      `(progn ,@body)))
 
 (defun count-evt (tab evt)
   (let ((cnt (or (gethash evt tab) 0)))

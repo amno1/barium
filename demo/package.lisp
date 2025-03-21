@@ -7,4 +7,5 @@
   (:use #:cl #:barium)
   (:export
    #:bmi-calculator
+   #:molview
    #:tonegen))

@@ -8,7 +8,7 @@
   :description "Demo programs for Barium, an X toolkit for Common Lisp"
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
   :depends-on (:barium
-               :cl-opengl :cl-glu
+               :alexandria :cl-opengl :cl-glu :cl-glut ;; for molview
                :cl-portaudio) ;; for tonegen
   :components
   ((:module "demo"
@@ -16,4 +16,5 @@
             :components
             ((:file "package")
              (:file "bmi-calculator")
+             (:file "molview")
              (:file "tonegen")))))
