@@ -1,0 +1,9 @@
+The demos in this directory are standalone programs.
+
+As a convention, each demo is in a single Lisp source file with a
+basename matching the "main" (entry point) function.
+
+Run the build-{ccl,sbcl}.sh scripts to obtain standalone executables
+for CCL and SBCL.  You can supply a program name to build only that
+demo (e.g., ./build-ccl.sh molview) or run the build script without
+any argument to build all the demo executables.

@@ -1,24 +1,26 @@
 #+TITLE: The Barium Toolkit
 #+OPTIONS: author:nil timestamp:nil toc:nil num:nil val:nil html-style:nil H:3 ^:{}
+#+OPTIONS: html-postamble:nil
 #+HTML_HEAD: <link rel="stylesheet" type="text/css" href="doc/org.css"/>
 
 #+BEGIN_CENTER
 *An X Window System toolkit for Common Lisp*
 
-Homepage: [[https://tomscii.sig7.se/barium]] \\
-Source: [[https://git.hq.sig7.se/barium.git]]
+[[https://tomscii.sig7.se/barium][Home]] | [[https://tomscii.sig7.se/barium/gallery][Gallery]] | [[https://git.hq.sig7.se/barium.git][Source]]
 #+END_CENTER
 
 Barium is an X widget toolkit intended to aid the creation of desktop
 application graphical user interfaces (GUIs). In this capacity, it is
-similar to many others such as Xwt, Motif, Gtk, Qt, Tcl/tk, etc. What
-makes Barium a bit special is a combination of two properties:
+similar to many others such as Xwt, Motif, Gtk, Qt, Tcl/tk, etc.
 
-1. Barium is implemented in Common Lisp, directly accessing the X
-   client library and other platform libraries. It is not a wrapper
-   for an existing non-lisp GUI toolkit. As a consequence, Barium:
+What makes Barium a bit special is a combination of two properties:
+
+1. Barium is natively implemented in Common Lisp, directly accessing
+   the X client library and other platform libraries. It is not a
+   wrapper for an existing non-lisp GUI toolkit. As a consequence,
+   Barium:
    - has a simple, lispy API;
-   - has no real library dependencies;
+   - has no significant library dependencies;
    - works on every platform where Common Lisp and the X Window
      System are adequately supported;
    - has its own look and feel.
@@ -38,10 +40,10 @@ GUI containing "traditional" widgets, updated on-the-fly in the usual
 style of incremental Lisp development. Regular (non-GL) widgets are
 rendered using Cairo.
 
-Barium is created to serve the author's own needs and is released to
-the public under the MIT license. Contributions are accepted subject
-to the same license. Please refer to the file LICENSE for the full
-text of the license.
+Barium is created to serve the author's own needs (read [[https://tomscii.sig7.se/2025/04/The-Barium-Experiment][The Barium
+Experiment]] for a narrative explanation) and is released to the public
+under the MIT license. Contributions are accepted subject to the same
+license. Please refer to the file LICENSE for the complete license.
 
 * Features and development status
 
@@ -54,11 +56,11 @@ as the need for them arises. This work is far from complete.
 
 * Installation
 
-Barium has no actual library dependencies other than CFFI (a standard
-component provided by all Common Lisp implementations) and the actual
-shared libraries used to access the X window system, Cairo and OpenGL
-(on Linux, these files have names such as =libX11.so=, =libcairo.so=
-and =libGL.so=).
+Barium has no library dependencies other than =cffi= and
+=trivial-garbage= (both quasi-standard and commonly available via
+Quicklisp), and the actual shared libraries used to access the X
+window system, Cairo and OpenGL (on Linux, these files have names such
+as =libX11.so=, =libcairo.so= and =libGL.so=).
 
 Note that Barium does not use or otherwise depend on CLX, the "de
 facto" standard Lisp interface to the X Window System (chiefly because
@@ -68,22 +70,20 @@ of CFFI bindings to all platform libraries, including Xlib.
 
 Barium provides first-class support for creating widgets that contain
 an OpenGL context. However, to actually invoke OpenGL functions from
-Common Lisp, you also need something like =cl-opengl=. Just pull it in
-as a dependency via Quicklisp, and you're good to go!
+Common Lisp, you also need =cl-opengl=. Just pull it in as a
+dependency via Quicklisp, and you're good to go!
 
-Assuming SBCL on Linux with Quicklisp already set up:
+Assuming SBCL or CCL on Linux with Quicklisp already set up:
 
 1. Clone the Barium source repository at [[https://git.hq.sig7.se/barium.git]]
 
 2. Create a symlink to it from ~/quicklisp/local-projects.
 
-3. In sbcl:
-   : (ql:quickload :barium)
+3. In the REPL: =(ql:quickload :barium)=
 
 First time you do this, you might find yourself in the Lisp debugger
-invoked by QUICKLISP-CLIENT:SYSTEM-NOT-FOUND. Fortunately, there is a
-restart called REGISTER-LOCAL-PROJECTS. Select it and you should be
-fine.
+invoked by QUICKLISP-CLIENT:SYSTEM-NOT-FOUND. Note the restart called
+REGISTER-LOCAL-PROJECTS. Select it and you should be fine.
 
 Barium is known to work with at least SBCL and CCL. Other conforming,
 modern Common Lisp implementations should work as well, but are not
@@ -101,12 +101,21 @@ To run test programs:
    : (ql:quickload :barium-test)
    : (ba-test:test-menu)
 
-There are also standalone demo programs. Each of these needs to be
-started individually. Look in the =demo= subdirectory to see them.
+The test programs are written so they share a single event loop, so
+that many of them can be run side by side. There are also standalone
+demo programs. Each of these needs to be started individually, and
+they run by themselves in their own event loop. Look in the =demo=
+subdirectory to see them.
 
 To run a demo program:
    : (ql:quickload :barium-demo)
    : (ba-demo:bmi-calculator)
+
+Since demos are independent programs in their own right, you can
+easily build executables from them. See the =build-{sbcl,ccl}.sh=
+shell scripts. For example, after running =build-sbcl.sh= all demos
+will be built as SBCL executables. After this step, any demo can be
+invoked, e.g., =./molview.sbcl= will run =molview= on SBCL.
 
 * Known issues
 
@@ -131,7 +140,7 @@ debugger invoked on a FLOATING-POINT-INVALID-OPERATION in thread
 #+END_EXAMPLE
 
 A robust workaround is to disable float traps prior to executing
-barium code (this is SBCL-specific):
+Barium code (this is SBCL-specific):
 
 #+BEGIN_EXAMPLE
 (sb-int:set-floating-point-modes :traps nil)
@@ -162,6 +171,8 @@ work. However, there are a couple known issues:
 
 - Putting a periodically refreshing OpenGL scene on a different
   (non-visible) workspace might stall the event processing.
+
+- Performance regressions.
 
 At this point it is not the primary goal of Barium to be fully
 Wayland-compatible; issues will be debugged and fixed subject to
