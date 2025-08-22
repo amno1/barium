@@ -11,6 +11,7 @@
    #:test-transient-and-popup-window
    #:test-multiple-windows
    #:test-grid #:test-grid-2
+   #:test-menubar-and-popup
    #:test-container
    #:test-combobox
    #:test-fonts

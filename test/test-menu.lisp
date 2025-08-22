@@ -10,6 +10,7 @@
     ("Multiple windows" . test-multiple-windows-body)
     ("Grid" . test-grid-body)
     ("Grid 2" . test-grid-2-body)
+    ("Menu" . test-menubar-and-popup-body)
     ("Container" . test-container-body)
     ("Cairo" . test-cairo-body)
     ("Image" . test-cairo-image-body)

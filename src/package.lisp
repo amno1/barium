@@ -101,6 +101,8 @@
    #:combobox
    #:gl-area
    #:image
+   #:menu #:menu-item
+   #:menubar #:menubar-item
 
    ;; Special widget methods & vars
    ;; widget:
@@ -113,6 +115,9 @@
    #:raise
    #:close-window
    #:*destroy-on-close-p* #:*exit-on-close-p*
+   ;; menu:
+   #:make-menu-item
+   #:popup-menu
    ;; entry:
    #:get-value
    #:entry-convert-integer

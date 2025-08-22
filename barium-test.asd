@@ -16,6 +16,7 @@
              (:file "test-utils")
              (:file "window")
              (:file "grid")
+             (:file "menu")
              (:file "container")
              (:file "cairo")
              (:file "fonts")

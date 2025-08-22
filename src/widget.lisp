@@ -325,3 +325,10 @@
     (error "Invalid ungrab-input"))
   (pop (context-grabstack *context*))
   (update-input-grab))
+
+(defmethod get-toplevel-window ((w widget))
+  (if (subtypep (type-of w) 'window)
+      (if (popup-for w)
+          (get-toplevel-window (popup-for w))
+          w)
+      (get-toplevel-window (slot-value w 'parent))))

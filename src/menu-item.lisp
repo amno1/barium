@@ -1,0 +1,87 @@
+;;;; This file is part of the Barium toolkit.
+;;;; Copyright (C) 2025 Tom Szilagyi
+;;;; SPDX-License-Identifier: MIT
+
+(in-package #:barium)
+
+(defclass menu-item (label pointer-focus-receiver)
+  ((menu :initarg :menu :initform nil :documentation
+         "Cascading submenu opened by this item, or nil")
+   (sig :initarg :signal :initform nil :documentation
+        "Signal to emit on the toplevel window when this item is selected")
+   (icon :initarg :icon :initform nil :documentation
+         "Icon to display in front of this item, or nil")
+   (hotkey :initarg :hotkey :initform nil :documentation
+           "Hotkey for this item (display only), or nil")
+   (tick-fn :initarg :tick-fn :initform nil
+            :documentation
+            "Closure to evaluate when building the menu, or nil.
+If `tick-fn' is non-null and evaluates to t, this item will have
+a tick displayed in front of it. The closure is evaluated each
+time the menu is opened.")))
+
+(defmethod print-slots :after ((i menu-item) stream)
+  (with-slots (menu sig icon hotkey tick-fn) i
+    (format stream " MENU=~A SIG=~A ICON=~A HOTKEY=~A TICK-FN=~A"
+            menu sig icon hotkey tick-fn)))
+
+(defun make-menu-item (parent args)
+  (apply #'make-instance 'menu-item :parent parent args))
+
+(defmethod initialize-instance :around
+    ((i menu-item)
+     &rest args
+     &key parent (background :inherit)
+       (font (get-prop-value :ui.menu.font))
+       (text "menu-item") (padding 3) (x-align :left) (y-align :center)
+       event-flags)
+
+  (let ((evf (union event-flags '(:button-press-mask
+                                  :button-release-mask))))
+
+    (setf (getf args :font) font
+          (getf args :text) text
+          (getf args :padding) padding
+          (getf args :x-align) x-align
+          (getf args :y-align) y-align
+          (getf args :background) (resolve-background background parent)
+          (getf args :event-flags) evf)
+    (apply #'call-next-method i args)))
+
+(defmethod draw ((i menu-item))
+  (with-slots (font text padding width height x-align y-align has-pointer-focus) i
+    (let* ((area-color (if has-pointer-focus
+                           (get-prop-value :ui.menu.bg-selected)
+                           (widget-background i))))
+      (with-cairo (cr i)
+        ;; Clear background
+        (set-source-rgb cr area-color)
+        (cairo:paint cr)
+        ;; Render text
+        (select-font cr font)
+        (let* ((fex (cairo:font-extents cr))
+               (tex (cairo:text-extents cr text))
+               (text-x (text-x width tex x-align padding))
+               (text-y (text-y height fex tex y-align padding)))
+          (cairo:move-to cr text-x text-y)
+          (set-source-rgb cr (get-color i))
+          (cairo:show-text cr text))))))
+
+(defmethod focus-changed-hook ((i menu-item))
+  (redraw i))
+
+(defmethod on-event :before ((i menu-item) (e button-press-event))
+  (with-slots (menu sig) i
+    (with-slots (button) e
+      (when (= 1 button)
+        (format t "~&Menu item activated: ~A ~A~%" (get-text i) sig)
+        (if menu
+            (popup i menu :right)
+            (progn
+              (collapse i)
+              (when sig
+                (emit (get-toplevel-window i) sig))))))))
+
+(defmethod collapse ((i menu-item))
+  (with-slots (parent) i
+    (collapse parent)))

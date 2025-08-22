@@ -49,6 +49,10 @@
     ( :ui.listbox.font           :font
       ,(make-font :family "Liberation Sans" :size 18) )
     ( :ui.listbox.text-color     :color-rgb        #x101010 )
+    ( :ui.menu.font              :font
+      ,(make-font :family "Liberation Sans" :size 18) )
+    ( :ui.menu.background        :color-rgb        #xf0f0f0 )
+    ( :ui.menu.bg-selected       :color-rgb        #xa0c0ff )
     ( :ui.widget.background      :color-rgb        #xd9d9d9 )
     ))
 
