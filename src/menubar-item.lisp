@@ -7,7 +7,7 @@
 (defclass menubar-item (label pointer-focus-receiver)
   ((menu :initarg :menu :initform nil)
    (sig :initarg :signal :initform nil)
-   ))
+   (opened :initform nil)))
 
 (defmethod print-slots :after ((i menubar-item) stream)
   (with-slots (menu sig) i
@@ -39,8 +39,9 @@
     (apply #'call-next-method i args)))
 
 (defmethod draw ((i menubar-item))
-  (with-slots (font text padding width height x-align y-align has-pointer-focus) i
-    (let* ((area-color (if has-pointer-focus
+  (with-slots (font text padding width height x-align y-align
+               has-pointer-focus opened) i
+    (let* ((area-color (if (or has-pointer-focus opened)
                            (get-prop-value :ui.menu.bg-selected)
                            (widget-background i))))
       (with-cairo (cr i)
@@ -58,18 +59,36 @@
           (cairo:show-text cr text))))))
 
 (defmethod focus-changed-hook ((i menubar-item))
+  (with-slots (menu has-pointer-focus opened parent) i
+    (when (and has-pointer-focus
+               (not (null (menubar-opened parent)))
+               (not (eq i (menubar-opened parent))))
+      (collapse-down (menubar-opened parent))
+      (when menu
+        (setf opened (popup i menu :bottom)
+              (menubar-opened parent) i))))
   (redraw i))
 
 (defmethod on-event :before ((i menubar-item) (e button-press-event))
-  (with-slots (menu sig) i
+  (with-slots (menu sig opened parent) i
     (with-slots (button) e
       (when (= 1 button)
         (format t "~&Menubar item activated: ~A~%" (get-text i))
         (if menu
-            (popup i menu :bottom)
+            (setf opened (popup i menu :bottom)
+                  (menubar-opened parent) i)
             (when sig
               (emit (get-toplevel-window i) sig)))))))
 
-(defmethod collapse ((i menubar-item))
-  ;; No-op - collapse ends here!
-  )
+(defmethod collapse-up ((i menubar-item))
+  (with-slots (opened parent) i
+    (setf opened nil
+          (menubar-opened parent) nil))
+  (redraw i))
+
+(defmethod collapse-down ((i menubar-item))
+  (with-slots (opened) i
+    (when opened
+      (collapse-down opened)
+      (setf opened nil)))
+  (redraw i))

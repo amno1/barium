@@ -5,6 +5,7 @@
 (in-package #:barium)
 
 (defclass menu-item (label pointer-focus-receiver)
+  ;; Configuration
   ((menu :initarg :menu :initform nil :documentation
          "Cascading submenu opened by this item, or nil")
    (sig :initarg :signal :initform nil :documentation
@@ -18,7 +19,10 @@
             "Closure to evaluate when building the menu, or nil.
 If `tick-fn' is non-null and evaluates to t, this item will have
 a tick displayed in front of it. The closure is evaluated each
-time the menu is opened.")))
+time the menu is opened.")
+
+   ;; State
+   (opened :initform nil)))
 
 (defmethod print-slots :after ((i menu-item) stream)
   (with-slots (menu sig icon hotkey tick-fn) i
@@ -49,8 +53,9 @@ time the menu is opened.")))
     (apply #'call-next-method i args)))
 
 (defmethod draw ((i menu-item))
-  (with-slots (font text padding width height x-align y-align has-pointer-focus) i
-    (let* ((area-color (if has-pointer-focus
+  (with-slots (font text padding width height x-align y-align
+               has-pointer-focus opened) i
+    (let* ((area-color (if (or has-pointer-focus opened)
                            (get-prop-value :ui.menu.bg-selected)
                            (widget-background i))))
       (with-cairo (cr i)
@@ -68,20 +73,38 @@ time the menu is opened.")))
           (cairo:show-text cr text))))))
 
 (defmethod focus-changed-hook ((i menu-item))
+  (with-slots (menu has-pointer-focus opened parent) i
+    (when (and has-pointer-focus
+               (not (null (menu-opened parent)))
+               (not (eq i (menu-opened parent))))
+      (collapse-down (menu-opened parent))
+      (when menu
+        (setf opened (popup i menu :right)
+              (menu-opened parent) i))))
   (redraw i))
 
 (defmethod on-event :before ((i menu-item) (e button-press-event))
-  (with-slots (menu sig) i
+  (with-slots (menu sig opened parent) i
     (with-slots (button) e
       (when (= 1 button)
         (format t "~&Menu item activated: ~A ~A~%" (get-text i) sig)
         (if menu
-            (popup i menu :right)
+            (setf opened (popup i menu :right)
+                  (menu-opened parent) i)
             (progn
-              (collapse i)
+              (collapse-up i)
               (when sig
                 (emit (get-toplevel-window i) sig))))))))
 
-(defmethod collapse ((i menu-item))
-  (with-slots (parent) i
-    (collapse parent)))
+(defmethod collapse-up ((i menu-item))
+  (with-slots (parent opened) i
+    (collapse-up parent)
+    (setf opened nil))
+  (redraw i))
+
+(defmethod collapse-down ((i menu-item))
+  (with-slots (opened) i
+    (when opened
+      (collapse-down opened)
+      (setf opened nil)))
+  (redraw i))

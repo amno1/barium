@@ -6,7 +6,8 @@
 
 (defclass menu (window)
   ((parent-item :initform nil :initarg :parent-item)
-   (items :initarg :items)))
+   (items :initarg :items)
+   (opened :initform nil :accessor menu-opened)))
 
 (defmethod print-slots ((m menu) stream)
   (with-slots (parent-item items) m
@@ -40,10 +41,10 @@
       (grid-col-configure m 1 :min-size (widget-width parent-item)))
 
     (with-event (m button-press-event ())
-      (collapse m))
+      (collapse-up m))
 
     (with-event (m key-press-event ())
-      (collapse m))))
+      (collapse-up m))))
 
 (defun popup (w items attach)
   (with-slots (x y width height parent) w
@@ -61,10 +62,18 @@
 be specified by user code triggering a context popup."
   (with-objects ()
       ((m menu :items items :parent-item parent-item :popup-for w :x px :y py))
-    (show m)))
+    (show m)
+    m))
 
-(defmethod collapse ((m menu))
+(defmethod collapse-up ((m menu))
   (with-slots (parent-item) m
     (close-window m)
     (when parent-item
-      (collapse parent-item))))
+      (collapse-up parent-item))))
+
+(defmethod collapse-down ((m menu))
+  (with-slots (opened) m
+    (when opened
+      (collapse-down opened)
+      (setf opened nil))
+    (close-window m)))

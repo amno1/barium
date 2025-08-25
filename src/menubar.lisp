@@ -6,7 +6,7 @@
 
 (defclass menubar (container kbd-receiver pointer-focus-receiver)
   ((menu ::initarg :menu)
-   ))
+   (opened :initform nil :accessor menubar-opened)))
 
 (defmethod initialize-instance :around
     ((m menubar)
