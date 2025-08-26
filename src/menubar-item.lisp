@@ -7,12 +7,14 @@
 (defclass menubar-item (label pointer-focus-receiver)
   ((menu :initarg :menu :initform nil)
    (sig :initarg :signal :initform nil)
-   (opened :initform nil)))
+   (idx :initarg :idx :initform nil)
+   (opened :initform nil)
+   (focus-inhibit :initform nil :accessor menubar-item-focus-inhibit)))
 
 (defmethod print-slots :after ((i menubar-item) stream)
-  (with-slots (menu sig) i
-    (format stream " MENU=~A SIG=~A"
-            menu sig)))
+  (with-slots (idx menu sig) i
+    (format stream " IDX=~A MENU=~A SIG=~A"
+            idx menu sig)))
 
 (defun make-menubar-item (parent args)
   (apply #'make-instance 'menubar-item :parent parent args))
@@ -23,7 +25,7 @@
      &key parent (background :inherit)
        (font (get-prop-value :ui.menu.font))
        (text "menubar-item") (padding 5) (x-align :center) (y-align :center)
-       menu signal
+       menu signal idx
        event-flags)
 
   (let ((evf (union event-flags '(:button-press-mask
@@ -59,26 +61,32 @@
           (cairo:show-text cr text))))))
 
 (defmethod focus-changed-hook ((i menubar-item))
-  (with-slots (menu has-pointer-focus opened parent) i
+  (with-slots (menu has-pointer-focus focus-inhibit opened idx parent) i
     (when (and has-pointer-focus
+               (not focus-inhibit)
                (not (null (menubar-opened parent)))
                (not (eq i (menubar-opened parent))))
       (collapse-down (menubar-opened parent))
       (when menu
         (setf opened (popup i menu :bottom)
-              (menubar-opened parent) i))))
+              (menubar-opened parent) i)))
+    (set-focus-inhibit parent nil))
   (redraw i))
 
-(defmethod on-event :before ((i menubar-item) (e button-press-event))
+(defmethod activate ((i menubar-item))
   (with-slots (menu sig opened parent) i
-    (with-slots (button) e
-      (when (= 1 button)
-        (format t "~&Menubar item activated: ~A~%" (get-text i))
-        (if menu
-            (setf opened (popup i menu :bottom)
-                  (menubar-opened parent) i)
-            (when sig
-              (emit (get-toplevel-window i) sig)))))))
+    (if menu
+        (progn
+          (setf opened (popup i menu :bottom)
+                (menubar-opened parent) i)
+          (redraw i))
+        (when sig
+          (emit (get-toplevel-window i) sig)))))
+
+(defmethod on-event :before ((i menubar-item) (e button-press-event))
+  (with-slots (button) e
+    (when (= 1 button)
+      (activate i))))
 
 (defmethod collapse-up ((i menubar-item))
   (with-slots (opened parent) i
@@ -87,8 +95,9 @@
   (redraw i))
 
 (defmethod collapse-down ((i menubar-item))
-  (with-slots (opened) i
+  (with-slots (opened parent) i
     (when opened
       (collapse-down opened)
-      (setf opened nil)))
+      (setf opened nil
+            (menubar-opened parent) nil)))
   (redraw i))

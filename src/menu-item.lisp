@@ -21,7 +21,12 @@ If `tick-fn' is non-null and evaluates to t, this item will have
 a tick displayed in front of it. The closure is evaluated each
 time the menu is opened.")
 
-   ;; State
+   ;;; State
+   ;; Index of this item in the list of items
+   (idx :initarg :idx :initform nil)
+   ;; boolean showing whether item is currently active (selected)
+   (selected :initform nil)
+   ;; Currently open sub-menu for this item, or nil
    (opened :initform nil)))
 
 (defmethod print-slots :after ((i menu-item) stream)
@@ -38,7 +43,7 @@ time the menu is opened.")
      &key parent (background :inherit)
        (font (get-prop-value :ui.menu.font))
        (text "menu-item") (padding 3) (x-align :left) (y-align :center)
-       event-flags)
+       idx event-flags)
 
   (let ((evf (union event-flags '(:button-press-mask
                                   :button-release-mask))))
@@ -52,10 +57,14 @@ time the menu is opened.")
           (getf args :event-flags) evf)
     (apply #'call-next-method i args)))
 
+(defmethod set-selected ((i menu-item) value)
+  (with-slots (selected) i
+    (setf selected value))
+  (redraw i))
+
 (defmethod draw ((i menu-item))
-  (with-slots (font text padding width height x-align y-align
-               has-pointer-focus opened) i
-    (let* ((area-color (if (or has-pointer-focus opened)
+  (with-slots (font text padding width height x-align y-align selected) i
+    (let* ((area-color (if selected
                            (get-prop-value :ui.menu.bg-selected)
                            (widget-background i))))
       (with-cairo (cr i)
@@ -73,7 +82,9 @@ time the menu is opened.")
           (cairo:show-text cr text))))))
 
 (defmethod focus-changed-hook ((i menu-item))
-  (with-slots (menu has-pointer-focus opened parent) i
+  (with-slots (menu has-pointer-focus opened idx parent) i
+    (when has-pointer-focus
+      (setf (menu-sel-idx parent) idx))
     (when (and has-pointer-focus
                (not (null (menu-opened parent)))
                (not (eq i (menu-opened parent))))
@@ -83,18 +94,20 @@ time the menu is opened.")
               (menu-opened parent) i))))
   (redraw i))
 
+(defmethod activate ((i menu-item))
+  (with-slots (menu sig opened idx parent) i
+    (if menu
+        (setf opened (popup i menu :right)
+              (menu-opened parent) i)
+        (progn
+          (collapse-up i)
+          (when sig
+            (emit (get-toplevel-window i) sig))))))
+
 (defmethod on-event :before ((i menu-item) (e button-press-event))
-  (with-slots (menu sig opened parent) i
-    (with-slots (button) e
-      (when (= 1 button)
-        (format t "~&Menu item activated: ~A ~A~%" (get-text i) sig)
-        (if menu
-            (setf opened (popup i menu :right)
-                  (menu-opened parent) i)
-            (progn
-              (collapse-up i)
-              (when sig
-                (emit (get-toplevel-window i) sig))))))))
+  (with-slots (button) e
+    (when (= 1 button)
+      (activate i))))
 
 (defmethod collapse-up ((i menu-item))
   (with-slots (parent opened) i

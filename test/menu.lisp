@@ -34,7 +34,10 @@
                   (:text "Glue")
                   (:text "Keyboard")))
           (:text "Windows" :menu ,menu2)
-          (:text "Help" :signal :menu-help))))
+          (:text "Help"
+           :menu ((:text "User Guide")
+                  (:text "Shortcuts")
+                  (:text "About"))))))
 
       ((win window :width 500 :height 300 :title "menubar-and-popup | Barium test")
 

@@ -5,8 +5,16 @@
 (in-package #:barium)
 
 (defclass menu (window)
+  ;; The widget (menubar-item or menu-item) that opened us;
+  ;; nil in case of a context popup
   ((parent-item :initform nil :initarg :parent-item)
+   ;; List of menu-item descriptors
    (items :initarg :items)
+   ;; List of menu-item widgets
+   (widgets :initform nil)
+   ;; Index of currently selected item, or nil
+   (sel-idx :initform nil :accessor menu-sel-idx)
+   ;; Currently open cascading sub-menu, if any, or nil
    (opened :initform nil :accessor menu-opened)))
 
 (defmethod print-slots ((m menu) stream)
@@ -31,20 +39,68 @@
     ((m menu)
      &key)
 
-  (with-slots (items parent-item) m
+  (with-slots (items widgets parent-item) m
     (loop for i in items
-          for n = 1 then (1+ n)
-          do (let ((w (make-menu-item m i)))
-               (grid-attach w n 1)))
+          for n = 0 then (1+ n)
+          do (let ((w (make-menu-item m (append i (list :idx n)))))
+               (push w widgets)
+               (grid-attach w (1+ n) 1)))
+    (setf widgets (nreverse widgets))
 
     (when parent-item
-      (grid-col-configure m 1 :min-size (widget-width parent-item)))
+      (grid-col-configure m 1 :min-size (widget-width parent-item)))))
 
-    (with-event (m button-press-event ())
-      (collapse-up m))
+(defmethod (setf menu-sel-idx) (new-sel-idx (m menu))
+  (with-slots (sel-idx widgets) m
+    (when (not (equal new-sel-idx sel-idx))
+      (when sel-idx
+        (set-selected (nth sel-idx widgets) nil))
+      (setf sel-idx new-sel-idx)
+      (set-selected (nth sel-idx widgets) t))))
 
-    (with-event (m key-press-event ())
-      (collapse-up m))))
+(defmethod get-menubar ((m menu))
+  (with-slots (parent-item) m
+    (when parent-item
+      (if (subtypep (type-of parent-item) 'menubar-item)
+          (widget-parent parent-item)
+          (get-menubar (widget-parent parent-item))))))
+
+(defmethod on-event :before ((m menu) (e button-press-event))
+  (collapse-up m))
+
+(defmethod on-event :before ((m menu) (e key-press-event))
+  (with-slots (sel-idx items widgets parent-item) m
+    (with-slots (state keycode keysym text) e
+      (cond
+        ((eq keysym :escape)
+         (collapse-up m))
+        ((or (eq keysym :space) (eq keysym :return))
+         (when sel-idx
+           (activate (nth sel-idx widgets))))
+        ((eq keysym :up)
+         (let ((new-idx (if (and sel-idx (> sel-idx 0))
+                            (1- sel-idx)
+                            (1- (length widgets)))))
+           (setf (menu-sel-idx m) new-idx)))
+        ((eq keysym :down)
+         (let ((new-idx (if (and sel-idx (< sel-idx (1- (length widgets))))
+                            (1+ sel-idx)
+                            0)))
+           (setf (menu-sel-idx m) new-idx)))
+        ((eq keysym :left)
+         (when parent-item
+           (if (subtypep (type-of parent-item) 'menu-item)
+               (collapse-down parent-item)
+               (select-prev (widget-parent parent-item)))))
+        ((eq keysym :right)
+         (if (and sel-idx (getf (nth sel-idx items) :menu))
+             (activate (nth sel-idx widgets))
+             (let ((menubar (get-menubar m)))
+               (when menubar
+                 (select-next menubar)))))
+        (t
+         (format t "~&Menu key-press: state=~S keycode=~S keysym=~S text=~S~%"
+                 state keycode keysym text))))))
 
 (defun popup (w items attach)
   (with-slots (x y width height parent) w

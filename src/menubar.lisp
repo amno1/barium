@@ -5,7 +5,8 @@
 (in-package #:barium)
 
 (defclass menubar (container kbd-receiver pointer-focus-receiver)
-  ((menu ::initarg :menu)
+  ((items :initarg :menu)
+   (widgets :initform nil)
    (opened :initform nil :accessor menubar-opened)))
 
 (defmethod initialize-instance :around
@@ -19,8 +20,41 @@
 (defmethod initialize-instance :after
     ((m menubar)
      &key)
-  (with-slots (menu) m
-    (loop for i in menu
-          for n = 1 then (1+ n)
-          do (let ((w (make-menubar-item m i)))
-               (grid-attach w 1 n)))))
+  (with-slots (items widgets) m
+    (loop for i in items
+          for n = 0 then (1+ n)
+          do (let ((w (make-menubar-item m (append i (list :idx n)))))
+               (push w widgets)
+               (grid-attach w 1 (1+ n))))
+    (setf widgets (nreverse widgets))))
+
+(defmethod select-prev ((m menubar))
+  (with-slots (opened widgets) m
+    (when opened
+      (with-slots (idx) opened
+        (set-focus-inhibit m t)
+        (collapse-down opened)
+        (let ((w (if (> idx 0)
+                     (nth (1- idx) widgets)
+                     (nth (1- (length widgets)) widgets))))
+          (activate w))))))
+          ;; FIXME schedule (set-focus-inhibit m nil) after event loop completes
+          ;; in case pointer was *not* over menubar-item
+
+(defmethod select-next ((m menubar))
+  (with-slots (opened widgets) m
+    (when opened
+      (with-slots (idx) opened
+        (set-focus-inhibit m t)
+        (collapse-down opened)
+        (let ((w (if (< idx (1- (length widgets)))
+                     (nth (1+ idx) widgets)
+                     (nth 0 widgets))))
+          (activate w))))))
+          ;; FIXME schedule (set-focus-inhibit m nil) after event loop completes
+          ;; in case pointer was *not* over menubar-item
+
+(defmethod set-focus-inhibit ((m menubar) value)
+  (with-slots (widgets) m
+    (dolist (w widgets)
+      (setf (menubar-item-focus-inhibit w) value))))
