@@ -8,6 +8,9 @@
   ((menu :initarg :menu :initform nil)
    (sig :initarg :signal :initform nil)
    (idx :initarg :idx :initform nil)
+   (accel-key :initform nil)
+   (accel-pos :initform nil)
+   (show-accel :initform nil)
    (opened :initform nil)
    (focus-inhibit :initform nil :accessor menubar-item-focus-inhibit)))
 
@@ -40,9 +43,28 @@
           (getf args :event-flags) evf)
     (apply #'call-next-method i args)))
 
+(defmethod initialize-instance :after
+    ((m menubar-item)
+     &key)
+  (with-slots (text accel-key accel-pos) m
+    (setf accel-pos (position #\& text)
+          text (remove #\& text :count 1))
+    (when accel-pos
+      (setf accel-key (char-downcase (char text accel-pos)))))
+  (update-base-size m)
+
+  (let ((win (get-toplevel-window m)))
+    (with-slots (show-accel) m
+      (with-signal win :show-menu-accelerators
+        (setf show-accel t)
+        (redraw m))
+      (with-signal win :hide-menu-accelerators
+        (setf show-accel nil)
+        (redraw m)))))
+
 (defmethod draw ((i menubar-item))
   (with-slots (font text padding width height x-align y-align
-               has-pointer-focus opened) i
+               has-pointer-focus opened show-accel accel-pos) i
     (let* ((area-color (if (or has-pointer-focus opened)
                            (get-prop-value :ui.menu.bg-selected)
                            (widget-background i))))
@@ -58,7 +80,17 @@
                (text-y (text-y height fex tex y-align padding)))
           (cairo:move-to cr text-x text-y)
           (set-source-rgb cr (get-color i))
-          (cairo:show-text cr text))))))
+          (cairo:show-text cr text)
+          (when (and accel-pos show-accel)
+            ;; Render accelerator mark
+            (let* ((dx1 (line-width cr (subseq text 0 accel-pos)))
+                   (dx2 (line-width cr (subseq text 0 (1+ accel-pos))))
+                   (ty (+ text-y 2)))
+              (set-source-rgb cr (get-prop-value :ui.accelerator.color))
+              (cairo:set-line-width cr 1.5)
+              (cairo:move-to cr (+ text-x dx1) ty)
+              (cairo:line-to cr (+ text-x dx2) ty)
+              (cairo:stroke-path cr))))))))
 
 (defmethod focus-changed-hook ((i menubar-item))
   (with-slots (menu has-pointer-focus focus-inhibit opened idx parent) i

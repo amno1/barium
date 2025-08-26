@@ -9,6 +9,9 @@
 (defun our-symbol-from-keyword (sym)
   (find-symbol (subseq (format nil "~s" sym) 1) 'xlib))
 
+(defun charcode-keysym (ch)
+  (foreign-enum-keyword 'x-keysym-value ch :errorp nil))
+
 ;;;; Functions prefixed with '%' (e.g., %query-tree) have a wrapping
 ;;;; counterpart without the prefix.  The prefixed symbols should
 ;;;; never be used externally to this package!
@@ -1560,8 +1563,7 @@
                               (foreign-string-to-lisp buffer))))
           (value (mem-ref keysym :uint32)))
       (values (if (zerop (length string)) nil string)
-              (or (foreign-enum-keyword 'x-keysym-value value :errorp nil)
-                  value)))))
+              (or (charcode-keysym value) value)))))
 
 ;; XmbLookupString
 
@@ -1823,8 +1825,7 @@
                               (foreign-string-to-lisp buffer :encoding :latin1))))
           (value (mem-ref keysym :uint32)))
       (values (if (zerop (length string)) nil string)
-              (or (foreign-enum-keyword 'x-keysym-value value :errorp nil)
-                  value)))))
+              (or (charcode-keysym value) value)))))
 
 ;;;; Determining the Appropriate Visual Type
 ;;;; ---------------------------------------

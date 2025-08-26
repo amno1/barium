@@ -15,6 +15,7 @@
    ;; types
    #:drawable #:visual-info
    ;; functions
+   #:charcode-keysym
    #:visual-info-decompose
    #:open-display #:close-display #:with-current-display
    #:default-screen #:default-root-window #:default-depth

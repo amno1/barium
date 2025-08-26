@@ -212,13 +212,12 @@ validation may want to force the user to go back and continue editing."
                        ,@body)))
 
 (defmethod dispatch-key ((arb kbd-arbiter) (e key-press-event))
-  ;;(format t "~&dispatch KP: ~A~%" e)
   (with-slots (state keysym) e
     (when (and (null state) (or (eq keysym :alt-l) (eq keysym :alt-r)))
-      ;;(format t "Show menu accelerators~%")
+      (emit arb :show-menu-accelerators)
       (return-from dispatch-key t))
 
-    ;;(format t "Hide menu accelerators~%")
+    (emit arb :hide-menu-accelerators)
     (with-slots ((regs kbd-registered-keys)) arb
       (let* ((spec-key (append state (list keysym)))
              (funs (gethash spec-key regs)))
@@ -235,5 +234,5 @@ validation may want to force the user to go back and continue editing."
   (with-slots (state keysym) e
     (when (and (equal state '(:alt))
                (or (eq keysym :alt-l) (eq keysym :alt-r)))
-      ;;(format t "Hide menu accelerators~%")
+      (emit arb :hide-menu-accelerators)
       t)))

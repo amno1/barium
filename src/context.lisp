@@ -28,6 +28,7 @@
 ;; potentially augmented by client application-specific files.
 (defun default-props ()
   `(;; Key                       Type              Initial/Default
+    ( :ui.accelerator.color      :color-rgb        #xd80000 )
     ( :ui.button.font            :font
       ,(make-font :family "Liberation Sans" :size 20) )
     ( :ui.button.text-color      :color-rgb        #x000000 )

@@ -12,6 +12,8 @@
    (items :initarg :items)
    ;; List of menu-item widgets
    (widgets :initform nil)
+   ;; Hash table of accelerator key bindings: keysym -> widget
+   (accels :initform (make-hash-table :test 'eq))
    ;; Index of currently selected item, or nil
    (sel-idx :initform nil :accessor menu-sel-idx)
    ;; Currently open cascading sub-menu, if any, or nil
@@ -39,11 +41,20 @@
     ((m menu)
      &key)
 
-  (with-slots (items widgets parent-item) m
+  (with-slots (items widgets accels parent-item) m
     (loop for i in items
           for n = 0 then (1+ n)
           do (let ((w (make-menu-item m (append i (list :idx n)))))
                (push w widgets)
+               (with-slots (accel-key) w
+                 (when accel-key
+                   (let* ((keysym (xlib:charcode-keysym (char-code accel-key))))
+                     (when keysym
+                       (when (gethash keysym accels)
+                         (format *error-output*
+                                 "Warning: duplicate menu accelerator ~S~%"
+                                 keysym))
+                       (setf (gethash keysym accels) w)))))
                (grid-attach w (1+ n) 1)))
     (setf widgets (nreverse widgets))
 
@@ -69,7 +80,7 @@
   (collapse-up m))
 
 (defmethod on-event :before ((m menu) (e key-press-event))
-  (with-slots (sel-idx items widgets parent-item) m
+  (with-slots (sel-idx items widgets accels parent-item) m
     (with-slots (state keycode keysym text) e
       (cond
         ((eq keysym :escape)
@@ -98,9 +109,11 @@
              (let ((menubar (get-menubar m)))
                (when menubar
                  (select-next menubar)))))
-        (t
-         (format t "~&Menu key-press: state=~S keycode=~S keysym=~S text=~S~%"
-                 state keycode keysym text))))))
+        (t (let ((aw (gethash keysym accels)))
+             (when aw
+               (with-slots (idx) aw
+                 (setf (menu-sel-idx m) idx))
+               (activate aw))))))))
 
 (defun popup (w items attach)
   (with-slots (x y width height parent) w

@@ -4,7 +4,7 @@
 
 (in-package #:barium)
 
-(defclass menubar (container kbd-receiver pointer-focus-receiver)
+(defclass menubar (container)
   ((items :initarg :menu)
    (widgets :initform nil)
    (opened :initform nil :accessor menubar-opened)))
@@ -20,11 +20,18 @@
 (defmethod initialize-instance :after
     ((m menubar)
      &key)
-  (with-slots (items widgets) m
+  (with-slots (items widgets parent) m
     (loop for i in items
           for n = 0 then (1+ n)
           do (let ((w (make-menubar-item m (append i (list :idx n)))))
                (push w widgets)
+               (with-slots (accel-key) w
+                 (when accel-key
+                   (let* ((keysym (xlib:charcode-keysym (char-code accel-key)))
+                          (key-spec (if keysym (list :alt keysym))))
+                     (when key-spec
+                       (with-registered-key parent key-spec k
+                         (activate w))))))
                (grid-attach w 1 (1+ n))))
     (setf widgets (nreverse widgets))))
 
