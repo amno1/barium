@@ -118,6 +118,8 @@
    ;; menu:
    #:make-menu-item
    #:popup-menu
+   #:bind-context-menu
+   #:bind-hotkey-signals
    ;; entry:
    #:get-value
    #:entry-convert-integer
@@ -171,6 +173,8 @@
    #:popup-choice-dialog
 
    ;; Utils
+   #:instance-of
+   #:reader-fn
    #:with-multi-accessors
    #:clamp
    #:get-prop-value

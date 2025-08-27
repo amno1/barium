@@ -24,7 +24,7 @@
 
 (defun test-image-path (image-name)
   (merge-pathnames
-   (make-pathname :directory '(:relative "test")
+   (make-pathname :directory '(:relative "test" "images")
                   :name image-name :type "png")
    (asdf:system-source-directory :barium-test)))
 

@@ -128,6 +128,9 @@
   (x cairo-double)
   (y cairo-double))
 
+(defcfun ("cairo_new_sub_path" new-sub-path) :void
+  (cr context))
+
 (defcfun ("cairo_arc" arc) :void
   (cr context)
   (xc cairo-double)

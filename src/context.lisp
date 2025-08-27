@@ -54,6 +54,8 @@
       ,(make-font :family "Liberation Sans" :size 18) )
     ( :ui.menu.background        :color-rgb        #xf0f0f0 )
     ( :ui.menu.bg-selected       :color-rgb        #xa0c0ff )
+    ( :ui.menu.hotkey.color      :color-rgb        #x004800 )
+    ( :ui.menu.icon.size         :integer                24 )
     ( :ui.widget.background      :color-rgb        #xd9d9d9 )
     ))
 

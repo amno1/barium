@@ -52,13 +52,13 @@
                      (when keysym
                        (when (gethash keysym accels)
                          (format *error-output*
-                                 "Warning: duplicate menu accelerator ~S~%"
+                                 "~&Warning: duplicate menu accelerator ~S~%"
                                  keysym))
                        (setf (gethash keysym accels) w)))))
                (grid-attach w (1+ n) 1)))
     (setf widgets (nreverse widgets))
 
-    (when parent-item
+    (when (and parent-item (instance-of menubar-item parent-item))
       (grid-col-configure m 1 :min-size (widget-width parent-item)))))
 
 (defmethod (setf menu-sel-idx) (new-sel-idx (m menu))
@@ -72,7 +72,7 @@
 (defmethod get-menubar ((m menu))
   (with-slots (parent-item) m
     (when parent-item
-      (if (subtypep (type-of parent-item) 'menubar-item)
+      (if (instance-of menubar-item parent-item)
           (widget-parent parent-item)
           (get-menubar (widget-parent parent-item))))))
 
@@ -100,7 +100,7 @@
            (setf (menu-sel-idx m) new-idx)))
         ((eq keysym :left)
          (when parent-item
-           (if (subtypep (type-of parent-item) 'menu-item)
+           (if (instance-of menu-item parent-item)
                (collapse-down parent-item)
                (select-prev (widget-parent parent-item)))))
         ((eq keysym :right)
@@ -133,6 +133,40 @@ be specified by user code triggering a context popup."
       ((m menu :items items :parent-item parent-item :popup-for w :x px :y py))
     (show m)
     m))
+
+(defmethod bind-context-menu ((w widget) items &optional mods)
+  "Bind a popup menu with items to right-click event on `w', optionally
+with the given modifier keys, e.g. '(:shift :control :alt)."
+  (with-event (w button-press-event (button state x y))
+    (when (and (= 3 button) (equal state mods))
+      (popup-menu w x y items))))
+
+(defun bind-hotkey-signals (win items)
+  "Bind the hotkeys defined in the menu `items' to global hotkey
+handlers emitting the corresponding menu item signals on `win'.
+N.B.: Must be called manually, because making it part of an
+initialize-instance would cause multiple registrations in case
+of shared menu structure."
+  (let (bindings)
+    (labels
+        ((collect (items)
+           (loop for i in items
+                 do (let ((menu (getf i :menu))
+                          (hotkey (getf i :hotkey))
+                          (sig (getf i :signal)))
+                      (if menu
+                          (collect menu)
+                          (when hotkey
+                            (push (list hotkey sig) bindings)))))))
+      (collect items))
+    (setf bindings (delete-duplicates bindings :test #'equal))
+    (loop for (ks sig) in bindings do
+      (if (null sig)
+          (format *error-output*
+                  "~&Warning: ignoring menu hotkey ~A without signal~%" ks)
+          (let ((s sig))
+            (with-registered-key win ks key
+              (emit win s)))))))
 
 (defmethod collapse-up ((m menu))
   (with-slots (parent-item) m

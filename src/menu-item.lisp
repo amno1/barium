@@ -13,13 +13,23 @@
    (icon :initarg :icon :initform nil :documentation
          "Icon to display in front of this item, or nil")
    (hotkey :initarg :hotkey :initform nil :documentation
-           "Hotkey for this item (display only), or nil")
+           "Hotkey for this item, or nil")
    (tick-fn :initarg :tick-fn :initform nil
             :documentation
             "Closure to evaluate when building the menu, or nil.
-If `tick-fn' is non-null and evaluates to t, this item will have
-a tick displayed in front of it. The closure is evaluated each
+If `tick-fn' is non-null, this item will have a tick box; if `tick-fn'
+evaluates to t, the box will be ticked. The closure is evaluated each
 time the menu is opened.")
+   (radio-fn :initarg :radio-fn :initform nil
+             :documentation
+             "Closure to evaluate when building the menu, or nil.
+If `radio-fn' is non-null and evaluates to the value of `radio-value',
+this item will have a radio selector displayed. The closure is
+evaluated each time the menu is opened.")
+   (radio-value :initarg :radio-value :initform nil
+                :documentation
+                "For radio items (non-null `radio-fn'), this slot
+holds the value `radio-fn' must return for the item to be selected.")
 
    ;;; State
    ;; Index of this item in the list of items
@@ -46,8 +56,7 @@ time the menu is opened.")
      &rest args
      &key parent (background :inherit)
        (font (get-prop-value :ui.menu.font))
-       (text "menu-item") (padding 3) (x-align :left) (y-align :center)
-       idx event-flags)
+       (text "menu-item") (padding 3) event-flags)
 
   (let ((evf (union event-flags '(:button-press-mask
                                   :button-release-mask))))
@@ -55,8 +64,8 @@ time the menu is opened.")
     (setf (getf args :font) font
           (getf args :text) text
           (getf args :padding) padding
-          (getf args :x-align) x-align
-          (getf args :y-align) y-align
+          (getf args :x-align) :left
+          (getf args :y-align) :middle
           (getf args :background) (resolve-background background parent)
           (getf args :event-flags) evf)
     (apply #'call-next-method i args)))
@@ -71,17 +80,40 @@ time the menu is opened.")
       (setf accel-key (char-downcase (char text accel-pos)))))
   (update-base-size m))
 
+(defmethod update-base-size ((m menu-item))
+  (with-slots (font text padding menu hotkey) m
+    (with-cairo (cr m)
+      (select-font cr font)
+      (let* ((is (get-prop-value :ui.menu.icon.size))
+             (text-width (line-width cr text))
+             (hotkey-txt (keyspec-to-str hotkey))
+             (hotkey-width (if hotkey
+                               (+ (* 2 padding) (line-width cr hotkey-txt))
+                               0))
+             (fex (cairo:font-extents cr))
+             (row-height (cairo:font-extents-height fex))
+             (arrow-width (if menu row-height 0))
+             (extra-right-pad 12)
+             (base-width (+ is extra-right-pad (* 2 padding) text-width
+                            (max hotkey-width arrow-width)))
+             (base-height (max (+ (* 2 padding) row-height)
+                               (+ is (* 2 1.5)))))
+        (set-base-size m base-width base-height))))
+  (redraw m))
+
 (defmethod set-selected ((i menu-item) value)
   (with-slots (selected) i
     (setf selected value))
   (redraw i))
 
 (defmethod draw ((i menu-item))
-  (with-slots (font text padding width height x-align y-align selected
-               accel-pos) i
+  (with-slots (font text padding width height menu icon hotkey
+               tick-fn radio-fn radio-value selected accel-pos) i
     (let* ((area-color (if selected
                            (get-prop-value :ui.menu.bg-selected)
-                           (widget-background i))))
+                           (widget-background i)))
+           (is (get-prop-value :ui.menu.icon.size))
+           (tick-size (- is 4)))
       (with-cairo (cr i)
         ;; Clear background
         (set-source-rgb cr area-color)
@@ -89,9 +121,10 @@ time the menu is opened.")
         ;; Render text
         (select-font cr font)
         (let* ((fex (cairo:font-extents cr))
+               (rh (cairo:font-extents-height fex))
                (tex (cairo:text-extents cr text))
-               (text-x (text-x width tex x-align padding))
-               (text-y (text-y height fex tex y-align padding)))
+               (text-x (+ is padding))
+               (text-y (text-y height fex tex :middle padding)))
           (cairo:move-to cr text-x text-y)
           (set-source-rgb cr (get-color i))
           (cairo:show-text cr text)
@@ -104,7 +137,35 @@ time the menu is opened.")
               (cairo:set-line-width cr 1.5)
               (cairo:move-to cr (+ text-x dx1) ty)
               (cairo:line-to cr (+ text-x dx2) ty)
-              (cairo:stroke-path cr))))))))
+              (cairo:stroke-path cr)))
+          ;; Render right-arrow for cascading submenu, or hotkey
+          (cond
+            (menu
+             (let ((ay (/ (- height rh) 2)))
+               (draw-figure cr (- width rh) ay rh rh #x000000 :arrow-right)))
+            (hotkey
+             (let* ((hotkey-txt (keyspec-to-str hotkey))
+                    (tw (line-width cr hotkey-txt)))
+               (cairo:move-to cr (- width (* 2 padding) tw) text-y)
+               (set-source-rgb cr (get-prop-value :ui.menu.hotkey.color))
+               (cairo:show-text cr hotkey-txt))))
+          ;; Render icon, tick-box or radio selector
+          (cond
+            (icon
+             (let ((iw (get-width icon))
+                   (ih (get-height icon)))
+               (cairo:scale cr (/ is iw) (/ is ih))
+               (cairo:set-source-surface cr (get-surface icon)
+                                         (* 1 (/ iw is)) (* 2 (/ ih is))))
+             (cairo:paint cr))
+            (tick-fn
+             (let ((fig (if (funcall tick-fn) :box-ticked :box-unticked)))
+               (draw-figure cr 2.5 2.5 tick-size tick-size #x000000 fig)))
+            (radio-fn
+             (let ((fig (if (equal (funcall radio-fn) radio-value)
+                            :radio-selected
+                            :radio-unselected)))
+               (draw-figure cr 2.5 2.5 tick-size tick-size #x000000 fig)))))))))
 
 (defmethod focus-changed-hook ((i menu-item))
   (with-slots (menu has-pointer-focus opened idx parent) i

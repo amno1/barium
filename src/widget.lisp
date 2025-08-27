@@ -327,7 +327,7 @@
   (update-input-grab))
 
 (defmethod get-toplevel-window ((w widget))
-  (if (subtypep (type-of w) 'window)
+  (if (instance-of window w)
       (if (popup-for w)
           (get-toplevel-window (popup-for w))
           w)

@@ -15,7 +15,7 @@
    (has-kbd-focus :initform nil :reader has-kbd-focus)))
 
 (defun get-arbiter (obj)
-  (if (subtypep (type-of obj) 'kbd-arbiter)
+  (if (instance-of kbd-arbiter obj)
       obj
       (get-arbiter (slot-value obj 'parent))))
 

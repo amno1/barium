@@ -6,6 +6,13 @@
 
 ;; Helper macros/functions
 
+(defmacro instance-of (class instance)
+  "Return T iff `instance' is a (direct or derived) instance of `class'"
+  `(subtypep (type-of ,instance) ',class))
+
+(defmacro reader-fn (var)
+  `(lambda () ,var))
+
 (defmacro with-multi-accessors (entries &body body)
   (if entries
       (destructuring-bind (var accessor instance) (car entries)
@@ -28,6 +35,10 @@
         collecting (subseq str start finish)
         until (null finish)))
 
+(defun strjoin (tokens delim)
+  (let ((fmt (format nil "~~{~~A~~^~A~~}" delim)))
+    (format nil fmt tokens)))
+
 (defmacro clamp (minimum value maximum)
   "Clamp value to range between minimum and maximum"
   `(max ,minimum (min ,value ,maximum)))
@@ -39,6 +50,26 @@ are not present in the list of indices."
         for i = 0 then (1+ i)
         unless (member i indices) collect item))
 
+;; key-spec, ex.: '(:control :alt :x)
+;; N.B. capitals: '(:shift :control :capital-x)
+(defun keyspec-to-str (ks)
+  "Convert a key-spec list to human readable form."
+  (strjoin
+   (mapcar
+    #'(lambda (sym)
+        (case sym
+          (:shift "S")
+          (:control "C")
+          (:alt "A")
+          (t (let* ((s1 (format nil "~A" sym))
+                    (s2 (if (equal (search "CAPITAL-" s1) 0)
+                            (subseq s1 8)
+                            s1)))
+               (if (< (length s2) 2)
+                   (string-downcase s2)
+                   (string-capitalize s2))))))
+    ks)
+   "-"))
 
 ;; Colors as 24-bit RGB or 32-bit RGBA integers (conveniently specified in hex)
 
@@ -304,4 +335,36 @@ x, y, width and height, with the specified color."
        (cairo:move-to cr (+ x (* width 2/3)) mid-y)
        (cairo:rel-line-to cr (* width -1/3) (* height -1/4))
        (cairo:rel-line-to cr 0 (* height 1/2))
+       (cairo:fill-path cr))
+      (:box-unticked
+       (cairo:set-line-width cr 1)
+       (cairo:rectangle cr x y width height)
+       (cairo:stroke-path cr))
+      (:box-ticked
+       (cairo:set-line-width cr 1)
+       (cairo:rectangle cr x y width height)
+       (cairo:stroke-path cr)
+       (cairo:set-line-width cr 2)
+       (cairo:move-to cr (+ x (* width 1/4)) (* height 2/3))
+       (cairo:rel-line-to cr (* width 1/4) (* height 1/5))
+       (cairo:rel-line-to cr (* width 1/4) (* height -1/2))
+       (cairo:stroke-path cr))
+      (:radio-unselected
+       (incf mid-x 0.5)
+       (incf mid-y 0.5)
+       (cairo:set-line-width cr 1)
+       (cairo:new-sub-path cr)
+       (cairo:arc cr mid-x mid-y (* (min width height) 0.3) 0 (* 2 pi))
+       (set-source-rgb cr #x505050)
+       (cairo:stroke-path cr))
+      (:radio-selected
+       (incf mid-x 0.5)
+       (incf mid-y 0.5)
+       (cairo:set-line-width cr 1)
+       (cairo:new-sub-path cr)
+       (cairo:arc cr mid-x mid-y (* (min width height) 0.3) 0 (* 2 pi))
+       (set-source-rgb cr #x505050)
+       (cairo:stroke-path cr)
+       (set-source-rgb cr color)
+       (cairo:arc cr mid-x mid-y (* (min width height) 0.2) 0 (* 2 pi))
        (cairo:fill-path cr)))))

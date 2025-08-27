@@ -81,7 +81,7 @@
    #:scale #:translate #:rotate
    #:move-to #:line-to #:rel-move-to #:rel-line-to
    #:arc #:arc-negative #:rectangle
-   #:close-path
+   #:new-sub-path #:close-path
    #:paint #:paint-with-alpha
    #:stroke-path #:stroke-preserve #:fill-path #:fill-preserve
    #:select-font-face

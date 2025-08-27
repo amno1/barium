@@ -7,6 +7,10 @@
 (defclass menubar-item (label pointer-focus-receiver)
   ((menu :initarg :menu :initform nil)
    (sig :initarg :signal :initform nil)
+
+   ;; Ignored, present to allow using the same list of items for menu & menubar
+   (icon :initarg :icon :initform nil)
+
    (idx :initarg :idx :initform nil)
    (accel-key :initform nil)
    (accel-pos :initform nil)
