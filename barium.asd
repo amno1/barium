@@ -39,6 +39,7 @@
      (:file "container")
      (:file "canvas")
      (:file "window")
+     (:file "separator")
      (:file "label")
      (:file "button")
      (:file "checkbutton")

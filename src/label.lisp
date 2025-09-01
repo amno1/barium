@@ -23,11 +23,9 @@
        (font (get-prop-value :ui.label.font))
        (color (get-prop-value :ui.label.text-color))
        (text "label") (padding 0)
-       base-width base-height (x-align :left) (y-align :middle))
+       (x-align :left) (y-align :middle))
 
-  (setf (getf args :base-width) base-width
-        (getf args :base-height) base-height
-        (getf args :font) font
+  (setf (getf args :font) font
         (getf args :color) color
         (getf args :text) text
         (getf args :padding) padding

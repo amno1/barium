@@ -43,19 +43,26 @@
 
   (with-slots (items widgets accels parent-item) m
     (loop for i in items
-          for n = 0 then (1+ n)
-          do (let ((w (make-menu-item m (append i (list :idx n)))))
-               (push w widgets)
-               (with-slots (accel-key) w
-                 (when accel-key
-                   (let* ((keysym (xlib:charcode-keysym (char-code accel-key))))
-                     (when keysym
-                       (when (gethash keysym accels)
-                         (format *error-output*
-                                 "~&Warning: duplicate menu accelerator ~S~%"
-                                 keysym))
-                       (setf (gethash keysym accels) w)))))
-               (grid-attach w (1+ n) 1)))
+          for row = 1 then (1+ row)
+          for n = 0 then (if (eq i :separator) n (1+ n))
+          do (case i
+               (:separator
+                (let ((sep (make-instance 'separator
+                                          :parent m :color #x808080 :height 1)))
+                  (grid-attach sep row 1)))
+               (t
+                (let ((w (make-menu-item m (append i (list :idx n)))))
+                  (push w widgets)
+                  (with-slots (accel-key) w
+                    (when accel-key
+                      (let* ((keysym (xlib:charcode-keysym (char-code accel-key))))
+                        (when keysym
+                          (when (gethash keysym accels)
+                            (format *error-output*
+                                    "~&Warning: duplicate menu accelerator ~S~%"
+                                    keysym))
+                          (setf (gethash keysym accels) w)))))
+                  (grid-attach w row 1)))))
     (setf widgets (nreverse widgets))
 
     (when (and parent-item (instance-of menubar-item parent-item))
@@ -104,7 +111,7 @@
                (collapse-down parent-item)
                (select-prev (widget-parent parent-item)))))
         ((eq keysym :right)
-         (if (and sel-idx (getf (nth sel-idx items) :menu))
+         (if (and sel-idx (getf (nth sel-idx (remove :separator items)) :menu))
              (activate (nth sel-idx widgets))
              (let ((menubar (get-menubar m)))
                (when menubar
@@ -151,13 +158,14 @@ of shared menu structure."
     (labels
         ((collect (items)
            (loop for i in items
-                 do (let ((menu (getf i :menu))
-                          (hotkey (getf i :hotkey))
-                          (sig (getf i :signal)))
-                      (if menu
-                          (collect menu)
-                          (when hotkey
-                            (push (list hotkey sig) bindings)))))))
+                 do (unless (eq i :separator)
+                      (let ((menu (getf i :menu))
+                            (hotkey (getf i :hotkey))
+                            (sig (getf i :signal)))
+                        (if menu
+                            (collect menu)
+                            (when hotkey
+                              (push (list hotkey sig) bindings))))))))
       (collect items))
     (setf bindings (delete-duplicates bindings :test #'equal))
     (loop for (ks sig) in bindings do

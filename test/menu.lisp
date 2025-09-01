@@ -17,24 +17,29 @@
 
        (subm1 `((:text "&Zoom In")
                 (:text "Zoom &Out")
+                (:text "&Revert Zoom" :icon ,img5)
+                :separator
                 (:text "Zoom &25%" :signal :menu-zoom-25 :radio-value 25
                  :radio-fn ,(reader-fn zoom-val) :hotkey (:control :1))
                 (:text "Zoom &50%" :signal :menu-zoom-50 :radio-value 50
                  :radio-fn ,(reader-fn zoom-val) :hotkey (:control :2))
                 (:text "Zoom &1:1" :signal :menu-zoom-100 :radio-value 100
-                 :radio-fn ,(reader-fn zoom-val) :hotkey (:control :3))
-                (:text "&Revert Zoom" :icon ,img5)))
+                 :radio-fn ,(reader-fn zoom-val) :hotkey (:control :3))))
        (menu1 `((:text "&New" :hotkey (:control :n))
                 (:text "&Create" :hotkey (:m) :signal :menu-create)
                 (:text "&Open" :hotkey (:control :o) :signal :menu-open)
+                :separator
                 (:text "&Zoom":menu ,subm1)
+                :separator
                 (:text "&Quit" :hotkey (:control :q)
                  :icon ,img6 :signal :menu-quit)))
        (menu2 `((:text "U&ndo" :hotkey (:backspace) :signal :menu-undo)
                 (:text "&Redo")
+                :separator
                 (:text "C&ut" :hotkey (:delete) :signal :menu-cut)
                 (:text "&Copy")
                 (:text "&Paste" :hotkey (:insert) :signal :menu-insert)
+                :separator
                 (:text "&Move"
                  :menu ((:text "&Up" :hotkey (:shift :up) :signal :menu-up)
                         (:text "&Down" :hotkey (:shift :down) :signal :menu-down)
@@ -60,9 +65,11 @@
                   (:text "&Glue" :hotkey (:control :g)
                    :signal :menu-hammer-glue
                    :tick-fn ,(reader-fn val3))
+                  :separator
                   (:text "Keyboard")
                   (:text "&R&D")))
           (:text "&Windows" :menu ,menu2)
+          :separator
           (:text "Hel&p"
            :menu ((:text "User Guide" :icon ,img1
                    :hotkey (:f1) :signal :menu-help-guide)

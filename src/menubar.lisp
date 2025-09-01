@@ -22,17 +22,22 @@
      &key)
   (with-slots (items widgets parent) m
     (loop for i in items
-          for n = 0 then (1+ n)
-          do (let ((w (make-menubar-item m (append i (list :idx n)))))
-               (push w widgets)
-               (with-slots (accel-key) w
-                 (when accel-key
-                   (let* ((keysym (xlib:charcode-keysym (char-code accel-key)))
-                          (key-spec (if keysym (list :alt keysym))))
-                     (when key-spec
-                       (with-registered-key parent key-spec k
-                         (activate w))))))
-               (grid-attach w 1 (1+ n))))
+          for row = 1 then (1+ row)
+          for n = 0 then (if (eq i :separator) n (1+ n))
+          do (case i
+               (:separator
+                (grid-col-configure m row :weight 1))
+               (t
+                (let ((w (make-menubar-item m (append i (list :idx n)))))
+                  (push w widgets)
+                  (with-slots (accel-key) w
+                    (when accel-key
+                      (let* ((keysym (xlib:charcode-keysym (char-code accel-key)))
+                             (key-spec (if keysym (list :alt keysym))))
+                        (when key-spec
+                          (with-registered-key parent key-spec k
+                            (activate w))))))
+                  (grid-attach w 1 row)))))
     (setf widgets (nreverse widgets))))
 
 (defmethod select-prev ((m menubar))
