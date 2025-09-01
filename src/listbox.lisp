@@ -234,7 +234,7 @@
         (:multiple (when (equal state '(:shift))
                      (extend-selected lb kbd-focused)))))))
 
-(defmethod on-event :before ((lb listbox) (e button-press-event))
+(defmethod on-event ((lb listbox) (e button-press-event))
   (with-slots (y-scroll font (p padding) (ip item-padding) select-mode selected
                kbd-focused items) lb
     (with-slots (state button y) e
@@ -274,19 +274,29 @@
                 (toggle-selected lb clicked-idx)))))))))
   (redraw lb))
 
-(defmethod on-event :before ((lb listbox) (e key-press-event))
+(defmethod on-event ((lb listbox) (e key-press-event))
   (with-slots (select-mode selected kbd-focused items) lb
     (with-slots (state keysym) e
       (cond
         ((eq keysym :up)
-         (select-up lb state))
+         (select-up lb state)
+         (redraw lb)
+         t)
         ((eq keysym :down)
-         (select-down lb state))
+         (select-down lb state)
+         (redraw lb)
+         t)
         ((and (null state) (eq keysym :space) (eq select-mode :single)
               selected (= kbd-focused selected))
-         (set-selected lb nil))
+         (set-selected lb nil)
+         (redraw lb)
+         t)
         ((and (null state) (eq keysym :space) (eq select-mode :single))
-         (set-selected lb kbd-focused))
+         (set-selected lb kbd-focused)
+         (redraw lb)
+         t)
         ((and (null state) (eq keysym :space) (eq select-mode :multiple))
-         (toggle-selected lb kbd-focused)))))
-  (redraw lb))
+         (toggle-selected lb kbd-focused)
+         (redraw lb)
+         t)
+        (t nil)))))

@@ -98,14 +98,14 @@
 (defmethod focus-changed-hook ((b checkbutton))
   (redraw b))
 
-(defmethod on-event :before ((b checkbutton) (e button-press-event))
+(defmethod on-event ((b checkbutton) (e button-press-event))
   (with-slots (depressed) b
     (with-slots (button) e
       (when (= 1 button)
         (setf depressed t)
         (redraw b)))))
 
-(defmethod on-event :before ((b checkbutton) (e button-release-event))
+(defmethod on-event ((b checkbutton) (e button-release-event))
   (with-slots (checked depressed) b
     (with-slots (button) e
       (when (and depressed (= 1 button))
@@ -115,14 +115,15 @@
         (when (has-pointer-focus b)
           (emit b :toggled))))))
 
-(defmethod on-event :before ((b checkbutton) (e key-press-event))
+(defmethod on-event ((b checkbutton) (e key-press-event))
   (with-slots (key-depressed) b
     (with-slots (state keysym) e
       (when (and (null state) (or (eq :space keysym) (eq :return keysym)))
         (setf key-depressed t)
-        (redraw b)))))
+        (redraw b)
+        t))))
 
-(defmethod on-event :before ((b checkbutton) (e key-release-event))
+(defmethod on-event ((b checkbutton) (e key-release-event))
   (with-slots (checked key-depressed) b
     (with-slots (state keysym) e
       (when (and key-depressed
@@ -130,4 +131,5 @@
         (setf checked (not checked)
               key-depressed nil)
         (redraw b)
-        (emit b :toggled)))))
+        (emit b :toggled)
+        t))))

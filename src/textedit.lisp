@@ -81,7 +81,7 @@
 (defmethod focus-changed-hook ((te textedit))
   (redraw te))
 
-(defmethod on-event :before ((te textedit) (ev button-press-event))
+(defmethod on-event ((te textedit) (ev button-press-event))
   (with-slots (font padding rh lines x-scroll y-scroll
                cursor-pos cursor-row cursor-x) te
     (with-slots (x y) ev
@@ -97,7 +97,7 @@
   (on-cursor-pos-update te)
   (redraw te))
 
-(defmethod on-event :before ((te textedit) (ev button-release-event)))
+(defmethod on-event ((te textedit) (ev button-release-event)))
 
 (defun te.rowlen (ln br)
   (+ (length ln) (if (eq br :char-wrap) 0 1)))
@@ -190,6 +190,7 @@
                             (subseq text 0 cursor-pos)
                             (coerce (list ch) 'string)
                             (subseq text cursor-pos)))
+    (emit te :text-changed)
     (update-state te)
     (cursor-right te)))
 
@@ -199,6 +200,7 @@
       (setf text (concatenate 'string
                               (subseq text 0 (1- cursor-pos))
                               (subseq text cursor-pos)))
+      (emit te :text-changed)
       (update-state te)
       (cursor-left te))))
 
@@ -208,32 +210,40 @@
       (setf text (concatenate 'string
                               (subseq text 0 cursor-pos)
                               (subseq text (1+ cursor-pos))))
+      (emit te :text-changed)
       (update-state te)
       (on-cursor-pos-update te) ;; N.B.: possible wrapping changes!
       (redraw te))))
 
-(defmethod on-event :before ((te textedit) (ev key-press-event))
+(defmethod on-event ((te textedit) (ev key-press-event))
   ;;(format t "textedit: ~A~%" ev)
   (with-slots (state (kc keycode) (ksym keysym) text) ev
-    (cond ((eq ksym :backspace)
-           (backspace-character te))
-          ((eq ksym :delete)
-           (delete-character te))
-          ((eq ksym :left)
-           (cursor-left te))
-          ((eq ksym :right)
-           (cursor-right te))
-          ((eq ksym :up)
-           (cursor-up te))
-          ((eq ksym :down)
-           (cursor-down te))
-          ((eq ksym :return)
-           (insert-character te #\Newline))
-          ((and (stringp text)
-                (not (member :control state))
-                (not (member :alt state)))
-           (insert-character te (char text 0)))
+    (cond ((and (null state) (eq ksym :backspace))
+           (backspace-character te)
+           t)
+          ((and (null state) (eq ksym :delete))
+           (delete-character te)
+           t)
+          ((and (null state) (eq ksym :left))
+           (cursor-left te)
+           t)
+          ((and (null state) (eq ksym :right))
+           (cursor-right te)
+           t)
+          ((and (null state) (eq ksym :up))
+           (cursor-up te)
+           t)
+          ((and (null state) (eq ksym :down))
+           (cursor-down te)
+           t)
+          ((and (null state) (eq ksym :return))
+           (insert-character te #\Newline)
+           t)
+          ((and (or (null state) (equal state '(:shift)))
+                (stringp text)
+                (graphic-char-p (char text 0)))
+           (insert-character te (char text 0))
+           t)
           (t
-           (format t "kc=~A -> ks=~A text=~A~%" kc ksym text)))))
-
-(defmethod on-event :before ((te textedit) (ev key-release-event)))
+           (format t "kc=~A -> ks=~A text=~A~%" kc ksym text)
+           nil))))

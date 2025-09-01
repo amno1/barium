@@ -54,17 +54,19 @@
           ((and (equal state '(:shift)) (eq keysym :iso-left-tab))
            (when (focus-leave-hook w)
              (kbd-arbiter-focus-prev (slot-value w 'kbd-arbiter))))
-          ((dispatch-key (slot-value w 'kbd-arbiter) e)) ;; dispatched - no-op
-          (t ;; event was not dispatched - let the widget process it
-           (call-next-method)))))
+          (t
+           (unless (call-next-method)
+             ;; if widget's own handler did not claim it - dispatch event
+             (dispatch-key (slot-value w 'kbd-arbiter) e))))))
 
 (defmethod on-event :around ((w kbd-receiver) (e key-release-event))
   (with-slots (state keysym) e
     (cond ((and (null state) (eq keysym :tab))) ;; TAB & Shift-TAB - no-ops
           ((and (equal state '(:shift)) (eq keysym :iso-left-tab)))
-          ((dispatch-key (slot-value w 'kbd-arbiter) e)) ;; dispatched - no-op
-          (t ;; event was not dispatched - let the widget process it
-           (call-next-method)))))
+          (t
+           (unless (call-next-method)
+             ;; if widget's own handler did not claim it - dispatch event
+             (dispatch-key (slot-value w 'kbd-arbiter) e))))))
 
 (defmethod on-event :before ((w kbd-receiver) (e focus-in-event))
   (with-slots (kbd-arbiter kbd-focus-enabled has-kbd-focus) w

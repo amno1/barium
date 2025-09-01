@@ -119,7 +119,7 @@
         (when sig
           (emit (get-toplevel-window i) sig)))))
 
-(defmethod on-event :before ((i menubar-item) (e button-press-event))
+(defmethod on-event ((i menubar-item) (e button-press-event))
   (with-slots (button) e
     (when (= 1 button)
       (activate i))))

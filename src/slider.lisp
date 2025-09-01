@@ -55,24 +55,31 @@
 (defmethod focus-changed-hook ((s slider))
   (redraw s))
 
-(defmethod on-event :before ((s slider) (ev key-press-event))
+(defmethod on-event ((s slider) (ev key-press-event))
   (with-slots (state (kc keycode) (ksym keysym) text) ev
     (with-slots (range reversed) s
       (with-slots (min max page step current) range
         (let ((n (if reversed (- step) step))
               (p (if reversed (- page) page)))
           (cond ((or (eq ksym :left) (eq ksym :up))
-                 (set-range-current range (- current n)))
+                 (set-range-current range (- current n))
+                 t)
                 ((or (eq ksym :right) (eq ksym :down))
-                 (set-range-current range (+ current n)))
+                 (set-range-current range (+ current n))
+                 t)
                 ((eq ksym :page-up)
-                 (set-range-current range (- current p)))
+                 (set-range-current range (- current p))
+                 t)
                 ((eq ksym :page-down)
-                 (set-range-current range (+ current p)))
+                 (set-range-current range (+ current p))
+                 t)
                 ((eq ksym :home)
-                 (set-range-current range (if reversed max min)))
+                 (set-range-current range (if reversed max min))
+                 t)
                 ((eq ksym :end)
-                 (set-range-current range (if reversed min max)))))))))
+                 (set-range-current range (if reversed min max))
+                 t)
+                (t nil)))))))
 
 (defclass hslider (slider canvas)
   ((thumb-grab-x :initform 0)))
@@ -124,7 +131,7 @@
       (with-cairo (cr hs)
         (draw-focus-indicator cr 0 0 width height)))))
 
-(defmethod on-event :before ((hs hslider) (e button-press-event))
+(defmethod on-event ((hs hslider) (e button-press-event))
   (with-slots (x button) e
     (with-slots (range reversed thumb-grab-x height) hs
       (with-slots (step current) range
@@ -138,7 +145,7 @@
             (5 (set-range-current range (+ current s))))
           (redraw hs))))))
 
-(defmethod on-event :before ((hs hslider) (e motion-notify-event))
+(defmethod on-event ((hs hslider) (e motion-notify-event))
   (with-slots (x state) e
     (with-slots (range thumb-grab-x) hs
       (set-range-current range (slider-get-current hs (- x thumb-grab-x)
@@ -198,7 +205,7 @@
         (draw-focus-indicator cr 0 0 width height)))))
 
 
-(defmethod on-event :before ((vs vslider) (e button-press-event))
+(defmethod on-event ((vs vslider) (e button-press-event))
   (with-slots (y button) e
     (with-slots (range reversed thumb-grab-y width) vs
       (with-slots (step current) range
@@ -212,7 +219,7 @@
             (5 (set-range-current range (+ current s))))
           (redraw vs))))))
 
-(defmethod on-event :before ((vs vslider) (e motion-notify-event))
+(defmethod on-event ((vs vslider) (e motion-notify-event))
   (with-slots (y state) e
     (with-slots (range thumb-grab-y) vs
       (set-range-current range (slider-get-current vs (- y thumb-grab-y)

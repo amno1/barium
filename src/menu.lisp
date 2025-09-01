@@ -83,44 +83,51 @@
           (widget-parent parent-item)
           (get-menubar (widget-parent parent-item))))))
 
-(defmethod on-event :before ((m menu) (e button-press-event))
+(defmethod on-event ((m menu) (e button-press-event))
   (collapse-up m))
 
-(defmethod on-event :before ((m menu) (e key-press-event))
+(defmethod on-event ((m menu) (e key-press-event))
   (with-slots (sel-idx items widgets accels parent-item) m
     (with-slots (state keycode keysym text) e
       (cond
         ((eq keysym :escape)
-         (collapse-up m))
+         (collapse-up m)
+         t)
         ((or (eq keysym :space) (eq keysym :return))
          (when sel-idx
-           (activate (nth sel-idx widgets))))
+           (activate (nth sel-idx widgets)))
+         t)
         ((eq keysym :up)
          (let ((new-idx (if (and sel-idx (> sel-idx 0))
                             (1- sel-idx)
                             (1- (length widgets)))))
-           (setf (menu-sel-idx m) new-idx)))
+           (setf (menu-sel-idx m) new-idx))
+         t)
         ((eq keysym :down)
          (let ((new-idx (if (and sel-idx (< sel-idx (1- (length widgets))))
                             (1+ sel-idx)
                             0)))
-           (setf (menu-sel-idx m) new-idx)))
+           (setf (menu-sel-idx m) new-idx))
+         t)
         ((eq keysym :left)
          (when parent-item
            (if (instance-of menu-item parent-item)
                (collapse-down parent-item)
-               (select-prev (widget-parent parent-item)))))
+               (select-prev (widget-parent parent-item))))
+         t)
         ((eq keysym :right)
          (if (and sel-idx (getf (nth sel-idx (remove :separator items)) :menu))
              (activate (nth sel-idx widgets))
              (let ((menubar (get-menubar m)))
                (when menubar
-                 (select-next menubar)))))
+                 (select-next menubar))))
+         t)
         (t (let ((aw (gethash keysym accels)))
              (when aw
                (with-slots (idx) aw
                  (setf (menu-sel-idx m) idx))
-               (activate aw))))))))
+               (activate aw)
+               t)))))))
 
 (defun popup (w items attach)
   (with-slots (x y width height parent) w

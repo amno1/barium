@@ -98,7 +98,7 @@
           (cairo:fill-path cr)
           (draw-border cr thumb-x 2.5 thumb-w (- height 4) light 1.5 :raised))))))
 
-(defmethod on-event :before ((hs hscrollbar) (e button-press-event))
+(defmethod on-event ((hs hscrollbar) (e button-press-event))
   (with-slots (x button) e
     (with-slots (range reversed thumb-grab-x height) hs
       (with-slots (page step current) range
@@ -123,7 +123,7 @@
             (5 (set-range-current range (+ current s))))
           (redraw hs))))))
 
-(defmethod on-event :before ((hs hscrollbar) (e motion-notify-event))
+(defmethod on-event ((hs hscrollbar) (e motion-notify-event))
   (with-slots (x state) e
     (with-slots (range thumb-grab-x height) hs
       (set-range-current range (x-to-current hs (- x thumb-grab-x height)))))
@@ -247,7 +247,7 @@
           (cairo:fill-path cr)
           (draw-border cr 2.5 thumb-y (- width 4) thumb-h light 1.5 :raised))))))
 
-(defmethod on-event :before ((vs vscrollbar) (e button-press-event))
+(defmethod on-event ((vs vscrollbar) (e button-press-event))
   (with-slots (y button) e
     (with-slots (range reversed thumb-grab-y width) vs
       (with-slots (page step current) range
@@ -272,7 +272,7 @@
             (5 (set-range-current range (+ current s))))
           (redraw vs))))))
 
-(defmethod on-event :before ((vs vscrollbar) (e motion-notify-event))
+(defmethod on-event ((vs vscrollbar) (e motion-notify-event))
   (with-slots (y state) e
     (with-slots (range thumb-grab-y width) vs
       (set-range-current range (y-to-current vs (- y thumb-grab-y width)))))

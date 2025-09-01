@@ -190,7 +190,7 @@ holds the value `radio-fn' must return for the item to be selected.")
           (when sig
             (emit (get-toplevel-window i) sig))))))
 
-(defmethod on-event :before ((i menu-item) (e button-press-event))
+(defmethod on-event ((i menu-item) (e button-press-event))
   (with-slots (button) e
     (when (= 1 button)
       (activate i))))
