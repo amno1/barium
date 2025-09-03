@@ -7,7 +7,8 @@
   (:export
    #:poll
    #:LC_ALL
-   #:setlocale))
+   #:setlocale
+   #:getenv))
 
 (defpackage :xlib
   (:use #:cl #:cffi)

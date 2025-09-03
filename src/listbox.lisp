@@ -278,11 +278,11 @@
   (with-slots (select-mode selected kbd-focused items) lb
     (with-slots (state keysym) e
       (cond
-        ((eq keysym :up)
+        ((and (null state) (eq keysym :up))
          (select-up lb state)
          (redraw lb)
          t)
-        ((eq keysym :down)
+        ((and (null state) (eq keysym :down))
          (select-down lb state)
          (redraw lb)
          t)

@@ -56,11 +56,11 @@ as the need for them arises. This work is far from complete.
 
 * Installation
 
-Barium has no library dependencies other than =cffi= and
-=trivial-garbage= (both quasi-standard and commonly available via
-Quicklisp), and the actual shared libraries used to access the X
-window system, Cairo and OpenGL (on Linux, these files have names such
-as =libX11.so=, =libcairo.so= and =libGL.so=).
+Barium has no library dependencies other than a couple well
+established utility libraries (all quasi-standard and available via
+Quicklisp), plus =cffi= and the actual shared libraries used to access
+the X window system, Cairo and OpenGL (on Linux, these files have
+names such as =libX11.so=, =libcairo.so= and =libGL.so=).
 
 Note that Barium does not use or otherwise depend on CLX, the "de
 facto" standard Lisp interface to the X Window System (chiefly because

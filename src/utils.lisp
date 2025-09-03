@@ -71,6 +71,31 @@ are not present in the list of indices."
     ks)
    "-"))
 
+
+;; Filename / path utilities
+
+(defun parent-dir (path)
+  "Return the parent directory of `path', an absolute-path namestring,
+in the same format. The parent of the root directory `/' is itself."
+ (let ((pndir (reverse (pathname-directory (pathname path)))))
+   (namestring
+    (if (equal pndir '(:absolute))
+        (make-pathname :directory pndir)
+        (make-pathname :directory (reverse (cdr pndir)))))))
+
+(defun directory-p (path)
+  "Return T if path is a namestring corresponding to a directory."
+  (equal (file-namestring path) ""))
+
+(defun pathname-get-last (path)
+  "Return the last component of a pathname object: either a filename
+(a basename) or the last component of the path if it is a directory.
+In the latter case, the directory name is followed by a trailing `/'."
+  (if (directory-p path)
+      (format nil "~A/" (car (last (pathname-directory path))))
+      (file-namestring path)))
+
+
 ;; Colors as 24-bit RGB or 32-bit RGBA integers (conveniently specified in hex)
 
 (defun rgb-red (color)

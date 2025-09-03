@@ -108,8 +108,9 @@
              (format t "Popup window closed~%"))
            (show popup))))
 
-    (with-objects ()
-        ((win window :width 300 :height 300 :title "window | Barium test")
+    (with-objects
+        (fc-dialog)
+        ((win window :width 300 :height 350 :title "window | Barium test")
          (lxa label :parent win :x 20 :y 20 :text "x:" :padding 5)
          (cxa combobox :parent win :x 50 :y 23 :text "center" :editable nil
                        :items `(("nil" . nil) ("left" . :left)
@@ -123,7 +124,8 @@
          (chkbtn checkbutton :parent win :x 20 :y 103 :text "Transient")
          (btn button :parent win :x 20 :y 150 :text "Create window")
          (btn2 button :parent win :x 20 :y 200 :text "Open popup dialog")
-         (label label :parent win :x 20 :y 260 :font (make-font :slant :italic)
+         (btn3 button :parent win :x 20 :y 250 :text "Open file chooser dialog")
+         (label label :parent win :x 20 :y 310 :font (make-font :slant :italic)
                       :text "Right-click for popup window "))
 
       (with-signal btn :clicked
@@ -147,6 +149,19 @@
                              "Yes" #'(lambda () (format t "Yes~%"))
                              "No" #'(lambda () (format t "No~%"))
                              "No idea" #'(lambda () (format t "No idea~%"))))
+
+      (with-signal btn3 :clicked
+        (singleton-window
+         fc-dialog
+         (file-chooser-dialog win "Select your favourite file"
+          :filters `(("Plain text (*.txt)" . ".*\\.txt")
+                     ("PDF documents (*.pdf)" . ".*\\.pdf")
+                     ("PNG images (*.png)" . ".*\\.png")
+                     ("Emacs backups (*~)" . ".*~")))))
+
+      (with-event (win ba:file-chooser-closed-event (selected-path))
+        (setf fc-dialog nil)
+        (format t "~&File chooser closed, selected path: ~S~%" selected-path))
 
       (with-event (win button-press-event (button x y))
         (cond ((= button 3)

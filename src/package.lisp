@@ -171,12 +171,17 @@
 
    ;; Dialogs
    #:popup-choice-dialog
+   #:file-chooser-dialog #:file-chooser-closed-event
+   #:singleton-window
 
    ;; Utils
    #:instance-of
    #:reader-fn
    #:with-multi-accessors
+   #:strtok #:strjoin
    #:clamp
+   #:remove-indices
+   #:parent-dir #:directory-p #:pathname-get-last
    #:get-prop-value
    #:make-font
    #:select-font
@@ -190,5 +195,4 @@
    #:draw-border
    #:draw-focus-indicator
    #:draw-figure
-   #:remove-indices
    ))

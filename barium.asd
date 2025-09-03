@@ -8,7 +8,7 @@
   :description "An X Window System toolkit for Common Lisp"
   :homepage "https://tomscii.sig7.se/barium"
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
-  :depends-on (:cffi :trivial-garbage)
+  :depends-on (:cffi :cl-ppcre :com.gigamonkeys.pathnames :trivial-garbage)
   :components
   ((:module "src"
     :serial t

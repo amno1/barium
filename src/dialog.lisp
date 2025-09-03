@@ -64,3 +64,135 @@ on the next mouse click or keypress, and the client widget will receive focus."
       (close-window popup))
 
     (show popup)))
+
+(defmacro singleton-window (win-var open-form)
+  "Open a window via evaluating `open-form' and save it to the variable
+`win-var', but only if it is not already set. Else, raise the already
+opened window."
+  `(if ,win-var
+       (raise ,win-var)
+       (setf ,win-var ,open-form)))
+
+(defstruct file-chooser-closed-event selected-path)
+
+(defun file-chooser-dialog (owner title
+                            &key (location (posix:getenv "HOME"))
+                              (select-caption "Select") filters)
+  "Create a file chooser dialog window, transient for `owner' and with
+the specified `title'. The file chooser's initial path may be given by
+`location', an absolute namestring of a directory. This defaults to
+the user's HOME directory. The text of the button concluding selection
+and closing the dialog may be set via `select-caption' as appropriate.
+`Filters' may be supplied as a list of pairs whose car is a
+descriptive string (to be displayed in the filter dropdown) and cdr a
+regex to be used with cl-ppcre to filter entries. The return value of
+this function is the newly created window object, which can be used to
+track whether the window is already open (see the utility macro
+`singleton-window'). When the dialog concludes, the event
+`file-chooser-closed-event' is emitted on the owner, with
+`selected-path' set to the absolute namestring of the selected file,
+or nil if the user closed the dialog without making a selection."
+  (with-objects
+      ((path (namestring (com.gigamonkeys.pathnames:pathname-as-directory location)))
+       (show-hidden nil)
+       (filter-list0 (append filters '(("All files (*)" . ".*"))))
+       (filter-list (mapcar #'(lambda (f)
+                                (cons (car f) (cl-ppcre:create-scanner (cdr f))))
+                            filter-list0))
+       (selected nil))
+      ((win window :transient-for owner :title title)
+       (top-panel container :parent win)
+       (path-label label :parent top-panel :text path)
+       (up-btn button :parent top-panel :width 32 :height 32 :figure :arrow-up)
+       (sb scrollbox :parent win :width 400 :height 300
+                     :hscroll :auto :vscroll :auto)
+       (lb listbox :parent sb :stripes t)
+       (chk-show-hidden checkbutton :parent win :text "Show hidden entries")
+       (filter-panel container :parent win)
+       (filter-label label :parent filter-panel :text "Filter:")
+       (filter-combo combobox :parent filter-panel
+                              :editable nil :text (car (car filter-list))
+                              :items filter-list)
+       (btn-panel container :parent win)
+       (select button :parent btn-panel :text select-caption)
+       (close button :parent btn-panel :text "Close"))
+
+    (grid-col-configure top-panel 1 :weight 1 :margin 5)
+    (grid-pack top-panel :columns 2 path-label up-btn)
+
+    (grid-col-configure filter-panel 2 :weight 1)
+    (grid-pack filter-panel :columns 2 (filter-label :pad-x 5) filter-combo)
+
+    (grid-col-configure btn-panel 1 :weight 1)
+    (grid-attach select 1 2 :pad 3 :margin 5)
+    (grid-attach close 1 3 :pad 3 :margin 5)
+
+    (grid-col-configure win 1 :weight 1 :margin 8)
+    (grid-pack win :columns 1 top-panel sb chk-show-hidden filter-panel btn-panel)
+    (grid-row-configure win 2 :weight 1)
+
+    (labels
+        ((populate-list-items ()
+           (let* ((pathnames (com.gigamonkeys.pathnames:list-directory path))
+                  (items0 (mapcar #'pathname-get-last pathnames))
+                  (items1 (if show-hidden
+                              items0
+                              (remove-if #'(lambda (s) (char= (char s 0) #\.)) items0)))
+                  (scanner (cdr (get-selected-item filter-combo)))
+                  (items (remove-if-not
+                          #'(lambda (s)
+                              (or (char= (char s (1- (length s))) #\/)
+                                  (cl-ppcre:scan scanner s)))
+                          items1)))
+             (set-selected lb nil)
+             (set-items lb (sort items #'string-lessp)))))
+
+      (populate-list-items)
+
+      (with-signal up-btn :clicked
+        (emit win :goto-parent-dir))
+      (with-registered-key win '(:control :up) key
+        (emit win :goto-parent-dir))
+      (with-signal win :goto-parent-dir
+        (setf selected nil
+              path (parent-dir path))
+        (set-text path-label path)
+        (populate-list-items))
+
+      (with-signal chk-show-hidden :toggled
+        (setf show-hidden (get-checked chk-show-hidden))
+        (populate-list-items))
+
+      (with-signal filter-combo :selection-changed
+        (populate-list-items))
+
+      (with-signal select :clicked
+        (emit win :select-entry))
+      (with-registered-key win '(:return) key
+        (emit win :select-entry))
+      (with-signal win :select-entry
+        (when (get-selected lb)
+          (let* ((idx (get-selected lb))
+                 (item (nth idx (get-items lb)))
+                 (file (concatenate 'string path item)))
+            (if (directory-p file)
+                (progn
+                  (setf selected nil
+                        path file)
+                  (set-text path-label path)
+                  (populate-list-items))
+                (progn
+                  (setf selected file)
+                  (close-window win))))))
+
+      (with-event (win close-event ())
+        (emit owner (make-file-chooser-closed-event :selected-path selected)))
+
+      (with-signal close :clicked
+        (close-window win))
+
+      (with-registered-key win '(:escape) key
+        (close-window win)))
+
+    (show win)
+    win))
