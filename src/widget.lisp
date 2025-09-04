@@ -321,10 +321,18 @@
   (update-input-grab))
 
 (defmethod ungrab-input ((w widget))
-  (unless (eq (car (context-grabstack *context*)) w)
-    (error "Invalid ungrab-input"))
-  (pop (context-grabstack *context*))
-  (update-input-grab))
+  (cond
+    ;; Normal case:
+    ((eq (car (context-grabstack *context*)) w)
+     (pop (context-grabstack *context*))
+     (update-input-grab))
+    ;; New grab was registered before ungrabbing the old one; discard old grab:
+    ((eq (cadr (context-grabstack *context*)) w)
+     (let ((top (pop (context-grabstack *context*))))
+       (pop (context-grabstack *context*))
+       (push top (context-grabstack *context*))))
+    (t
+     (error "Invalid ungrab-input"))))
 
 (defmethod get-toplevel-window ((w widget))
   (if (instance-of window w)

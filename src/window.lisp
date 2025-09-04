@@ -186,9 +186,10 @@
   (or (req-height win) (max (base-height win) (widget-height win))))
 
 (defmethod on-event :after ((win window) (e close-event))
-  (with-slots (popup-for destroy-on-close-p exit-on-close-p) win
+  (with-slots (mapped popup-for destroy-on-close-p exit-on-close-p) win
     (when popup-for
-      (ungrab-input win)
+      (when mapped
+        (ungrab-input win))
       (focus popup-for))
     (when destroy-on-close-p
       (queue-destroy win)
