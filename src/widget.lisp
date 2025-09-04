@@ -21,7 +21,8 @@
    (base-height :initform nil :initarg :base-height :accessor base-height)
    (req-width :initform nil :initarg :req-width :accessor req-width)
    (req-height :initform nil :initarg :req-height :accessor req-height)
-   (background :initarg :background :accessor widget-background)))
+   (background :initarg :background :accessor widget-background)
+   (last-button-event :initform nil)))
 
 (defmethod print-slots ((w widget) stream)
   (with-slots (xwin parent x y width height background) w
@@ -237,16 +238,16 @@
 
 ;; These are here to provide a fallback implementation,
 ;; but widgets will want to specialize on them.
-(defmethod on-event ((w widget) evt))
-
 (defmethod draw ((w widget)))
+
+(defmethod draw :after ((w widget))
+  (emit w :draw))
+
+(defmethod on-event ((w widget) evt))
 
 ;; Events and relevant other callbacks are made available to listeners
 (defmethod on-event :after ((w widget) evt)
   (emit w evt))
-
-(defmethod draw :after ((w widget))
-  (emit w :draw))
 
 ;; These will probably not need to be specialized for widget classes:
 (defmethod on-event ((w widget) (e configure-notify-event))
@@ -292,6 +293,37 @@
 
 (defmethod on-event ((w widget) (e exposure-event))
   (redraw w))
+
+(defparameter *double-click-threshold-seconds* 0.4)
+(defparameter *double-click-threshold*
+  (* *double-click-threshold-seconds* internal-time-units-per-second))
+
+(defmethod on-event :before ((w widget) (e button-press-event))
+  (with-slots (last-button-event) w
+    (when last-button-event
+      (let ((lb-evt (car last-button-event))
+            (lb-tsp (cdr last-button-event)))
+        (with-slots (button x y) e
+          (if (and (instance-of button-release-event lb-evt)
+                   (< (get-internal-real-time)
+                      (+ lb-tsp *double-click-threshold*))
+                   (equal x (button-release-event-x lb-evt))
+                   (equal y (button-release-event-y lb-evt))
+                   (equal button (button-release-event-button lb-evt)))
+              (setf (button-press-event-double e) t
+                    last-button-event (cons e (get-internal-real-time)))
+              (setf last-button-event nil)))))))
+
+(defmethod on-event :before ((w widget) (e button-release-event))
+  (with-slots (last-button-event) w
+    (if last-button-event
+        (let ((lb-evt (car last-button-event)))
+          (with-slots (button) e
+            (when (and (instance-of button-press-event lb-evt)
+                       (equal button (button-press-event-button lb-evt)))
+              (setf (button-release-event-double e) t
+                    last-button-event nil))))
+        (setf last-button-event (cons e (get-internal-real-time))))))
 
 (defmethod make-xic ((w widget))
   (let* ((xim (context-xim *context*))

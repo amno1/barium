@@ -166,6 +166,9 @@ or nil if the user closed the dialog without making a selection."
       (with-signal filter-combo :selection-changed
         (populate-list-items))
 
+      (with-event (lb button-press-event (button double))
+        (when (and (= button 1) double)
+          (emit win :select-entry)))
       (with-signal select :clicked
         (emit win :select-entry))
       (with-registered-key win '(:return) key

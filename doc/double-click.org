@@ -1,0 +1,30 @@
+There is no double-click event on the X level. Double-clicks are a
+purely synthetic construct, based on a temporal pattern of multiple
+button press and release events. For a double-click to be recognized,
+Barium requires that, between the first button release and the second
+button press, the mouse button be the same, the mouse does not move,
+and the time elapsed is less than *double-click-threshold-seconds*.
+
+In Barium the button-press-event and button-release-event both have a
+field `double', carrying a boolean value. This is nil for all cases
+except for the press and release of a double click, which carry T.
+
+Thus, normal handling of button events need not concern double-clicks
+at all; the `double' flag on these events can be diregarded. In other
+words, both the first and the second click of the double-click will be
+seen as ordinary button press and release events, and there is no
+separate event for the double-click. In case a double-click handler is
+desired, simply set up a handler for a button-press-event, and look at
+the `double' flag.  If that is T, react to the double-click.
+
+Obvious but worth noting: there is no double-click without the initial
+single click. So take care to set your GUI up in a way that it won't
+get confused by this. The first (single) click must do something that
+is compatible with its double-click (if one is coming). For example,
+clicking on a list will select the item under the mouse (this
+behaviour is built into the listbox widget). Binding a handler that is
+sensitive to double-clicks will, in this case, always "see" the item
+under the mouse already selected (and now the program can do something
+extra, such as use the selected item to perform an action). This is
+normally the natural way of how things should work out, but sometimes
+worth consideration.
