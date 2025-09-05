@@ -32,5 +32,6 @@
              (:file "slider")
              (:file "combobox")
              (:file "listbox")
+             (:file "dialog")
              (:file "inspector")
              (:file "test-menu")))))

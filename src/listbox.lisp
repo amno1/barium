@@ -162,6 +162,9 @@
 
 (defmethod set-items ((lb listbox) items)
   (setf (slot-value lb 'items) items)
+  (with-slots (kbd-focused) lb
+    (when (< (1- (length items)) kbd-focused)
+      (setf kbd-focused -1)))
   (update-base-size lb)
   (redraw lb))
 

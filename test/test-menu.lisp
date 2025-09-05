@@ -25,6 +25,7 @@
     ("Scrollbox" . test-scrollbox-body)
     ("Listbox" . test-listbox-body)
     ("Listbox 2" . test-listbox-2-body)
+    ("Dialog" . test-dialog-body)
     ("GL area" . test-gl-body)
     ("GL two areas" . test-gl-2-body)
     ("GL array" . test-gl-array-body)

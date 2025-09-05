@@ -73,11 +73,12 @@ opened window."
        (raise ,win-var)
        (setf ,win-var ,open-form)))
 
-(defstruct file-chooser-closed-event selected-path)
+(defstruct file-chooser-closed-event selected-path callback-data)
 
 (defun file-chooser-dialog (owner title
                             &key (location (posix:getenv "HOME"))
-                              (select-caption "Select") filters)
+                              (select-caption "Select") filters
+                              freeform-entry callback-data)
   "Create a file chooser dialog window, transient for `owner' and with
 the specified `title'. The file chooser's initial path may be given by
 `location', an absolute namestring of a directory. This defaults to
@@ -85,25 +86,30 @@ the user's HOME directory. The text of the button concluding selection
 and closing the dialog may be set via `select-caption' as appropriate.
 `Filters' may be supplied as a list of pairs whose car is a
 descriptive string (to be displayed in the filter dropdown) and cdr a
-regex to be used with cl-ppcre to filter entries. The return value of
-this function is the newly created window object, which can be used to
-track whether the window is already open (see the utility macro
-`singleton-window'). When the dialog concludes, the event
-`file-chooser-closed-event' is emitted on the owner, with
+regex to be used with cl-ppcre to filter entries. The boolean argument
+`freeform-entry', if set to T, enables a free-form filename input
+entry plus a button to create a directory. This is useful for letting
+the user specify a filename that does not yet exist.
+
+The return value of this function is the newly created window object,
+which can be used to track whether the window is already open (see the
+utility macro `singleton-window'). When the dialog concludes, the
+event `file-chooser-closed-event' is emitted on the owner, with
 `selected-path' set to the absolute namestring of the selected file,
-or nil if the user closed the dialog without making a selection."
+or nil if the user closed the dialog without making a selection. The
+field `callback-data' is populated from the dialog argument; useful to
+pass through a piece of application data."
   (with-objects
       ((path (namestring (com.gigamonkeys.pathnames:pathname-as-directory location)))
        (show-hidden nil)
        (filter-list0 (append filters '(("All files (*)" . ".*"))))
        (filter-list (mapcar #'(lambda (f)
                                 (cons (car f) (cl-ppcre:create-scanner (cdr f))))
-                            filter-list0))
-       (selected nil))
+                            filter-list0)))
       ((win window :transient-for owner :title title)
-       (top-panel container :parent win)
-       (path-label label :parent top-panel :text path)
-       (up-btn button :parent top-panel :width 32 :height 32 :figure :arrow-up)
+       (path-panel container :parent win)
+       (path-label label :parent path-panel :text path)
+       (up-btn button :parent path-panel :width 32 :height 32 :figure :arrow-up)
        (sb scrollbox :parent win :width 400 :height 300
                      :hscroll :auto :vscroll :auto)
        (lb listbox :parent sb :stripes t)
@@ -113,26 +119,44 @@ or nil if the user closed the dialog without making a selection."
        (filter-combo combobox :parent filter-panel
                               :editable nil :text (car (car filter-list))
                               :items filter-list)
+       (entry-panel container :parent win)
+       (entry entry :parent entry-panel)
+       (mkdir button :parent entry-panel :text "+ Folder")
        (btn-panel container :parent win)
        (select button :parent btn-panel :text select-caption)
        (close button :parent btn-panel :text "Close"))
 
-    (grid-col-configure top-panel 1 :weight 1 :margin 5)
-    (grid-pack top-panel :columns 2 path-label up-btn)
+    (grid-col-configure path-panel 1 :weight 1 :margin 5)
+    (grid-pack path-panel :columns 2 path-label up-btn)
 
     (grid-col-configure filter-panel 2 :weight 1)
     (grid-pack filter-panel :columns 2 (filter-label :pad-x 5) filter-combo)
+
+    (when freeform-entry
+      (grid-col-configure entry-panel 1 :weight 1)
+      (grid-pack entry-panel :columns 2 entry (mkdir :margin-left 8 :pad-x 5)))
 
     (grid-col-configure btn-panel 1 :weight 1)
     (grid-attach select 1 2 :pad 3 :margin 5)
     (grid-attach close 1 3 :pad 3 :margin 5)
 
     (grid-col-configure win 1 :weight 1 :margin 8)
-    (grid-pack win :columns 1 top-panel sb chk-show-hidden filter-panel btn-panel)
+    (if freeform-entry
+        (grid-pack win :columns 1
+                   path-panel sb chk-show-hidden filter-panel entry-panel
+                   btn-panel)
+        (grid-pack win :columns 1
+                   path-panel sb chk-show-hidden filter-panel btn-panel))
     (grid-row-configure win 2 :weight 1)
 
     (labels
-        ((populate-list-items ()
+        ((set-path (p)
+           (setf path p)
+           (set-text entry "")
+           (set-text path-label path)
+           (populate-list-items))
+
+         (populate-list-items ()
            (let* ((pathnames (com.gigamonkeys.pathnames:list-directory path))
                   (items0 (mapcar #'pathname-get-last pathnames))
                   (items1 (if show-hidden
@@ -154,10 +178,7 @@ or nil if the user closed the dialog without making a selection."
       (with-registered-key win '(:control :up) key
         (emit win :goto-parent-dir))
       (with-signal win :goto-parent-dir
-        (setf selected nil
-              path (parent-dir path))
-        (set-text path-label path)
-        (populate-list-items))
+        (set-path (parent-dir path)))
 
       (with-signal chk-show-hidden :toggled
         (setf show-hidden (get-checked chk-show-hidden))
@@ -166,11 +187,16 @@ or nil if the user closed the dialog without making a selection."
       (with-signal filter-combo :selection-changed
         (populate-list-items))
 
+      (with-signal lb :selection-changed
+        (let ((idx (get-selected lb)))
+          (when idx
+            (let ((item (nth idx (get-items lb))))
+              (unless (directory-p item)
+                (set-text entry item))))))
+
       (with-event (lb button-press-event (button double))
         (when (and (= button 1) double)
           (emit win :select-entry)))
-      (with-signal select :clicked
-        (emit win :select-entry))
       (with-registered-key win '(:return) key
         (emit win :select-entry))
       (with-signal win :select-entry
@@ -179,22 +205,41 @@ or nil if the user closed the dialog without making a selection."
                  (item (nth idx (get-items lb)))
                  (file (concatenate 'string path item)))
             (if (directory-p file)
+                (set-path file)
+                (close-window win)))))
+
+      (with-signal select :clicked
+        (when (< 0 (length (get-text entry)))
+          (if (directory-p (get-text entry))
+              (emit win :select-entry)
+              (close-window win))))
+
+      (with-signal mkdir :clicked
+        (when (< 0 (length (get-text entry)))
+          (let* ((sp0 (concatenate 'string path (get-text entry)))
+                 (sp (namestring (com.gigamonkeys.pathnames:pathname-as-directory sp0))))
+            (handler-case
                 (progn
-                  (setf selected nil
-                        path file)
-                  (set-text path-label path)
-                  (populate-list-items))
-                (progn
-                  (setf selected file)
-                  (close-window win))))))
+                  (ensure-directories-exist sp)
+                  (set-path sp))
+              (error (e)
+                (format t "~A~%" e)
+                (popup-choice-dialog win #x0000aa #xfff0b0
+                                     (format nil "~A" e)
+                                     "Dismiss" #'(lambda () )))))))
 
       (with-event (win close-event ())
-        (emit owner (make-file-chooser-closed-event :selected-path selected)))
+        (let ((sp (when (< 0 (length (get-text entry)))
+                    (concatenate 'string path (get-text entry)))))
+          (emit owner (make-file-chooser-closed-event
+                       :selected-path sp
+                       :callback-data callback-data))))
 
       (with-signal close :clicked
         (close-window win))
 
       (with-registered-key win '(:escape) key
+        (set-text entry "")
         (close-window win)))
 
     (show win)
