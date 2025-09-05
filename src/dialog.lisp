@@ -15,8 +15,8 @@ to be bound to in other parts of the program."
       ((qp (xlib:query-pointer (context-dpy *context*) (widget-xwin parent))))
       ((popup window :popup-for parent :x (getf qp :win-x) :y (getf qp :win-y)
                      :border-width 5 :border-color bg-color)
-       (label label :parent popup :text text :x-align :center :padding 10
-                    :background bg-color :color fg-color))
+       (tv textview :parent popup :text text :x-align :center :padding 10
+                    :wrap :none :background bg-color :color fg-color))
 
     (with-event (popup button-press-event (button x y))
       (declare (ignore button x y))
@@ -24,7 +24,7 @@ to be bound to in other parts of the program."
       (set-x popup (getf qp :root-x))
       (set-y popup (getf qp :root-y)))
 
-    (grid-attach label 1 1 :colspan (/ (length choices) 2))
+    (grid-attach tv 1 1 :colspan (/ (length choices) 2))
     (loop for btxt in choices by #'cddr
           for bfn in (cdr choices) by #'cddr
           for col = 1 then (1+ col) do
