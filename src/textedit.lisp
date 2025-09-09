@@ -46,6 +46,12 @@
   (call-next-method)
   (on-cursor-pos-update te))
 
+(defmethod set-text ((te textedit) new-value)
+  (with-slots (text cursor-pos) te
+    (setf text new-value
+          cursor-pos (clamp 0 cursor-pos (1- (length text)))))
+  (update-base-size te))
+
 (defmethod on-event :before ((te textedit) (e resize-event))
   (on-cursor-pos-update te))
 

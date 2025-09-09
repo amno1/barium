@@ -84,6 +84,12 @@
     (setf cursor-pos (min cursor-pos (length text))))
   (call-next-method))
 
+(defmethod set-text ((e entry) new-value)
+  (with-slots (text cursor-pos) e
+    (setf text new-value
+          cursor-pos (clamp 0 cursor-pos (1- (length text)))))
+  (update-base-size e))
+
 (defmethod draw ((e entry))
   (with-slots (font text padding width height x-align y-align cursor-pos) e
     (let ((area-color (widget-background e)))
