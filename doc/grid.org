@@ -105,3 +105,40 @@ grid-{row,col}-configure. Note that this must be done before the
 widget itself is placed into the grid via grid-attach. The values set
 for rows/cols will be used as fallbacks (with a sensible precedence
 order) when processing grid-attach.
+
+** Aspect ratio constraints
+
+In the basic case, the constraints when "solving" the grid geometry:
+- base width and height of each widget
+- optionally, minimum size of rows and columns
+- row and column weights for the distribution of extra space
+- total width and height to be filled
+
+These constraints are covered with a simple proportional space
+allocation algorithm which runs on all resize events.
+
+Apart from these basic constraints, certain widgets might also request
+an aspect ratio (via `:aspect <number>') when they get attached.  The
+value represents the desired width-to-height aspect ratio of the
+widget, e.g., a value of 1/2 means the widget prefers a height twice
+its width. Unlike other widget toolkits that support directional
+constraints (height-for-width or width-for-height) the Barium grid
+aspect constraint does not specify a direction; it works both ways.
+
+In the presence of widgets having aspect constraints, the Barium grid
+first solves the basic case (without aspects), then employs an
+iterative "aspect solver" algorithm in an attempt to adjust the row
+and column extents to satisfy the aspect constraints as closely as
+possible. However, it is up to the application programmer to set up
+the grid in a sensible way. For example, the grid ought to have some
+rubber-band (non-constrained) area in both directions that can freely
+take up any extra space. Also, the initial subdivision of the grid
+should comply with the requested aspect ratios. This can be achieved
+either by appropriately set base size on the widgets' part, or manual
+setting of grid row/col min-size constraints.
+
+In the general case, it is clearly impossible to satisfy all
+constraints, and the aspect constraint solver works on a best-effort
+basis and concludes in a limited maximum number of steps even if the
+achieved fit is sub-optimal. In practice, the fewer the number of
+aspect-constrained widgets, the better.

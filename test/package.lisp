@@ -10,7 +10,7 @@
    #:test-window
    #:test-transient-and-popup-window
    #:test-multiple-windows
-   #:test-grid #:test-grid-2
+   #:test-grid #:test-grid-2 #:test-grid-3
    #:test-menubar-and-popup
    #:test-container
    #:test-combobox

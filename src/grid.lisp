@@ -5,7 +5,7 @@
 (in-package #:barium)
 
 (defstruct (grid-widget (:conc-name gw-))
-  widget row col rowspan colspan
+  widget row col rowspan colspan aspect
   pad-left pad-right pad-top pad-bottom
   margin-left margin-right margin-top margin-bottom)
 
@@ -24,6 +24,7 @@
 (defclass grid (hscrollable vscrollable)
   ((owner :initarg :owner :accessor grid-owner)
    (widgets :initform nil :accessor grid-widgets)
+   (aspect-widgets :initform nil :accessor grid-aspect-widgets)
    (rows :initform (make-hash-table) :accessor grid-rows)
    (cols :initform (make-hash-table) :accessor grid-cols)))
 
@@ -63,7 +64,8 @@
                  ,@body)
           `(let ((,gr (get-row ,g ,r)))
              ,@body))
-      `(loop for ,gr being the hash-values of (grid-rows ,g)
+      `(loop for i being the hash-keys of (grid-rows ,g)
+             for ,gr = (get-row ,g i) then (get-row ,g i)
              ,@body)))
 
 (defmacro grid-for-cols ((gc g &optional c cs) &body body)
@@ -74,7 +76,8 @@
                  ,@body)
           `(let ((,gc (get-col ,g ,c)))
              ,@body))
-      `(loop for ,gc being the hash-values of (grid-cols ,g)
+      `(loop for i being the hash-keys of (grid-cols ,g)
+             for ,gc = (get-col ,g i) then (get-col ,g i)
              ,@body)))
 
 (defmethod base-width ((g grid))
@@ -113,6 +116,38 @@
     (grid-for-cols (gc g) do
       (setf (gc-width gc) (+ (gc-base-width gc)
                              (proportion extra sum (gc-weight gc)))))))
+
+(defmethod realloc-height ((g grid) r rs amount)
+  "Take `amount' height away from the rows [r,r+rs) and reallocate to others"
+  (let ((sum-in (grid-for-rows (gr g)
+                  when (and (<= r i) (< i (+ r rs))) sum (gr-weight gr)))
+        (sum-out (grid-for-rows (gr g)
+                   when (or (< i r) (<= (+ r rs) i)) sum (gr-weight gr))))
+    (when (and (< 0 amount) (< 0 sum-in) (< 0 sum-out))
+      ;; distribute -amount among the inner rows
+      (grid-for-rows (gr g)
+        when (and (<= r i) (< i (+ r rs))) do
+        (decf (gr-height gr) (proportion amount sum-in (gr-weight gr))))
+      ;; distribute amount among the outer rows
+      (grid-for-rows (gr g)
+        when (or (< i r) (<= (+ r rs) i)) do
+        (incf (gr-height gr) (proportion amount sum-out (gr-weight gr)))))))
+
+(defmethod realloc-width ((g grid) c cs amount)
+  "Take `amount' width away from the cols[c,c+cs) and reallocate to others"
+  (let ((sum-in (grid-for-cols (gc g)
+                  when (and (<= c i) (< i (+ c cs))) sum (gc-weight gc)))
+        (sum-out (grid-for-cols (gc g)
+                   when (or (< i c) (<= (+ c cs) i)) sum (gc-weight gc))))
+    (when (and (< 0 amount) (< 0 sum-in) (< 0 sum-out))
+      ;; distribute -amount among the inner cols
+      (grid-for-cols (gc g)
+        when (and (<= c i) (< i (+ c cs))) do
+        (decf (gc-width gc) (proportion amount sum-in (gc-weight gc))))
+      ;; distribute amount among the outer cols
+      (grid-for-cols (gc g)
+        when (or (< i c) (<= (+ c cs) i)) do
+        (incf (gc-width gc) (proportion amount sum-out (gc-weight gc)))))))
 
 ;; Invoked after changing the grid structure (widgets, widget/row/col params)
 (defmethod layout ((g grid))
@@ -157,6 +192,31 @@
 (defmethod set-y-scroll :after ((g grid) y-scroll)
   (queue-grid-resize g))
 
+(defmethod aspect-solver ((g grid))
+  (with-slots (aspect-widgets) g
+    (let ((mserr 1.0e6)
+          (steps 0))
+      (loop until (or (<= mserr 1.0e-6) (>= steps 15)) do
+        (incf steps)
+        (setf mserr 0.0)
+        (dolist (gw aspect-widgets)
+          (with-slots ((r row) (rs rowspan) (c col) (cs colspan) aspect) gw
+            (let* ((pre-w (grid-for-cols (gc g c cs) summing (gc-width gc)))
+                   (pre-h (grid-for-rows (gr g r rs) summing (gr-height gr)))
+                   (pre-aspect (/ pre-w pre-h)))
+              (if (< aspect pre-aspect)
+                  (realloc-width g c cs (- pre-w (* pre-h aspect)))
+                  (realloc-height g r rs (- pre-h (/ pre-w aspect)))))))
+        (dolist (gw aspect-widgets)
+          (with-slots ((r row) (rs rowspan) (c col) (cs colspan) aspect) gw
+            (let* ((post-w (grid-for-cols (gc g c cs) summing (gc-width gc)))
+                   (post-h (grid-for-rows (gr g r rs) summing (gr-height gr)))
+                   (post-aspect (/ post-w post-h)))
+              (incf mserr (expt (/ (abs (- post-aspect aspect)) aspect) 2)))))
+        (setf mserr (/ mserr (length aspect-widgets))))
+      ;;(format t "steps=~A mserr: ~A~%" steps mserr)
+      )))
+
 ;; Invoked after changes to the owner widget (container) geometry
 (defmethod on-event ((g grid) (e resize-event))
   (with-slots (x-scroll y-scroll) g
@@ -164,6 +224,8 @@
       ;; allocate extra width and height among cols and rows
       (alloc-width g (+ width x-scroll (- (base-width g))))
       (alloc-height g (+ height y-scroll (- (base-height g))))
+      (when (grid-aspect-widgets g)
+        (aspect-solver g))
 
       ;; compute cumulative start positions for all rows and cols
       (loop for i in (row-keys g)
@@ -203,7 +265,7 @@
 
 ;; API
 (defun grid-attach (widget row col
-                    &key (rowspan 1) (colspan 1)
+                    &key (rowspan 1) (colspan 1) aspect
                       pad pad-x pad-y pad-left pad-right pad-top pad-bottom
                       margin margin-x margin-y margin-left margin-right
                       margin-top margin-bottom)
@@ -227,6 +289,7 @@
                 :col col
                 :rowspan rowspan
                 :colspan colspan
+                :aspect aspect
                 :pad-left (or pad-left (gc-pad-left gc)
                               pad-x (gc-pad-x gc)
                               pad (gr-pad gr) (gc-pad gc) 0)
@@ -252,7 +315,9 @@
                                    margin-y (gr-margin-y grsp)
                                    margin (gr-margin grsp) (gc-margin gcsp) 0))))
 
-      (setf (grid-widgets g) (cons gw (grid-widgets g)))
+      (push gw (grid-widgets g))
+      (when aspect
+        (push gw (grid-aspect-widgets g)))
 
       ;; listen to widget's base size changes and update layout
       (with-signal widget :base-width-changed (queue-grid-layout g))

@@ -90,3 +90,32 @@
       (close-window win))
 
     (show win)))
+
+(define-barium-test test-grid-3 ()
+  (with-objects ()
+      ((win window :title "grid-3 | Barium test")
+       (l1 label :parent win :text "aspect: 3" :x-align :center :background #xd99dcc)
+       (l2 label :parent win :text "aspect: 1" :x-align :center :background #x88ff66)
+       (l3 label :parent win :text "~ 1/2" :x-align :center :background #x808080)
+       (l4 label :parent win :text "aspect: 3/2" :x-align :center :background #xffa800)
+       (close button :parent win :text "Close"))
+
+    (grid-attach l1 1 1 :aspect 3)
+    (grid-attach l2 2 1 :aspect 1)
+    (grid-attach l3 2 2) ;; N.B.: no aspect here!
+    (grid-attach l4 3 2 :colspan 2 :aspect 3/2)
+    (grid-attach close 5 1 :colspan 4)
+
+    (grid-col-configure win 1 :weight 1 :min-size 200)
+    (grid-col-configure win 2 :weight 1 :min-size 100)
+    (grid-col-configure win 3 :weight 1 :min-size 200)
+    (grid-col-configure win 4 :weight 1 :min-size 50)
+    (grid-row-configure win 1 :weight 1 :min-size 67)
+    (grid-row-configure win 2 :weight 1 :min-size 200)
+    (grid-row-configure win 3 :weight 1 :min-size 200)
+    (grid-row-configure win 4 :weight 1 :min-size 50)
+
+    (with-signal close :clicked
+      (close-window win))
+
+    (show win)))
