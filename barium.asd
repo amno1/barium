@@ -40,6 +40,7 @@
      (:file "canvas")
      (:file "window")
      (:file "separator")
+     (:file "pane")
      (:file "label")
      (:file "button")
      (:file "checkbutton")

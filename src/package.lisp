@@ -99,6 +99,7 @@
    #:hslider #:vslider
    #:listbox
    #:combobox
+   #:hpane #:vpane
    #:gl-area
    #:image
    #:menu #:menu-item

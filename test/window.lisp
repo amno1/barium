@@ -84,7 +84,7 @@
       ((make-popup (pw x y)
          (with-objects
              ((first-release t)
-              (bgcolor (random #x1000000)))
+              (bgcolor (random-color)))
              ((popup window :popup-for pw :x x :y y :width 200 :height 200
                             :title "window | Barium test" :background bgcolor
                             :border-width 3 :border-color #xffff00)
@@ -200,11 +200,11 @@
                                     (get-universal-time)))
                (make-win))
              (with-signal b2 :clicked
-               (ba:set-background tw (random #x1000000)))
+               (ba:set-background tw (random-color)))
              (with-signal b3 :clicked
-               (ba:set-background l1 (random #x1000000)))
+               (ba:set-background l1 (random-color)))
              (with-signal b4 :clicked
-               (ba:set-color l1 (random #x1000000)))
+               (ba:set-color l1 (random-color)))
              (with-signal cl :clicked
                (destroy-win tw "Close button clicked"))
 

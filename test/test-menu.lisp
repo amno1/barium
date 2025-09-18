@@ -11,6 +11,7 @@
     ("Grid" . test-grid-body)
     ("Grid 2" . test-grid-2-body)
     ("Grid 3" . test-grid-3-body)
+    ("Pane" . test-pane-body)
     ("Menu" . test-menubar-and-popup-body)
     ("Container" . test-container-body)
     ("Cairo" . test-cairo-body)

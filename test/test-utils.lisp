@@ -48,3 +48,6 @@
 
 (defun random-word ()
   (nth (random (length *words*)) *words*))
+
+(defun random-color ()
+  (random #x1000000))
