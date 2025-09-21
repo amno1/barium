@@ -209,10 +209,14 @@ pass through a piece of application data."
                 (close-window win)))))
 
       (with-signal select :clicked
-        (when (< 0 (length (get-text entry)))
-          (if (directory-p (get-text entry))
-              (emit win :select-entry)
-              (close-window win))))
+        (cond ((< 0 (length (get-text entry)))
+               (if (directory-p (get-text entry))
+                   (emit win :select-entry)
+                   (close-window win)))
+              ((get-selected lb)
+               (if (directory-p (nth (get-selected lb) (get-items lb)))
+                   (emit win :select-entry)
+                   (close-window win)))))
 
       (with-signal mkdir :clicked
         (when (< 0 (length (get-text entry)))
