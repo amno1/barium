@@ -14,32 +14,81 @@
   ((sash-size :initarg :sash-size :accessor pane-sash-size)
    (widgets :initform nil :accessor pane-widgets)
    (sashes :initform nil :accessor pane-sashes)
-   (weights :initform nil :initarg :weights :accessor pane-weights)))
+   (weights :initform nil :initarg :weights :accessor pane-weights)
+   ;; sash drag state:
+   (idx :initform nil)
+   (px :initform nil)
+   (py :initform nil)))
 
 (defmethod initialize-instance :around
     ((p pane)
      &rest args
      &key parent (sash-size 5)
-       (background (get-prop-value :ui.widget.background)))
+       (background (get-prop-value :ui.widget.background))
+       event-flags)
 
-  (let ((bg (resolve-background background parent)))
+  (let ((bg (resolve-background background parent))
+        (evf (union event-flags '(:button-press-mask
+                                  :button-release-mask
+                                  :button1-motion-mask))))
 
     (setf (getf args :sash-size) sash-size
           (getf args :background) bg
-          (getf args :backing-pixel) bg)
+          (getf args :backing-pixel) bg
+          (getf args :event-flags) evf)
     (apply #'call-next-method p args)))
+
+(defmethod add-child ((p pane) (child widget) sash-cursor)
+  (let ((*add-child-hook* nil))
+    (with-slots (widgets sashes weights) p
+      (when widgets
+        (with-objects ()
+            ((sash separator :parent p :color (widget-background p)))
+          (set-cursor sash sash-cursor)
+          (show sash)
+          (setf sashes (nconc sashes (list sash)))))
+
+      (show child)
+      (setf widgets (nconc widgets (list child)))
+      (loop while (< (length weights) (length widgets)) do
+        (setf weights (nconc weights (list 1))))
+      (update-size p))))
 
 (defmethod on-event ((p pane) (e resize-event))
   (update-size p))
 
-(defmethod update-weights ((p pane) orig-weights idx pixels sum-pixels)
+(defmethod find-sash ((p pane) x y)
+  (with-slots (sashes) p
+    (loop for s in sashes do
+      (when (and (<= (widget-x s) x)
+                 (< x (+ (widget-x s) (widget-width s)))
+                 (<= (widget-y s) y)
+                 (< y (+ (widget-y s) (widget-height s))))
+        (return (position s sashes))))))
+
+(defmethod on-event ((p pane) (e button-press-event))
+  (with-slots (x y) e
+    (let ((sidx (find-sash p x y)))
+      (when sidx
+        (with-slots (idx px py) p
+          (setf idx sidx
+                px x
+                py y))))))
+
+(defmethod on-event ((p pane) (e button-release-event))
+  (with-slots (idx px py) p
+    (setf idx nil
+          px nil
+          py nil)))
+
+(defmethod update-weights ((p pane) idx pixels sum-pixels)
   (with-slots (sash-size sashes weights) p
     (let* ((sum-widgets (- sum-pixels (* (length sashes) sash-size)))
-           (sum-weights (apply #'+ orig-weights))
+           (sum-weights (apply #'+ weights))
            (wpp (/ sum-weights sum-widgets))
-           (w0 (nth idx orig-weights))
+           (w0 (nth idx weights))
            (size0 (* sum-widgets (/ w0 sum-weights)))
-           (w1 (nth (1+ idx) orig-weights))
+           (w1 (nth (1+ idx) weights))
            (size1 (* sum-widgets (/ w1 sum-weights)))
            (delta (clamp (- size0) pixels size1)))
       (setf (nth idx weights) (* wpp (+ size0 delta))
@@ -47,21 +96,14 @@
       (update-size p))))
 
 
-(defclass pane-separator (separator) ())
-
-(defmethod initialize-instance :around
-    ((ps pane-separator)
-     &rest args
-     &key event-flags)
-
-  (let ((evf (union event-flags '(:button-press-mask
-                                  :button1-motion-mask))))
-
-    (setf (getf args :event-flags) evf)
-    (apply #'call-next-method ps args)))
-
-
 (defclass hpane (pane) ())
+
+(defmethod on-event ((p hpane) (e motion-notify-event))
+  (with-slots (x y) e
+    (with-slots (weights idx px width) p
+      (when px
+        (update-weights p idx (- x px) width)
+        (setf px x)))))
 
 (defmethod update-size ((p hpane))
   (with-slots (width height sash-size widgets sashes weights) p
@@ -89,33 +131,17 @@
                    (queue-set-geometry s)))))))
 
 (defmethod add-child-hook ((p hpane) (child widget))
-  (let ((*add-child-hook* nil))
-    (with-slots (widgets sashes weights) p
-      (when widgets
-        (with-objects ()
-            ((sash pane-separator :parent p :color (widget-background p)))
-
-          (let ((i (length sashes))
-                px
-                orig-weights)
-            (with-event (sash button-press-event (x y button))
-              (when (= button 1)
-                (setf px x
-                      orig-weights weights)))
-            (with-event (sash motion-notify-event (x y))
-              (update-weights p orig-weights i (- x px) (widget-width p))))
-          (set-cursor sash :xc-sb-h-double-arrow)
-          (show sash)
-          (setf sashes (nconc sashes (list sash)))))
-
-      (show child)
-      (setf widgets (nconc widgets (list child)))
-      (loop while (< (length weights) (length widgets)) do
-        (setf weights (nconc weights (list 1))))
-      (update-size p))))
+  (add-child p child :xc-sb-h-double-arrow))
 
 
 (defclass vpane (pane) ())
+
+(defmethod on-event ((p vpane) (e motion-notify-event))
+  (with-slots (x y) e
+    (with-slots (weights idx py height) p
+      (when py
+        (update-weights p idx (- y py) height)
+        (setf py y)))))
 
 (defmethod update-size ((p vpane))
   (with-slots (width height sash-size widgets sashes weights) p
@@ -143,27 +169,4 @@
                    (queue-set-geometry s)))))))
 
 (defmethod add-child-hook ((p vpane) (child widget))
-  (let ((*add-child-hook* nil))
-    (with-slots (widgets sashes weights) p
-      (when widgets
-        (with-objects ()
-            ((sash pane-separator :parent p :color (widget-background p)))
-
-          (let ((i (length sashes))
-                py
-                orig-weights)
-            (with-event (sash button-press-event (x y button))
-              (when (= button 1)
-                (setf py y
-                      orig-weights weights)))
-            (with-event (sash motion-notify-event (x y))
-              (update-weights p orig-weights i (- y py) (widget-height p))))
-          (set-cursor sash :xc-sb-v-double-arrow)
-          (show sash)
-          (setf sashes (nconc sashes (list sash)))))
-
-      (show child)
-      (setf widgets (nconc widgets (list child)))
-      (loop while (< (length weights) (length widgets)) do
-        (setf weights (nconc weights (list 1))))
-      (update-size p))))
+  (add-child p child :xc-sb-v-double-arrow))
