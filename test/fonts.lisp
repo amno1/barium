@@ -28,7 +28,7 @@
     (grid-col-configure panel 1 :weight 1)
     (grid-col-configure panel 3 :min-size 35)
     (grid-pack win :columns 1 sbox (panel :margin 5))
-    (grid-col-configure win 1 :weight 1)
+    (grid-col-configure win 1 :weight 1 :min-size 600)
     (grid-row-configure win 1 :weight 1 :min-size 400)
 
     ;; N.B.: for performance reasons, there are two containers, embedded.

@@ -86,21 +86,25 @@
                 (if show-v (- width sb-size) width)
                 (if show-h (- height sb-size) height)))
 
-      (when hscroll
+      (if hscroll
         (if show-h
             (progn
               (show hscrollbar)
               (move hscrollbar 0 (- height sb-size))
               (resize hscrollbar (if show-v (- width sb-size) width) sb-size))
-            (hide hscrollbar)))
+            (hide hscrollbar))
+        (setf (base-width sb)
+              (+ (if show-v sb-size 0) (base-width client))))
 
-      (when vscroll
+      (if vscroll
         (if show-v
             (progn
               (show vscrollbar)
               (move vscrollbar (- width sb-size) 0)
               (resize vscrollbar sb-size (if show-h (- height sb-size) height)))
-            (hide vscrollbar))))))
+            (hide vscrollbar))
+        (setf (base-height sb)
+              (+ (if show-h sb-size 0) (base-height client)))))))
 
 (defmethod add-child-hook ((sb scrollbox) (child widget))
   (with-slots (width height hscroll vscroll sb-size hscrollbar vscrollbar client) sb
