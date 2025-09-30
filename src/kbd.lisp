@@ -10,7 +10,7 @@
   ((parent :initarg :parent)
    (kbd-arbiter :initform nil)
    (kbd-focus-id :initform nil :initarg :focus-id :accessor kbd-focus-id)
-   (kbd-focus-enabled :initform t :initarg :kbd-focus-enabled
+   (kbd-focus-enabled :initform nil :initarg :kbd-focus-enabled
                       :accessor kbd-focus-enabled)
    (has-kbd-focus :initform nil :reader has-kbd-focus)))
 
@@ -38,6 +38,21 @@
   (with-slots ((arbiter kbd-arbiter)) w
     (setf arbiter (get-arbiter w))
     (kbd-arbiter-add-target arbiter w)))
+
+(defmethod on-event :around ((w kbd-receiver) (e destroy-notify-event))
+  (with-slots ((arbiter kbd-arbiter)) w
+    (kbd-arbiter-remove-target arbiter w))
+  (call-next-method))
+
+(defmethod on-event :around ((w kbd-receiver) (e map-notify-event))
+  (set-focus-enabled w t)
+  (when (next-method-p)
+    (call-next-method)))
+
+(defmethod on-event :around ((w kbd-receiver) (e unmap-notify-event))
+  (set-focus-enabled w nil)
+  (when (next-method-p)
+    (call-next-method)))
 
 (defmethod on-event :around ((w kbd-receiver) (e button-press-event))
   (with-slots (kbd-arbiter kbd-focus-enabled) w
@@ -78,7 +93,7 @@
 
 (defmethod on-event :before ((w kbd-receiver) (e focus-out-event))
   (with-slots (has-kbd-focus) w
-      (setf has-kbd-focus nil))
+    (setf has-kbd-focus nil))
   (focus-changed-hook w))
 
 (defmethod focus-changed-hook ((w kbd-receiver))
@@ -122,6 +137,12 @@ validation may want to force the user to go back and continue editing."
       (setf kbd-focus-id (or kbd-focus-id next-id)
             targets (cons w targets))
       (bump-next-id arb))))
+
+(defmethod kbd-arbiter-remove-target ((arb kbd-arbiter) (w kbd-receiver))
+  (with-slots (kbd-targets kbd-last-focused) arb
+    (setf kbd-targets (delete w kbd-targets))
+    (when (equal kbd-last-focused w)
+      (kbd-arbiter-focus-next arb))))
 
 (defmethod focus ((arb kbd-arbiter))
   (with-slots ((last-focused kbd-last-focused)) arb
@@ -168,6 +189,10 @@ validation may want to force the user to go back and continue editing."
     (when ids
       (lookup-id arb (apply #'max ids)))))
 
+(defmethod kbd-arbiter-request-focus ((arb kbd-arbiter) (w (eql nil)))
+  ;; No-op. N.B.: this may get invoked when widgets are being removed.
+  )
+
 (defmethod kbd-arbiter-request-focus ((arb kbd-arbiter) (w kbd-receiver))
   (with-slots ((last-focused kbd-last-focused)) arb
     (when (or (null last-focused)
@@ -179,8 +204,9 @@ validation may want to force the user to go back and continue editing."
 
 (defmethod kbd-arbiter-focus-first ((arb kbd-arbiter))
   (with-slots ((targets kbd-targets)) arb
-    (when targets
-      (kbd-arbiter-request-focus arb (get-first-target arb)))))
+    (let ((first-target (get-first-target arb)))
+      (when first-target
+        (kbd-arbiter-request-focus arb first-target)))))
 
 (defmethod kbd-arbiter-focus-last ((arb kbd-arbiter))
   (with-slots ((targets kbd-targets)) arb

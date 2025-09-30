@@ -218,8 +218,8 @@
   (queue-redraw w))
 
 (defmethod show ((w widget))
-  (xlib:map-subwindows (context-dpy *context*) (widget-xwin w))
-  (xlib:map-window (context-dpy *context*) (widget-xwin w)))
+  (xlib:map-window (context-dpy *context*) (widget-xwin w))
+  (xlib:map-subwindows (context-dpy *context*) (widget-xwin w)))
 
 (defmethod hide ((w widget))
   (xlib:unmap-subwindows (context-dpy *context*) (widget-xwin w))

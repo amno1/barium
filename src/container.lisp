@@ -33,6 +33,9 @@
                    (base-height (grid c))))
   (show c))
 
+(defmethod on-event :before ((c container) (e unmap-notify-event))
+  (hide c))
+
 (defmethod on-event :before ((c container) (e resize-event))
   (on-event (grid c) e))
 
