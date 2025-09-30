@@ -33,6 +33,7 @@
              (:file "slider")
              (:file "combobox")
              (:file "listbox")
+             (:file "notebook")
              (:file "dialog")
              (:file "inspector")
              (:file "test-menu")))))

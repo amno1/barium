@@ -50,6 +50,12 @@ are not present in the list of indices."
         for i = 0 then (1+ i)
         unless (member i indices) collect item))
 
+(defun remove-nth (n list)
+  (nconc (subseq list 0 n) (nthcdr (1+ n) list)))
+
+(defun insert-nth (item n list)
+  (nconc (subseq list 0 n) (cons item (nthcdr n list))))
+
 ;; key-spec, ex.: '(:control :alt :x)
 ;; N.B. capitals: '(:shift :control :capital-x)
 (defun keyspec-to-str (ks)
@@ -275,6 +281,9 @@ defined by x, y, width and height, using the current font settings of cr."
 
 ;; Widget drawing helpers
 
+(defvar *border-dark-lumi* 0.6)
+(defvar *border-light-lumi* 1.1)
+
 (defun draw-border (cr x y width height border-color border-width border-relief)
   "Using cairo context cr, draw a border within the rectangle defined by x, y,
 width and height, with the specified border color, width and relief style.
@@ -303,8 +312,8 @@ the widget's background color should be used here."
          (set-source-rgb cr color)
          (cairo:fill-path cr)))
 
-    (let ((light (rgb-adjust-lumi border-color 1.1))
-          (dark (rgb-adjust-lumi border-color 0.6))
+    (let ((light (rgb-adjust-lumi border-color *border-light-lumi*))
+          (dark (rgb-adjust-lumi border-color *border-dark-lumi*))
           (hw (/ border-width 2)))
 
       (ecase border-relief

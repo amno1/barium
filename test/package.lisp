@@ -26,5 +26,6 @@
    #:test-range #:test-scrollbox
    #:test-slider #:test-slider-2
    #:test-listbox #:test-listbox-2
+   #:test-notebook
    #:test-dialog
    #:test-inspector))

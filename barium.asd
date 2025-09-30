@@ -56,6 +56,7 @@
      (:file "gl-area")
      (:file "dialog")
      (:file "image")
+     (:file "notebook")
      (:file "menu-item")
      (:file "menu")
      (:file "menubar-item")

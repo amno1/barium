@@ -102,6 +102,7 @@
    #:hpane #:vpane
    #:gl-area
    #:image
+   #:notebook
    #:menu #:menu-item
    #:menubar #:menubar-item
 
@@ -154,6 +155,11 @@
    #:combobox-entry #:combobox-button
    #:get-editable #:set-editable
    #:get-selected-item
+   ;; notebook:
+   #:append-page #:insert-page #:delete-page
+   #:get-page-count
+   #:selected-page #:set-selected-page
+   #:make-notebook-tab-with-image
    ;; refresher:
    #:refresher
    #:refresh-enabled #:refresh-fun
