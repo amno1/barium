@@ -250,7 +250,7 @@
   (text :string)
   (te-return (:pointer (:struct %text-extents))))
 
-(defun text-extents (cr text)
+(defun text-extents-slow (cr text)
   (with-foreign-object (te '(:struct %text-extents))
     (%text-extents cr text te)
     (with-foreign-slots ((x-bearing y-bearing width height x-advance y-advance)

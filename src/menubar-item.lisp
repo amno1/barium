@@ -79,7 +79,7 @@
         ;; Render text
         (select-font cr font)
         (let* ((fex (cairo:font-extents cr))
-               (tex (cairo:text-extents cr text))
+               (tex (cached-text-extents cr text))
                (text-x (text-x width tex x-align padding))
                (text-y (text-y height fex tex y-align padding)))
           (cairo:move-to cr text-x text-y)

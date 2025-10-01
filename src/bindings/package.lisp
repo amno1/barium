@@ -91,7 +91,7 @@
    #:font-extents
    #:font-extents-ascent #:font-extents-descent #:font-extents-height
    #:font-extents-max-x-advance #:font-extents-max-y-advance
-   #:text-extents #:with-text-extents
+   #:text-extents #:text-extents-slow #:with-text-extents
    #:text-extents-x-bearing #:text-extents-y-bearing
    #:text-extents-width #:text-extents-height
    #:text-extents-x-advance #:text-extents-y-advance

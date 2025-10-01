@@ -176,8 +176,25 @@ In the latter case, the directory name is followed by a trailing `/'."
   (slant :normal :type symbol))
 
 (defun select-font (cr font)
-  (cairo:select-font-face cr (font-family font) (font-slant font) (font-weight font))
-  (cairo:set-font-size cr (font-size font)))
+  (with-slots (family size slant weight) font
+    (cairo:select-font-face cr family slant weight)
+    (cairo:set-font-size cr size)
+    (setf *text-extents-cache-font*
+          (format nil "~A-~A-~A-~A" family size slant weight))))
+
+(defvar *text-extents-cache* (make-hash-table :test #'equal))
+(defvar *text-extents-cache-font*)
+
+(defun clear-text-extents-cache ()
+  (clrhash *text-extents-cache*))
+
+(defun cached-text-extents (cr text)
+  (let* ((key (cons *text-extents-cache-font* text))
+         (tex (gethash key *text-extents-cache*)))
+    (unless tex
+      (setf tex (cairo:text-extents-slow cr text)
+            (gethash key *text-extents-cache*) tex))
+    tex))
 
 (defun text-x (avail-width text-extents x-align padding)
   (cairo:with-text-extents ((xbr ybr width height xadv) text-extents)
@@ -203,7 +220,7 @@ In the latter case, the directory name is followed by a trailing `/'."
        (truncate (+ (/ (- avail-height row-height) 2) ascent)))))))
 
 (defun layout-line (cr x y width padding ascent line x-align)
-  (let* ((tex (cairo:text-extents cr line))
+  (let* ((tex (cached-text-extents cr line))
          (text-x (+ x (text-x width tex x-align padding)))
          (text-y (+ y ascent)))
     (cairo:move-to cr text-x text-y)
@@ -211,7 +228,7 @@ In the latter case, the directory name is followed by a trailing `/'."
 
 (defun line-width (cr line)
   (cairo:text-extents-x-advance
-   (cairo:text-extents cr line)))
+   (cached-text-extents cr line)))
 
 (defun wrap-line-fit-chars (cr width wrap line acc)
   (if (<= (line-width cr line) width)
@@ -245,7 +262,7 @@ line ending, the latter being one of :char-wrap, :word-wrap and :eol."
          (loop for end = (length line)
                  then (position #\Space line :from-end t :end end) do
            (let* ((sl (subseq line 0 end))
-                  (tex (cairo:text-extents cr sl)))
+                  (tex (cached-text-extents cr sl)))
              (when (<= (cairo:text-extents-x-advance tex) width)
                (push (cons sl (if (= end (length line)) :eol :word-wrap)) acc)
                (return (wrap-line cr width wrap

@@ -42,7 +42,7 @@
     (sb-profile:unprofile)
     (sb-profile:profile
      cairo:paint cairo:stroke-path cairo:fill-path cairo:rectangle
-     cairo:select-font-face cairo:text-extents cairo:show-text
+     cairo:select-font-face cairo:text-extents-slow cairo:show-text
      cairo:image-surface-create cairo:image-surface-create-from-png
      ba::process-events bind unbind emit ba::on-event
      ba::layout ba::draw ba::get-widget ba::set-size ba::set-position

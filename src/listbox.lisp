@@ -119,7 +119,7 @@
                    (w (+ width x-scroll (* -2 p)))
                    (yoff (+ p (* n rh)))
                    (itxt (listbox-item-text it))
-                   (tex (cairo:text-extents cr itxt))
+                   (tex (cached-text-extents cr itxt))
                    (text-x (text-x width tex x-align (+ p ip)))
                    (bg (cond ((member n sixs) bg-sel)
                              ((not stripes) background)

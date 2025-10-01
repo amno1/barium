@@ -134,7 +134,7 @@
       (set-source-rgb cr #x000000)
       (loop for (col legend) in +files-legend+ do
         (let* ((fex (cairo:font-extents cr))
-               (tex (cairo:text-extents cr legend))
+               (tex (cairo:text-extents-slow cr legend))
                (text-x (+ frame-width (* (- col 1.0) sq-len)
                           (text-x sq-len tex :center 0)))
                (text-y1 (text-y frame-width fex tex :bottom +legend-padding+))
@@ -146,7 +146,7 @@
           (cairo:show-text cr legend)))
       (loop for (row legend) in +ranks-legend+ do
         (let* ((fex (cairo:font-extents cr))
-               (tex (cairo:text-extents cr legend))
+               (tex (cairo:text-extents-slow cr legend))
                (text-x1 (text-x frame-width tex :right +legend-padding+))
                (text-x2 (+ frame-width (* 8 sq-len)
                            (text-x frame-width tex :left +legend-padding+)))
@@ -164,7 +164,7 @@
       (loop for (piece c r) in pieces do
         (let* ((up (unicode-figure piece))
                (fex (cairo:font-extents cr))
-               (tex (cairo:text-extents cr up))
+               (tex (cairo:text-extents-slow cr up))
                (text-x (text-x sq-len tex :center 0))
                (text-y (text-y sq-len fex tex :center 0))
                (tx (+ frame-width (* (1- c) sq-len) text-x))

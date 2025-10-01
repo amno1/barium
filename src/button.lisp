@@ -72,7 +72,7 @@
           (t         ;; Else render text
            (select-font cr font)
            (let* ((fex (cairo:font-extents cr))
-                  (tex (cairo:text-extents cr text))
+                  (tex (cached-text-extents cr text))
                   (ofs (if impressed 1 0))
                   (text-x (+ (text-x width tex x-align padding) ofs))
                   (text-y (+ (text-y height fex tex y-align padding) ofs)))

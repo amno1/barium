@@ -84,7 +84,7 @@
              (cairo:select-font-face cr "Georgia" :normal :normal)
              (cairo:set-font-size cr 0.05)
              (let* ((txt "Árvíztűrő tükörfúrógép")
-                    (ext (cairo:text-extents cr txt)))
+                    (ext (cairo:text-extents-slow cr txt)))
                (cairo:with-text-extents ((xbr ybr width height) ext)
                  (cairo:move-to cr
                                 (- 0.5 (/ width 2) xbr)

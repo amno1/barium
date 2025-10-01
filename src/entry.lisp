@@ -101,7 +101,7 @@
         ;; Render text
         (select-font cr font)
         (let* ((fex (cairo:font-extents cr))
-               (tex (cairo:text-extents cr text))
+               (tex (cached-text-extents cr text))
                (text-x (text-x width tex x-align padding))
                (text-y (text-y height fex tex y-align padding)))
           (cairo:move-to cr text-x text-y)
@@ -150,7 +150,7 @@
     (with-slots (x) ev
       (with-cairo (cr e)
         (select-font cr font)
-        (let* ((tex (cairo:text-extents cr text))
+        (let* ((tex (cached-text-extents cr text))
                (text-x (text-x width tex x-align padding))
                (pos-offset (find-pos-in-line cr (- x text-x) text)))
           (setf cursor-pos pos-offset)))))
