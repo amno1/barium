@@ -280,6 +280,8 @@
   (xlib:unmap-subwindows (context-dpy *context*) (widget-xwin w))
   (xlib:unmap-window (context-dpy *context*) (widget-xwin w))
   (xlib:destroy-window (context-dpy *context*) (widget-xwin w))
+  (when (widget-xic w)
+    (xlib:destroy-ic (widget-xic w)))
 
   (unqueue-widget w)
   (remhash (widget-xwin w) *widget-table*)
@@ -329,8 +331,6 @@
   (let* ((xim (context-xim *context*))
          (style '(:preedit-nothing :status-nothing))
          (xic (xlib:create-ic xim style (widget-xwin w))))
-    (trivial-garbage:finalize w (lambda ()
-                                  (xlib:destroy-ic xic)))
     (setf (widget-xic w) xic)))
 
 (defun update-input-grab ()
