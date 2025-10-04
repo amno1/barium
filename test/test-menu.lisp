@@ -29,6 +29,7 @@
     ("Listbox 2" . test-listbox-2-body)
     ("Notebook" . test-notebook-body)
     ("Dialog" . test-dialog-body)
+    ("Event loop" . test-event-loop-body)
     ("GL area" . test-gl-body)
     ("GL two areas" . test-gl-2-body)
     ("GL array" . test-gl-array-body)

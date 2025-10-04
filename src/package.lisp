@@ -26,6 +26,14 @@
 
    ;; Event loop:
    #:event-loop
+   #:fd #:deadline #:interval
+   #:handle-input #:handle-close #:handle-timer #:handle-idle
+   #:fd-source #:fd-lambda
+   #:timer-source
+   #:deferred-source #:deferred-lambda
+   #:periodic-source #:periodic-lambda
+   #:idle-source #:idle-lambda
+   #:add-event-source #:remove-event-source #:clear-event-sources
    #:exit-loop
 
    ;; Events

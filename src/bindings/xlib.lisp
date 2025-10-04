@@ -1288,34 +1288,21 @@
     (:visibility-notify 'x-visibility-event)
     (t (error (format nil "No struct for type: ~s" type)))))
 
-(defun wait-for-next-event (dpy timeout evt)
-  (loop
-    (if (pending dpy)
-        (progn
-          (next-event dpy evt)
-          (return-from wait-for-next-event t))
-        (let* ((x11-fd (connection-number dpy))
-               (fds (posix:poll (list (cons x11-fd '(:in)))
-                                (round (* 1000.0 timeout))))
-               (fd1 (car fds)))
-          (unless (and fd1 (= (car fd1) x11-fd) (eq (cadr fd1) :in))
-            (return-from wait-for-next-event nil))))))
-
-(defmacro event-case ((dpy timeout evt-sym) &body body)
+(defmacro event-case ((dpy evt-sym) &body body)
   `(with-foreign-object (,evt-sym '(:union x-event))
-    (when (wait-for-next-event ,dpy ,timeout ,evt-sym)
-      (with-foreign-slots ((type) ,evt-sym (:union x-event))
-        (case (foreign-enum-keyword 'x-event-name type :errorp nil)
-          ,@(loop for c in body
-             collect
-             (destructuring-bind (typ bindings &body b) c
-               (let* ((struct (event-type-to-struct typ))
-                      (our-bindings (mapcar #'our-symbol bindings))
-                      (let-pairs (mapcar #'list bindings our-bindings)))
-                 `(,typ
-                   (with-foreign-slots (,our-bindings ,evt-sym (:struct ,struct))
-                     (let ,let-pairs
-                       ,@b)))))))))))
+     (when (pending ,dpy)
+       (next-event ,dpy ,evt-sym)
+       (with-foreign-slots ((type) ,evt-sym (:union x-event))
+         (case (foreign-enum-keyword 'x-event-name type :errorp nil)
+           ,@(loop for c in body collect
+               (destructuring-bind (typ bindings &body b) c
+                 (let* ((struct (event-type-to-struct typ))
+                        (our-bindings (mapcar #'our-symbol bindings))
+                        (let-pairs (mapcar #'list bindings our-bindings)))
+                   `(,typ
+                     (with-foreign-slots (,our-bindings ,evt-sym (:struct ,struct))
+                       (let ,let-pairs
+                         ,@b)))))))))))
 
 ;;;; Sending Events to Other Applications
 ;;;; ------------------------------------

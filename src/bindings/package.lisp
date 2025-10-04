@@ -20,6 +20,7 @@
    #:charcode-keysym
    #:visual-info-decompose
    #:open-display #:close-display #:with-current-display
+   #:connection-number
    #:default-screen #:default-root-window #:default-depth
    #:default-visual #:default-colormap
    #:display-width #:display-height
@@ -36,7 +37,7 @@
    #:intern-atom #:get-atom-name
    #:create-font-cursor #:free-cursor
    #:create-colormap
-   #:flush #:sync
+   #:flush #:sync #:pending
    #:event-case
    #:grab-pointer #:ungrab-pointer
    #:grab-keyboard #:ungrab-keyboard

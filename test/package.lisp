@@ -28,4 +28,5 @@
    #:test-listbox #:test-listbox-2
    #:test-notebook
    #:test-dialog
+   #:test-event-loop
    #:test-inspector))
