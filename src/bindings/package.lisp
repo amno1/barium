@@ -5,6 +5,7 @@
 (defpackage :posix
   (:use #:cl #:cffi)
   (:export
+   #:+errno+ #:strerror
    #:poll
    #:LC_ALL
    #:setlocale

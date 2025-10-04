@@ -1289,16 +1289,14 @@
     (t (error (format nil "No struct for type: ~s" type)))))
 
 (defun wait-for-next-event (dpy timeout evt)
-  (flush dpy)
   (loop
     (if (pending dpy)
         (progn
           (next-event dpy evt)
           (return-from wait-for-next-event t))
         (let* ((x11-fd (connection-number dpy))
-               (fds (posix:poll (list x11-fd)
-                                :evts '(:in :error :hup :invalid)
-                                :timeout (round (* 1000.0 timeout))))
+               (fds (posix:poll (list (cons x11-fd '(:in)))
+                                (round (* 1000.0 timeout))))
                (fd1 (car fds)))
           (unless (and fd1 (= (car fd1) x11-fd) (eq (cadr fd1) :in))
             (return-from wait-for-next-event nil))))))
