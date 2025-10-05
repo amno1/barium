@@ -220,8 +220,15 @@ void main()
       ((win window :width 300 :height 335
                    :title "gl-shader-vao | Barium test" :background #x000033)
        (gl-area gl-area :parent win)
-       (close button :parent win :text "Close")
-       (sv shader-vao))
+       (sv shader-vao)
+       (refresh periodic-lambda
+                :interval (/ 1 *frames-per-second*)
+                :lambda (lambda ()
+                          (gl-make-current gl-area)
+                          (tick sv)
+                          (redraw gl-area)
+                          nil))
+       (close button :parent win :text "Close"))
 
     (grid-pack win :columns 1 gl-area close)
     (grid-col-configure win 1 :weight 1)
@@ -235,7 +242,10 @@ void main()
 
     (with-event (gl-area map-notify-event ())
       (init sv)
-      (refresh-enable gl-area))
+      (add-event-source refresh))
+
+    (with-event (gl-area destroy-notify-event ())
+      (remove-event-source refresh))
 
     (with-signal close :clicked
       (close-window win))
@@ -243,9 +253,5 @@ void main()
     (with-signal win :close
       (gl-make-current gl-area)
       (fini sv))
-
-    (with-refresh gl-area
-      (tick sv)
-      (redraw gl-area))
 
     (show win)))

@@ -205,6 +205,7 @@ q or Escape - Quit program")
                (if help-window
                    (raise help-window)
                    (setf help-window (create-help-window win))))
+
              (update ()
                (set-text status
                          (format nil " x=~3d° y=~3d° z=~3d° | ϑ=~$ rad φ=~$ rad | rgb=(~$, ~$, ~$) "
@@ -213,6 +214,31 @@ q or Escape - Quit program")
                (setf slices (clamp 2 slices 100))
                (set-text eslices (format nil "~d" slices))
                (redraw gl-area))
+
+             (auto-refresh ()
+               (incf counter)
+               (when (< (+ last-update internal-time-units-per-second)
+                        (get-internal-real-time))
+                 (format t "~a frames per second with ~a slices.~%" counter slices)
+                 (setf counter 0)
+                 (setf last-update (get-internal-real-time)))
+
+               (incf view-rotx-vel (random-interval -.1 .1))
+               (incf view-roty-vel (random-interval -.1 .1))
+               (incf view-rotz-vel (random-interval -.1 .1))
+               (clamp -2 view-rotx-vel 2)
+               (clamp -2 view-roty-vel 2)
+               (clamp -2 view-rotz-vel 2)
+               (setf view-rotx (round (mod (+ view-rotx view-rotx-vel) 360)))
+               (setf view-roty (round (mod (+ view-roty view-roty-vel) 360)))
+               (setf view-rotz (round (mod (+ view-rotz view-rotz-vel) 360)))
+
+               (incf light-r (random-interval -.02 .02))
+               (incf light-g (random-interval -.02 .02))
+               (incf light-b (random-interval -.02 .02))
+
+               (update))
+
              (draw-light-source ()
                (gl:with-pushed-matrix
                  (gl:material :front :ambient (vector light-r light-g light-b 1))
@@ -256,10 +282,16 @@ q or Escape - Quit program")
           (with-signal eslices :value-entered
             (setf slices (get-value eslices))
             (update))
-          (with-signal cbwalk :toggled
-            (if walk-mode
-                (refresh-enable gl-area)
-                (refresh-disable gl-area)))
+          (with-objects ()
+              ((refresh periodic-lambda
+                :interval (/ 1 *frames-per-second*)
+                :lambda #'auto-refresh))
+            (with-signal cbwalk :toggled
+              (if walk-mode
+                  (add-event-source refresh)
+                  (remove-event-source refresh)))
+            (with-event (gl-area destroy-notify-event ())
+              (remove-event-source refresh)))
           (with-signal keys :clicked
             (open-help-window))
           (with-signal win :help-window-closed
@@ -304,31 +336,6 @@ q or Escape - Quit program")
             (when (and origrot origclick)
               (setf view-rotx (+ (car origrot) (- y (cadr origclick)))
                     view-roty (+ (cadr origrot) (- x (car origclick))))
-              (update)))
-
-          (with-refresh gl-area
-            (when walk-mode
-              (incf counter)
-              (when (< (+ last-update internal-time-units-per-second)
-                       (get-internal-real-time))
-                (format t "~a frames per second with ~a slices.~%" counter slices)
-                (setf counter 0)
-                (setf last-update (get-internal-real-time)))
-
-              (incf view-rotx-vel (random-interval -.1 .1))
-              (incf view-roty-vel (random-interval -.1 .1))
-              (incf view-rotz-vel (random-interval -.1 .1))
-              (clamp -2 view-rotx-vel 2)
-              (clamp -2 view-roty-vel 2)
-              (clamp -2 view-rotz-vel 2)
-              (setf view-rotx (round (mod (+ view-rotx view-rotx-vel) 360)))
-              (setf view-roty (round (mod (+ view-roty view-roty-vel) 360)))
-              (setf view-rotz (round (mod (+ view-rotz view-rotz-vel) 360)))
-
-              (incf light-r (random-interval -.02 .02))
-              (incf light-g (random-interval -.02 .02))
-              (incf light-b (random-interval -.02 .02))
-
               (update)))
 
           (macrolet

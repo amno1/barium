@@ -33,7 +33,6 @@
      (:file "config-store")
      (:file "widget")
      (:file "scrollable")
-     (:file "refresher")
      (:file "event-loop")
      (:file "grid")
      (:file "container")

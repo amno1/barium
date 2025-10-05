@@ -124,6 +124,13 @@
        (gl-area gl-area :parent win
                         :event-flags '(:button-press-mask
                                        :button1-motion-mask))
+       (refresh periodic-lambda
+                :interval (/ 1 *frames-per-second*)
+                :lambda (lambda ()
+                          (gl-make-current gl-area)
+                          (incf angle (/ 70 *frames-per-second*)) ;; 70 degrees per second
+                          (redraw gl-area)
+                          nil))
        (xp button :parent win :text "X+")
        (xn button :parent win :text "X-")
        (yp button :parent win :text "Y+")
@@ -188,7 +195,7 @@
         (draw-gear 1.3 2.0 0.5 10 0.7))
       (gl:enable :normalize)
 
-      (refresh-enable gl-area))
+      (add-event-source refresh))
 
     (with-event (gl-area button-press-event (state button x y))
       (case button
@@ -202,6 +209,9 @@
         (setf view-rotx (+ (car orig-rot) (- y (cadr orig-click)))
               view-roty (+ (cadr orig-rot) (- x (car orig-click))))
         (redraw gl-area)))
+
+    (with-event (gl-area destroy-notify-event ())
+      (remove-event-source refresh))
 
     (with-signal close :clicked
       (close-window win))
@@ -223,10 +233,6 @@
       (redraw gl-area))
     (with-signal zn :clicked
       (decf view-rotz 5.0)
-      (redraw gl-area))
-
-    (with-refresh gl-area
-      (incf angle (/ 70 *frames-per-second*)) ;; 70 degrees per second
       (redraw gl-area))
 
     (show win)))

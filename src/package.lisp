@@ -168,15 +168,10 @@
    #:get-page-count
    #:selected-page #:set-selected-page
    #:make-notebook-tab-with-image
-   ;; refresher:
-   #:refresher
-   #:refresh-enabled #:refresh-fun
-   #:refresh-enable #:refresh-disable #:with-refresh
 
    ;; Callbacks (for specializing on derived classes)
    #:on-event
    #:draw
-   #:refresh
    #:destroy
 
    ;; Image

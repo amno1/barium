@@ -288,13 +288,6 @@ Return nil to keep idle source; else remove it."
   (unless (member widget *set-size-list*)
     (push widget *set-size-list*)))
 
-(defvar *refresh-list* nil)
-
-(defun enable-refresh (widget)
-  (setf *refresh-list* (nunion (list widget) *refresh-list*)))
-(defun disable-refresh (widget)
-  (setf *refresh-list* (delete widget *refresh-list*)))
-
 (defvar *redraw-list* nil)
 
 (defun queue-redraw (widget)
@@ -331,10 +324,6 @@ Return nil to keep idle source; else remove it."
     (set-position (pop *set-position-list*)))
   (loop while *set-size-list* do
     (set-size (pop *set-size-list*))))
-
-(defun do-refresh ()
-  (dolist (w *refresh-list*)
-    (refresh w)))
 
 (defun do-redraw ()
   (loop while *redraw-list* do
