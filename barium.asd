@@ -10,14 +10,20 @@
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
   :depends-on (:cffi :cl-ppcre :com.gigamonkeys.pathnames :trivial-garbage)
   :components
-  ((:module "src"
+  ((:module "ext"
+    :perform (compile-op
+              :after (o c)
+              (let ((cmd (format nil "make -C ~A" (component-pathname c))))
+                (run-program cmd :input nil :output t :error-output t))))
+   (:module "src"
     :serial t
     :components
     ((:module "bindings"
       :serial t
       :components ((:file "package")
-                   (:file "cairo")
                    (:file "posix")
+                   (:file "barium-ext")
+                   (:file "cairo")
                    (:file "cursorfont")
                    (:file "keysymdef")
                    (:file "xlib")

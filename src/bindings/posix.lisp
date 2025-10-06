@@ -37,6 +37,10 @@
   (nfds :unsigned-long)
   (timeout :int))
 
+(defun raise-error (s)
+  (error "~A: error ~A (~A)" s +errno+
+         (strerror (foreign-enum-value 'errno +errno+))))
+
 (defun poll (fd-evts timeout)
   (let ((nfds (length fd-evts)))
     (with-foreign-object (fds-ptr '(:struct pollfd) nfds)
@@ -50,13 +54,8 @@
             (outfds))
         (cond
           ((= rv -1)
-           (cond
-             ((or (eq +errno+ :eintr) (eq +errno+ :eagain))
-              ;; do nothing, will retry
-              )
-             (t
-              (error "poll: error ~A (~A)" +errno+
-                     (strerror (foreign-enum-value 'errno +errno+))))))
+           (unless (or (eq +errno+ :eintr) (eq +errno+ :eagain))
+             (raise-error "poll")))
           ((> rv 0)
            (loop for i from 0 below nfds
                  while (> rv 0)
@@ -67,27 +66,37 @@
                         (decf rv))))))
         outfds))))
 
-(defcfun ("setlocale" %setlocale) (:pointer :char)
-  (category :int)
-  (locale :pointer))
-
 (defconstant LC_ALL 0)
 
-(defun setlocale (category locale)
-  (with-foreign-string (loc locale)
-    (foreign-string-to-lisp (%setlocale category loc))))
+(defcfun ("setlocale" setlocale) :string
+  (category :int)
+  (locale :string))
 
-;; Source: https://cl-cookbook.sourceforge.net/os.html
-(defun getenv (name &optional default)
-  #+CMU
-  (let ((x (assoc name ext:*environment-list*
-                  :test #'string=)))
-    (if x (cdr x) default))
-  #-CMU
-  (or
-   #+Allegro (sys:getenv name)
-   #+CLISP (ext:getenv name)
-   #+ECL (si:getenv name)
-   #+SBCL (sb-unix::posix-getenv name)
-   #+LISPWORKS (lispworks:environment-variable name)
-   default))
+(defcfun ("getenv" getenv) :string
+  (name :string))
+
+(defcfun ("waitpid" %waitpid) :long
+  (pid :long)
+  (wstatus (:pointer :int))
+  (options :int))
+
+(defconstant WNOHANG 1)
+
+(defun waitpid (pid &optional (options 0))
+  (with-foreign-object (ws :int)
+    (setf (mem-ref ws :int) 0)
+    (let ((rv (%waitpid pid ws options)))
+      (unless (or (= rv pid) (= rv 0))
+        (raise-error "waitpid"))
+      (cons rv (mem-ref ws :int)))))
+
+(defcfun ("kill" %kill) :int
+  (pid :long)
+  (sig :int))
+
+(defconstant SIGKILL 9)
+(defconstant SIGTERM 15)
+
+(defun kill (pid sig)
+  (when (= (%kill pid sig) -1)
+    (raise-error "kill")))

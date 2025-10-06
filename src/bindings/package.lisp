@@ -7,9 +7,22 @@
   (:export
    #:+errno+ #:strerror
    #:poll
-   #:LC_ALL
-   #:setlocale
-   #:getenv))
+   #:setlocale #:LC_ALL
+   #:getenv
+   #:waitpid #:WNOHANG
+   #:kill #:SIGKILL #:SIGTERM))
+
+(defpackage :barium-ext
+  (:nicknames #:ba-ext)
+  (:use #:cl #:cffi)
+  (:export
+   #:procinfo
+   #:procinfo-pid #:procinfo-exit-code
+   #:procinfo-fd-in #:procinfo-fd-out #:procinfo-fd-err
+   #:wait-process #:process-alive-p
+   #:terminate-process
+   #:shell
+   #:make-fd-stream))
 
 (defpackage :xlib
   (:use #:cl #:cffi)
