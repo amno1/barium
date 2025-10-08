@@ -145,6 +145,7 @@
     (with-signal client :resized (update))
     (with-signal client :x-scroll-changed
       (with-slots (range) hs
+        (set-range-min range (min 0 (x-scroll client)))
         (set-range-current range (x-scroll client)))
       (redraw hs))
     (with-slots (range) hs
@@ -294,6 +295,7 @@
     (with-signal client :resized (update))
     (with-signal client :y-scroll-changed
       (with-slots (range) vs
+        (set-range-min range (min 0 (y-scroll client)))
         (set-range-current range (y-scroll client)))
       (redraw vs))
     (with-slots (range) vs
