@@ -29,4 +29,5 @@
    #:test-notebook
    #:test-dialog
    #:test-event-loop
+   #:test-shell
    #:test-inspector))

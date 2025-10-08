@@ -36,5 +36,6 @@
              (:file "notebook")
              (:file "dialog")
              (:file "event-loop")
+             (:file "shell")
              (:file "inspector")
              (:file "test-menu")))))

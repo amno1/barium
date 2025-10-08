@@ -6,7 +6,7 @@
 
 (define-barium-test test-event-loop ()
   (with-objects ()
-      ((win window :title "events | Barium test")
+      ((win window :title "event-loop | Barium test")
        (canvas canvas :parent win :border-width 2 :border-color #x000000)
        (panel container :parent win)
        (cb1 checkbutton :parent panel :text "Draw circles every 1/3 seconds")
