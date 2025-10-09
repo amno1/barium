@@ -21,7 +21,7 @@ then
     exit 0
 fi
 
-PROGRAMS="bmi-calculator molview tonegen"
+PROGRAMS="bmi-calculator chatroom molview tonegen"
 
 for PROGRAM in $PROGRAMS
 do
