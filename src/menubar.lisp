@@ -50,8 +50,6 @@
                      (nth (1- idx) widgets)
                      (nth (1- (length widgets)) widgets))))
           (activate w))))))
-          ;; FIXME schedule (set-focus-inhibit m nil) after event loop completes
-          ;; in case pointer was *not* over menubar-item
 
 (defmethod select-next ((m menubar))
   (with-slots (opened widgets) m
@@ -63,10 +61,25 @@
                      (nth (1+ idx) widgets)
                      (nth 0 widgets))))
           (activate w))))))
-          ;; FIXME schedule (set-focus-inhibit m nil) after event loop completes
-          ;; in case pointer was *not* over menubar-item
 
+;; This is a kludge to prevent auto-generated X focus events interfere
+;; with our manual focus setting in case the pointer is over a menubar
+;; item when the focus is programmatically moved to another item
+;; (e.g., in response to an arrow key). In such case, in response to
+;; collapsing the currently open menu, X generates focus-in on the
+;; menubar item under the pointer. We set focus-inhibit prior to this
+;; so it does not result in the old menu reopening as if the mouse
+;; moved back there.
 (defmethod set-focus-inhibit ((m menubar) value)
   (with-slots (widgets) m
     (dolist (w widgets)
-      (setf (menubar-item-focus-inhibit w) value))))
+      (setf (menubar-item-focus-inhibit w) value)))
+  (when value
+    ;; Schedule turning off this inhibit after a small interval. If we
+    ;; left it on undefinitely, were the pointer *not* over a
+    ;; menubar-item, then the next time it hovers over one the menu
+    ;; won't be opened due to the focus-inhibit still being in place.
+    (add-event-source
+     (make-instance 'deferred-lambda
+                    :interval 1/10
+                    :lambda (lambda () (set-focus-inhibit m nil))))))

@@ -202,9 +202,7 @@ q or Escape - Quit program")
 
         (labels
             ((open-help-window ()
-               (if help-window
-                   (raise help-window)
-                   (setf help-window (create-help-window win))))
+               (singleton-window help-window (create-help-window win)))
 
              (update ()
                (set-text status
