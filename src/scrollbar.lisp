@@ -23,6 +23,7 @@
 (defclass scrollbar (canvas)
   ((range :initform (make-instance 'range) :initarg :range :reader get-range)
    (reversed :initform nil :initarg :reversed :reader get-reversed)
+   (thumb-grab-pos :initform nil)
    (timer :initform nil)))
 
 (defmethod initialize-instance :around
@@ -64,7 +65,8 @@
 
 (defmethod on-event ((sb scrollbar) (e button-release-event))
   (with-slots (x button) e
-    (with-slots () sb
+    (with-slots (thumb-grab-pos) sb
+      (setf thumb-grab-pos nil)
       (when (= button 1)
         (deactivate-timer sb)))))
 
@@ -75,7 +77,7 @@
 
 
 (defclass hscrollbar (scrollbar)
-  ((thumb-grab-x :initform 0)))
+  ())
 
 (defmethod track-width ((hs hscrollbar))
   (with-slots (width height) hs
@@ -124,17 +126,17 @@
              (track-color (rgb-adjust-lumi bg 0.9))
              (dark (rgb-adjust-lumi bg 0.3)))
         (with-cairo (cr hs)
+          ;; Draw track (sliding area)
+          (set-source-rgb cr track-color)
+          (cairo:rectangle cr 0 0 width height)
+          (cairo:fill-path cr)
+          (draw-border cr 0 0 width height bg 1.5 :sunken)
           ;; Draw left-button
           (set-source-rgb cr bg)
           (cairo:rectangle cr 0 0 height height)
           (cairo:fill-path cr)
           (draw-border cr 0 0 height height bg 1.5 :raised)
           (draw-figure cr 0 0 height height dark :arrow-left)
-          ;; Draw track (sliding area)
-          (set-source-rgb cr track-color)
-          (cairo:rectangle cr height 0 track-w height)
-          (cairo:fill-path cr)
-          (draw-border cr height 0 track-w height bg 1.5 :sunken)
           ;; Draw right-button
           (set-source-rgb cr bg)
           (cairo:rectangle cr (+ height track-w) 0 height height)
@@ -143,13 +145,13 @@
           (draw-figure cr (+ height track-w) 0 height height dark :arrow-right)
           ;; Draw thumb (slider)
           (set-source-rgb cr light)
-          (cairo:rectangle cr thumb-x 2.5 thumb-w (- height 4))
+          (cairo:rectangle cr thumb-x 1.5 thumb-w (- height 2))
           (cairo:fill-path cr)
-          (draw-border cr thumb-x 2.5 thumb-w (- height 4) light 1.5 :raised))))))
+          (draw-border cr thumb-x 1.5 thumb-w (- height 2) bg 1.5 :raised))))))
 
 (defmethod on-event ((hs hscrollbar) (e button-press-event))
   (with-slots (x button) e
-    (with-slots (range reversed thumb-grab-x height) hs
+    (with-slots (range reversed thumb-grab-pos height) hs
       (with-slots (page step current) range
         (let ((s (if reversed (- step) step)))
           (case button
@@ -165,7 +167,7 @@
                   (activate-timer hs s)
                   (set-range-current range (+ current s)))
                  ((and (<= thumb-x x) (< x (+ thumb-x thumb-w)))
-                  (setf thumb-grab-x (- x thumb-x)))
+                  (setf thumb-grab-pos (- x thumb-x)))
                  ((< x thumb-x)
                   (set-range-current range (- current (max 0 (- page s)))))
                  (t
@@ -176,8 +178,9 @@
 
 (defmethod on-event ((hs hscrollbar) (e motion-notify-event))
   (with-slots (x state) e
-    (with-slots (range thumb-grab-x height) hs
-      (set-range-current range (x-to-current hs (- x thumb-grab-x height)))))
+    (with-slots (range thumb-grab-pos height) hs
+      (when thumb-grab-pos
+        (set-range-current range (x-to-current hs (- x thumb-grab-pos height))))))
   (redraw hs))
 
 (defmethod hscrollbar-bind ((hs hscrollbar) client)
@@ -206,7 +209,7 @@
 
 
 (defclass vscrollbar (scrollbar)
-  ((thumb-grab-y :initform 0)))
+  ())
 
 (defmethod track-height ((vs vscrollbar))
   (with-slots (width height) vs
@@ -255,17 +258,17 @@
              (track-color (rgb-adjust-lumi bg 0.9))
              (dark (rgb-adjust-lumi bg 0.3)))
         (with-cairo (cr vs)
+          ;; Draw track (sliding area)
+          (set-source-rgb cr track-color)
+          (cairo:rectangle cr 0 0 width height)
+          (cairo:fill-path cr)
+          (draw-border cr 0 0 width height bg 1.5 :sunken)
           ;; Draw up-button
           (set-source-rgb cr bg)
           (cairo:rectangle cr 0 0 width width)
           (cairo:fill-path cr)
           (draw-border cr 0 0 width width bg 1.5 :raised)
           (draw-figure cr 0 0 width width dark :arrow-up)
-          ;; Draw track (sliding area)
-          (set-source-rgb cr track-color)
-          (cairo:rectangle cr 0 width width track-h)
-          (cairo:fill-path cr)
-          (draw-border cr 0 width width track-h bg 1.5 :sunken)
           ;; Draw down-button
           (set-source-rgb cr bg)
           (cairo:rectangle cr 0 (+ width track-h) width width)
@@ -274,13 +277,13 @@
           (draw-figure cr 0 (+ width track-h) width width dark :arrow-down)
           ;; Draw thumb (slider)
           (set-source-rgb cr light)
-          (cairo:rectangle cr 2.5 thumb-y (- width 4) thumb-h)
+          (cairo:rectangle cr 1.5 thumb-y (- width 2) thumb-h)
           (cairo:fill-path cr)
-          (draw-border cr 2.5 thumb-y (- width 4) thumb-h light 1.5 :raised))))))
+          (draw-border cr 1.5 thumb-y (- width 2) thumb-h bg 1.5 :raised))))))
 
 (defmethod on-event ((vs vscrollbar) (e button-press-event))
   (with-slots (y button) e
-    (with-slots (range reversed thumb-grab-y width) vs
+    (with-slots (range reversed thumb-grab-pos width) vs
       (with-slots (page step current) range
         (let ((s (if reversed (- step) step)))
           (case button
@@ -296,7 +299,7 @@
                   (activate-timer vs s)
                   (set-range-current range (+ current s)))
                  ((and (<= thumb-y y) (< y (+ thumb-y thumb-h)))
-                  (setf thumb-grab-y (- y thumb-y)))
+                  (setf thumb-grab-pos (- y thumb-y)))
                  ((< y thumb-y)
                   (set-range-current range (- current (max 0 (- page s)))))
                  (t
@@ -307,8 +310,9 @@
 
 (defmethod on-event ((vs vscrollbar) (e motion-notify-event))
   (with-slots (y state) e
-    (with-slots (range thumb-grab-y width) vs
-      (set-range-current range (y-to-current vs (- y thumb-grab-y width)))))
+    (with-slots (range thumb-grab-pos width) vs
+      (when thumb-grab-pos
+        (set-range-current range (y-to-current vs (- y thumb-grab-pos width))))))
   (redraw vs))
 
 (defmethod vscrollbar-bind ((vs vscrollbar) client)
