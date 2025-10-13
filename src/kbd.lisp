@@ -10,7 +10,7 @@
   ((parent :initarg :parent)
    (kbd-arbiter :initform nil)
    (kbd-focus-id :initform nil :initarg :focus-id :accessor kbd-focus-id)
-   (kbd-focus-enabled :initform nil :initarg :kbd-focus-enabled
+   (kbd-focus-enabled :initform t :initarg :kbd-focus-enabled
                       :accessor kbd-focus-enabled)
    (has-kbd-focus :initform nil :reader has-kbd-focus)))
 
@@ -43,16 +43,6 @@
   (with-slots ((arbiter kbd-arbiter)) w
     (kbd-arbiter-remove-target arbiter w))
   (call-next-method))
-
-(defmethod on-event :around ((w kbd-receiver) (e map-notify-event))
-  (set-focus-enabled w t)
-  (when (next-method-p)
-    (call-next-method)))
-
-(defmethod on-event :around ((w kbd-receiver) (e unmap-notify-event))
-  (set-focus-enabled w nil)
-  (when (next-method-p)
-    (call-next-method)))
 
 (defmethod on-event :around ((w kbd-receiver) (e button-press-event))
   (with-slots (kbd-arbiter kbd-focus-enabled) w
@@ -165,9 +155,10 @@ validation may want to force the user to go back and continue editing."
 
 (defmethod get-target-ids ((arb kbd-arbiter))
   (with-slots ((targets kbd-targets)) arb
-    (mapcar #'kbd-focus-id (remove-if #'(lambda (w)
-                                          (not (kbd-focus-enabled w)))
-                                      targets))))
+    (mapcar #'kbd-focus-id
+            (remove-if-not #'(lambda (w) (and (widget-mapped w)
+                                              (kbd-focus-enabled w)))
+                           targets))))
 
 (defun get-first-target (arb)
   (let ((ids (get-target-ids arb)))
