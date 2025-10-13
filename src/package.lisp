@@ -26,6 +26,7 @@
 
    ;; Event loop:
    #:event-loop
+   #:now #:s->tsdiff #:tsdiff->s #:tsdiff->ms
    #:fd #:deadline #:interval
    #:handle-input #:handle-close #:handle-timer #:handle-idle
    #:fd-source #:fd-lambda

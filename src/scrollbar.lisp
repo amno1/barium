@@ -4,29 +4,78 @@
 
 (in-package #:barium)
 
-(defclass hscrollbar (canvas)
+(defvar *scrollbar-button-initial-delay* 2/3)
+(defvar *scrollbar-button-repeat-delay* 1/10)
+
+(defclass scrollbar-timer-source (timer-source)
+  ((owner :initarg :owner)
+   (delta :initarg :delta)))
+
+(defmethod handle-timer ((sb-ts-src scrollbar-timer-source))
+  (with-slots (deadline owner delta) sb-ts-src
+    (with-slots (range) owner
+      (with-slots (current) range
+        (set-range-current range (+ current delta))
+        (redraw owner)
+        (+ deadline (s->tsdiff *scrollbar-button-repeat-delay*))))))
+
+
+(defclass scrollbar (canvas)
   ((range :initform (make-instance 'range) :initarg :range :reader get-range)
    (reversed :initform nil :initarg :reversed :reader get-reversed)
-   (thumb-grab-x :initform 0)))
+   (timer :initform nil)))
 
 (defmethod initialize-instance :around
-    ((hs hscrollbar)
+    ((sb scrollbar)
      &rest args
      &key (color (get-prop-value :ui.button.text-color))
        event-flags)
 
   (let ((evf (union event-flags '(:button-press-mask
+                                  :button-release-mask
                                   :button1-motion-mask))))
     (setf (getf args :color) color
           (getf args :event-flags) evf)
-    (apply #'call-next-method hs args)))
+    (apply #'call-next-method sb args)))
 
 (defmethod initialize-instance :after
-    ((hs hscrollbar) &key range)
+    ((sb scrollbar) &key range)
 
   (when range ;; N.B.: invoked only for externally supplied range!
     (with-signal range :value-changed
-      (redraw hs))))
+      (redraw sb))))
+
+(defmethod activate-timer ((sb scrollbar) delta)
+  (with-slots (timer) sb
+    (when timer
+      (error "Timer already active"))
+    (setf timer
+          (make-instance
+           'scrollbar-timer-source
+           :deadline (+ (now) (s->tsdiff *scrollbar-button-initial-delay*))
+           :owner sb :delta delta))
+    (add-event-source timer)))
+
+(defmethod deactivate-timer ((sb scrollbar))
+  (with-slots (timer) sb
+    (when timer
+      (remove-event-source timer)
+      (setf timer nil))))
+
+(defmethod on-event ((sb scrollbar) (e button-release-event))
+  (with-slots (x button) e
+    (with-slots () sb
+      (when (= button 1)
+        (deactivate-timer sb)))))
+
+(defmethod on-event :before ((sb scrollbar) (e destroy-notify-event))
+  (with-slots (timer) sb
+    (when timer
+      (remove-event-source timer))))
+
+
+(defclass hscrollbar (scrollbar)
+  ((thumb-grab-x :initform 0)))
 
 (defmethod track-width ((hs hscrollbar))
   (with-slots (width height) hs
@@ -110,8 +159,10 @@
                    (track-w (track-width hs)))
                (cond
                  ((< x height)
+                  (activate-timer hs (- s))
                   (set-range-current range (- current s)))
                  ((< (+ track-w height) x)
+                  (activate-timer hs s)
                   (set-range-current range (+ current s)))
                  ((and (<= thumb-x x) (< x (+ thumb-x thumb-w)))
                   (setf thumb-grab-x (- x thumb-x)))
@@ -154,29 +205,8 @@
           (set-x-scroll client current))))))
 
 
-(defclass vscrollbar (canvas)
-  ((range :initform (make-instance 'range) :initarg :range :reader get-range)
-   (reversed :initform nil :initarg :reversed :reader get-reversed)
-   (thumb-grab-y :initform 0)))
-
-(defmethod initialize-instance :around
-    ((vs vscrollbar)
-     &rest args
-     &key (color (get-prop-value :ui.button.text-color))
-       event-flags)
-
-  (let ((evf (union event-flags '(:button-press-mask
-                                  :button1-motion-mask))))
-    (setf (getf args :color) color
-          (getf args :event-flags) evf)
-    (apply #'call-next-method vs args)))
-
-(defmethod initialize-instance :after
-    ((vs vscrollbar) &key range)
-
-  (when range ;; N.B.: invoked only for externally supplied range!
-    (with-signal range :value-changed
-      (redraw vs))))
+(defclass vscrollbar (scrollbar)
+  ((thumb-grab-y :initform 0)))
 
 (defmethod track-height ((vs vscrollbar))
   (with-slots (width height) vs
@@ -260,8 +290,10 @@
                    (track-h (track-height vs)))
                (cond
                  ((< y width)
+                  (activate-timer vs (- s))
                   (set-range-current range (- current s)))
                  ((< (+ track-h width) y)
+                  (activate-timer vs s)
                   (set-range-current range (+ current s)))
                  ((and (<= thumb-y y) (< y (+ thumb-y thumb-h)))
                   (setf thumb-grab-y (- y thumb-y)))
