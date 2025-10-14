@@ -373,12 +373,8 @@ grab-stack."
   (with-slots (last-event-time) *context*
     (setf last-event-time (max time last-event-time))))
 
-(defclass x11-fd-source (fd-source)
-  ((dpy :initarg :dpy)))
-
-(defmethod handle-input ((x11-fd-src x11-fd-source))
-  (with-slots (dpy) x11-fd-src
-    (process-events dpy))
+(defun process-pending ()
+  (process-events (context-dpy *context*))
 
   ;; Perform pending grid & geometry operations
   (do-grid-layout)
@@ -387,21 +383,21 @@ grab-stack."
 
   ;; Destroy queued widgets
   (do-destroy)
-
   nil)
+
+(defclass x11-fd-source (fd-source)
+  ())
+
+(defmethod handle-input ((x11-fd-src x11-fd-source))
+  (process-pending))
 
 (defclass frame-source (periodic-source)
-  ((dpy :initarg :dpy)))
+  ())
 
 (defmethod on-interval-elapsed ((frame-src frame-source))
-
   (do-redraw)
   (incf *frame-count*)
-
-  (with-slots (dpy) frame-src
-    (process-events dpy))
-
-  nil)
+  (process-pending))
 
 (defclass report-source (periodic-source)
   ((last-report-ts :initform (now))))
@@ -536,8 +532,8 @@ grab-stack."
        (x11-fd (xlib:connection-number dpy))
        (*event-count* 0)
        (*frame-count* 0))
-      ((x11-fd-src x11-fd-source :dpy dpy :fd x11-fd)
-       (frame-src frame-source :dpy dpy :interval (/ 1 *frames-per-second*))
+      ((x11-fd-src x11-fd-source :fd x11-fd)
+       (frame-src frame-source :interval (/ 1 *frames-per-second*))
        (cleanup-src idle-lambda :lambda #'(lambda () (post-cleanup dpy))))
 
     (add-event-source x11-fd-src)
