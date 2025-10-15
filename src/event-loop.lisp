@@ -139,12 +139,14 @@ Return nil to keep idle source; else remove it."
 
 (defmethod add-source ((evl event-loop) (fd-src fd-source))
   (with-slots (fd-sources) evl
-    (push fd-src fd-sources)))
+    (unless (member fd-src fd-sources)
+      (push fd-src fd-sources))))
 
 (defmethod %add-source ((evl event-loop) (timer-src timer-source))
   (with-slots (timer-sources) evl
-    (setf timer-sources
-          (merge 'list (list timer-src) timer-sources #'timer-source-cmp))))
+    (unless (member timer-src timer-sources)
+      (setf timer-sources
+            (merge 'list (list timer-src) timer-sources #'timer-source-cmp)))))
 
 (defmethod add-source ((evl event-loop) (timer-src timer-source))
   (%add-source evl timer-src))
@@ -159,7 +161,8 @@ Return nil to keep idle source; else remove it."
 
 (defmethod add-source ((evl event-loop) (idle-src idle-source))
   (with-slots (idle-sources) evl
-    (push idle-src idle-sources)))
+    (unless (member idle-src idle-sources)
+      (push idle-src idle-sources))))
 
 (defmethod remove-source ((evl event-loop) (fd-src fd-source))
   (with-slots (fd-sources) evl
@@ -232,9 +235,7 @@ Return nil to keep idle source; else remove it."
               (setf (deadline timer-src) new-dl)
               (%add-source evl timer-src))))
 
-        (loop for idle-src in (copy-seq idle-sources) do
-          (when (handle-idle idle-src)
-            (remove-source evl idle-src)))))
+        (setf idle-sources (remove-if #'handle-idle idle-sources))))
 
     (setf exit-loop nil)))
 
