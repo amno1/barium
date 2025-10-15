@@ -535,10 +535,13 @@ grab-stack."
        (*frame-count* 0))
       ((x11-fd-src x11-fd-source :fd x11-fd)
        (frame-src frame-source :interval (/ 1 *frames-per-second*))
-       (cleanup-src idle-lambda :lambda #'(lambda () (post-cleanup dpy))))
+       (tex-gc-src periodic-lambda :interval *text-extents-cache-gc-interval*
+                                   :lambda #'gc-text-extents-cache)
+       (cleanup-src idle-lambda :lambda (lambda () (post-cleanup dpy))))
 
     (add-event-source x11-fd-src)
     (add-event-source frame-src)
+    (add-event-source tex-gc-src)
 
     (when (and (boundp '*report-interval*) *report-interval*)
       (with-objects ()

@@ -194,7 +194,7 @@
    #:remove-indices
    #:parent-dir #:directory-p #:pathname-get-last
    #:get-prop-value
-   #:cached-text-extents #:clear-text-extents-cache
+   #:cached-text-extents #:clear-text-extents-cache #:gc-text-extents-cache
    #:make-font
    #:select-font
    #:set-source-rgb #:set-source-rgba

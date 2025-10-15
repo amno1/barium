@@ -184,9 +184,17 @@ In the latter case, the directory name is followed by a trailing `/'."
 
 (defvar *text-extents-cache* (make-hash-table :test #'equal))
 (defvar *text-extents-cache-font*)
+(defvar *text-extents-cache-count-threshold* 50000)
+(defvar *text-extents-cache-gc-interval* (* 5 60))
 
 (defun clear-text-extents-cache ()
   (clrhash *text-extents-cache*))
+
+(defun gc-text-extents-cache ()
+  (when (<= *text-extents-cache-count-threshold*
+            (hash-table-count *text-extents-cache*))
+    (clear-text-extents-cache))
+  nil)
 
 (defun cached-text-extents (cr text)
   (let* ((key (cons *text-extents-cache-font* text))
