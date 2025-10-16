@@ -182,6 +182,7 @@
 
    ;; Dialogs
    #:popup-choice-dialog
+   #:message-dialog
    #:file-chooser-dialog #:file-chooser-closed-event
    #:singleton-window
 

@@ -73,6 +73,50 @@ opened window."
        (raise ,win-var)
        (setf ,win-var ,open-form)))
 
+(defun message-dialog (owner &rest args
+                       &key width height (title "Message")
+                         (close-caption "Dismiss") &allow-other-keys)
+  "Create a message dialog window, transient for `owner' and with the
+specified `title'. The dialog's close button text is specified via
+`close-caption'. Specifying width or height will set the dimensions of
+the textview while enabling scroll in the respective direction;
+omitting a size constraint will result in the window sizing itself to
+accommodate the textview. Any unspecified keyword arguments will be
+passed on to the textview."
+  (with-objects
+      (tv-args tv)
+      ((win window :transient-for owner :title title)
+       (sbox scrollbox :parent win
+                       :hscroll (when width :auto)
+                       :vscroll (when height :auto))
+       (cb button :parent win :text close-caption))
+
+    (when width
+      (grid-col-configure win 1 :min-size width))
+    (when height
+      (grid-row-configure win 1 :min-size height))
+    (grid-col-configure win 1 :weight 1)
+    (grid-row-configure win 1 :weight 1)
+    (grid-pack win :columns 1 sbox cb)
+
+    (setf tv-args (list 'textview :parent sbox))
+    (loop for k in args by #'cddr
+          for v in (cdr args) by #'cddr
+          do (case k
+               ((:width :height :title :close-caption)
+                'discard)
+               (t
+                (setf tv-args (append tv-args (list k v))))))
+    (setf tv (apply #'make-instance tv-args))
+
+    (with-registered-key win '(:escape) key
+      (close-window win))
+    (with-signal cb :clicked
+      (close-window win))
+
+    (show win)
+    win))
+
 (defstruct file-chooser-closed-event selected-path callback-data)
 
 (defun file-chooser-dialog (owner title
