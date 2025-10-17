@@ -184,8 +184,9 @@ of shared menu structure."
               (emit win s)))))))
 
 (defmethod collapse-up ((m menu))
-  (with-slots (parent-item) m
+  (with-slots (parent-item opened) m
     (close-window m)
+    (setf opened nil)
     (when parent-item
       (collapse-up parent-item))))
 

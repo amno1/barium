@@ -41,7 +41,9 @@ holds the value `radio-fn' must return for the item to be selected.")
    ;; boolean showing whether item is currently active (selected)
    (selected :initform nil)
    ;; Currently open sub-menu for this item, or nil
-   (opened :initform nil)))
+   (opened :initform nil)
+   ;; Deferred action to open cascading submenu
+   (deferred-open :initform nil)))
 
 (defmethod print-slots :after ((i menu-item) stream)
   (with-slots (menu sig icon hotkey tick-fn) i
@@ -168,16 +170,29 @@ holds the value `radio-fn' must return for the item to be selected.")
                (draw-figure cr 2.5 2.5 tick-size tick-size #x000000 fig)))))))))
 
 (defmethod focus-changed-hook ((i menu-item))
-  (with-slots (menu has-pointer-focus opened idx parent) i
+  (with-slots (menu has-pointer-focus opened idx parent deferred-open) i
+    (when deferred-open
+      (remove-event-source deferred-open)
+      (setf deferred-open nil))
     (when has-pointer-focus
-      (setf (menu-sel-idx parent) idx))
-    (when (and has-pointer-focus
-               (not (null (menu-opened parent)))
-               (not (eq i (menu-opened parent))))
-      (collapse-down (menu-opened parent))
-      (when menu
-        (setf opened (popup i menu :right)
-              (menu-opened parent) i))))
+      (setf (menu-sel-idx parent) idx)
+      (cond
+        ((and (not (null (menu-opened parent)))
+              (not (eq i (menu-opened parent))))
+         (collapse-down (menu-opened parent))
+         (when menu
+           (setf opened (popup i menu :right)
+                 (menu-opened parent) i)))
+        ((and menu (null (menu-opened parent)))
+         (setf deferred-open
+               (make-instance
+                'deferred-lambda
+                :interval 1/3
+                :lambda (lambda ()
+                          (when (null (menu-opened parent))
+                            (setf opened (popup i menu :right)
+                                  (menu-opened parent) i)))))
+         (add-event-source deferred-open)))))
   (redraw i))
 
 (defmethod activate ((i menu-item))
@@ -202,8 +217,9 @@ holds the value `radio-fn' must return for the item to be selected.")
   (redraw i))
 
 (defmethod collapse-down ((i menu-item))
-  (with-slots (opened) i
+  (with-slots (opened parent) i
     (when opened
       (collapse-down opened)
-      (setf opened nil)))
+      (setf opened nil
+            (menu-opened parent) nil)))
   (redraw i))
