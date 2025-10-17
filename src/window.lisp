@@ -105,7 +105,7 @@
   (let ((dpy (context-dpy *context*))
         (xwin (widget-xwin win)))
     (xlib:set-wm-protocols dpy xwin (list "WM_DELETE_WINDOW" "WM_TAKE_FOCUS"))
-    (xlib:set-wm-hints dpy xwin :input nil :initial-state :normal)
+    (xlib:set-wm-hints dpy xwin :input t :initial-state :normal)
     (when (or popup-for transient-for)
       (setf (destroy-on-close-p win) t
             (exit-on-close-p win) nil))

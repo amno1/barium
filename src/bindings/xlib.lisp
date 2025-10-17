@@ -1116,14 +1116,30 @@
   (win window)
   (state visibility-state))
 
+(defcenum notify-mode
+  (:notify-normal 0)
+  (:notify-grab 1)
+  (:notify-ungrab 2)
+  (:notify-while-grabbed 3))
+
+(defcenum notify-detail
+  (:notify-ancestor 0)
+  (:notify-virtual 1)
+  (:notify-inferior 2)
+  (:notify-nonlinear 3)
+  (:notify-nonlinear-virtual 4)
+  (:notify-pointer 5)
+  (:notify-pointer-root 6)
+  (:notify-detail-none 7))
+
 (defcstruct x-focus-change-event
   (type :int)
   (serial :unsigned-long)
   (send-event :boolean)
   (display-ptr :pointer)
   (win window)
-  (mode :int)
-  (detail :int))
+  (mode notify-mode)
+  (detail notify-detail))
 
 (defctype x-focus-in-event (:struct x-focus-change-event))
 (defctype x-focus-out-event (:struct x-focus-change-event))

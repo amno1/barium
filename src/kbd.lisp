@@ -137,8 +137,14 @@ validation may want to force the user to go back and continue editing."
 (defmethod focus ((arb kbd-arbiter))
   (with-slots ((last-focused kbd-last-focused)) arb
     (if last-focused
-        (focus last-focused)
+        (focus-recklessly last-focused)
         (kbd-arbiter-focus-first arb))))
+
+(defmethod on-event :before ((arb kbd-arbiter) (e focus-in-event))
+  (with-slots (detail) e
+    (unless (or (eq detail :notify-virtual)
+                (eq detail :notify-nonlinear-virtual))
+      (focus arb))))
 
 (defmethod on-event :around ((arb kbd-arbiter) (e key-press-event))
   (with-slots (state keysym) e

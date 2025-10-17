@@ -230,6 +230,15 @@
     (xlib:set-input-focus (context-dpy *context*) (widget-xwin w)
                           (context-last-event-time *context*))))
 
+;; This violates the ICCCM which explicitly forbids clients from using
+;; XSetInputFocus with CurrentTime in the time field. However, this is
+;; only used where we need to immediately override the widget that got
+;; focused, in reaction to a focus-in event. This is the only way to
+;; ensure that our request won't be ignored by X.
+(defmethod focus-recklessly ((w widget))
+  (when (widget-mapped w)
+    (xlib:set-input-focus (context-dpy *context*) (widget-xwin w))))
+
 (defmethod destroy-widget ((w widget))
   (queue-destroy w))
 
