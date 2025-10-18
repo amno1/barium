@@ -21,12 +21,11 @@
     ((c canvas)
      &key buffered width height base-width base-height visual)
 
-  (let* ((dpy (context-dpy *context*))
-         (vis (or visual (xlib:default-visual dpy 0)))
+  (let* ((vis (or visual (xlib:default-visual *dpy* 0)))
          (w (or base-width width))
          (h (or base-height height)))
     (setf (slot-value c 'widget-surface)
-          (cairo:xlib-surface-create dpy (widget-xwin c) vis w h))
+          (cairo:xlib-surface-create *dpy* (widget-xwin c) vis w h))
     (when buffered
       (setf (slot-value c 'backing-surface)
             (cairo:image-surface-create :argb32 w h)))))

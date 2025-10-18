@@ -33,18 +33,18 @@
 
 (defun resolve-x (x width)
   (case x
-    ((:random) (random (- (context-width *context*) width)))
+    ((:random) (random (- (display-width) width)))
     ((:left nil) 0)
-    ((:right) (- (context-width *context*) width))
-    ((:center :middle) (round (/ (- (context-width *context*) width) 2)))
+    ((:right) (- (display-width) width))
+    ((:center :middle) (round (/ (- (display-width) width) 2)))
     (t x)))
 
 (defun resolve-y (y height)
   (case y
-    ((:random) (random (- (context-height *context*) height)))
+    ((:random) (random (- (display-height) height)))
     ((:top nil) 0)
-    ((:bottom) (- (context-height *context*) height))
-    ((:center :middle) (round (/ (- (context-height *context*) height) 2)))
+    ((:bottom) (- (display-height) height))
+    ((:center :middle) (round (/ (- (display-height) height) 2)))
     (t y)))
 
 (defmethod initialize-instance :around
@@ -60,7 +60,7 @@
 
   (let* ((base-width (or width 16))
          (base-height (or height 16))
-         (root (make-instance 'root-window :xwin (context-root *context*)))
+         (root (make-instance 'root-window :xwin *root-window*))
          (bg (resolve-background background root))
          (ored (if popup-for t override-redirect))
          (evf (union event-flags '(:enter-window-mask
@@ -73,8 +73,7 @@
 
     (when popup-for
       (let ((tcoords (xlib:translate-coordinates
-                      (context-dpy *context*) (widget-xwin popup-for)
-                      (context-root *context*) x y)))
+                      *dpy* (widget-xwin popup-for) *root-window* x y)))
         (setf x (getf tcoords :x)
               y (getf tcoords :y))))
 
@@ -102,36 +101,33 @@
      &key title popup-for transient-for)
 
   (set-title win title)
-  (let ((dpy (context-dpy *context*))
-        (xwin (widget-xwin win)))
-    (xlib:set-wm-protocols dpy xwin (list "WM_DELETE_WINDOW" "WM_TAKE_FOCUS"))
-    (xlib:set-wm-hints dpy xwin :input t :initial-state :normal)
+  (with-slots (xwin) win
+    (xlib:set-wm-protocols *dpy* xwin (list "WM_DELETE_WINDOW" "WM_TAKE_FOCUS"))
+    (xlib:set-wm-hints *dpy* xwin :input t :initial-state :normal)
     (when (or popup-for transient-for)
       (setf (destroy-on-close-p win) t
             (exit-on-close-p win) nil))
     (when transient-for
-      (xlib:set-transient-for-hint dpy xwin (widget-xwin transient-for)))))
+      (xlib:set-transient-for-hint *dpy* xwin (widget-xwin transient-for)))))
 
 (defmethod set-title ((win window) new-title)
   (with-slots (xwin title) win
     (setf title new-title)
-    (xlib:store-name (context-dpy *context*) xwin title)))
+    (xlib:store-name *dpy* xwin title)))
 
 (defmethod raise ((win window))
-  (xlib:raise-window (context-dpy *context*) (widget-xwin win))
+  (xlib:raise-window *dpy* (widget-xwin win))
   (focus win))
 
 (defmethod set-background :after ((win window) background)
   (hide win)
-  (xlib:set-window-background (context-dpy *context*) (widget-xwin win)
-                              background)
+  (xlib:set-window-background *dpy* (widget-xwin win) background)
   (show win))
 
 (defmethod update-size-hints ((win window) &rest args)
   (with-slots (size-hints) win
     (setf size-hints (apply #'xlib:merge-size-hints size-hints args))
-    (xlib:set-wm-normal-hints (context-dpy *context*) (widget-xwin win)
-                              size-hints)))
+    (xlib:set-wm-normal-hints *dpy* (widget-xwin win) size-hints)))
 
 (defmethod set-base-size ((win window) width height)
   (call-next-method)
@@ -193,9 +189,7 @@
       (focus popup-for))
     (when destroy-on-close-p
       (queue-destroy win)
-      (xlib:set-input-focus (context-dpy *context*)
-                            (context-root *context*)
-                            (context-last-event-time *context*)))
+      (xlib:set-input-focus *dpy* *root-window* *last-event-time*))
     (when exit-on-close-p
       (exit-loop))))
 

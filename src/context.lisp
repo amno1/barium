@@ -67,29 +67,23 @@
     props))
 
 (defun get-prop-value (key)
-  (prop-entry-current (gethash key (context-props *context*))))
+  (prop-entry-current (gethash key *props*)))
 
 
-(defvar *context* nil)
+;; Context variables dynamically bound within `with-barium':
+(defvar *dpy* nil)
+(defvar *screen* nil)
+(defvar *root-window* nil)
+(defvar *xim* nil)
+(defvar *props* (make-props))
+(defvar *grabstack* nil)
+(defvar *last-event-time* 0)
 
-(defclass context ()
-  ((display :initarg :display :accessor context-display)
-   (dpy :initarg :dpy :accessor context-dpy)
-   (screen :initarg :screen :accessor context-screen)
-   (scr :initarg :scr :accessor context-scr)
-   (root :initarg :root :accessor context-root)
-   (width :initarg :width :accessor context-width)
-   (height :initarg :height :accessor context-height)
-   (xim :initarg :xim :accessor context-xim)
-   (props :initform (make-props) :accessor context-props)
-   (grabstack :initform nil :accessor context-grabstack)
-   (last-event-time :initform 0 :accessor context-last-event-time)))
+(defun display-height ()
+  (xlib:display-height *dpy* *screen*))
 
-(defmethod print-object ((ctx context) stream)
-  (print-unreadable-object (ctx stream :type t)
-    (with-slots (display dpy screen scr width height root) ctx
-      (format stream "DPY:~S=~A SCR:~A=~A ~Ax~A ROOT=~A"
-              display dpy screen scr width height root))))
+(defun display-width ()
+  (xlib:display-width *dpy* *screen*))
 
 (defmacro with-objects (let-pairs obj-pairs &body body)
   `(let* (,@let-pairs
@@ -98,30 +92,19 @@
      ,@body))
 
 (defmacro with-barium (() &body body)
-  `(xlib:with-current-display dpy
-     (let* ((screen (xlib:default-screen dpy))
-            (root (xlib:default-root-window dpy))
-            (width (xlib:display-width dpy screen))
-            (height (xlib:display-height dpy screen))
-            (xim (xlib:open-im dpy))
+  `(xlib:with-current-display *dpy*
+     (let* ((*screen* (xlib:default-screen *dpy*))
+            (*root-window* (xlib:default-root-window *dpy*))
+            (*xim* (xlib:open-im *dpy*))
             (*widget-table* (make-hash-table))
-            (*context* (make-instance 'context
-                                      :display nil
-                                      :dpy dpy
-                                      :screen screen
-                                      :scr nil
-                                      :root root
-                                      :width width
-                                      :height height
-                                      :xim xim))
-            ;; FIXME: these are defvar'd in event-loop.
-            ;; Perhaps they should be part of the context?
+
+            ;; FIXME: these are defvar'd in event-loop.lisp. Move them here?
             (*grid-layout-list* nil)
             (*grid-resize-list* nil)
             (*set-geometry-list* nil)
             (*redraw-list* nil)
             (*destroy-list* nil))
        (unless (xlib:xim-has-input-style
-                xim '(:preedit-nothing :status-nothing))
+                *xim* '(:preedit-nothing :status-nothing))
          (error "XIM: missing input style :preedit-nothing :status-nothing"))
        ,@body)))

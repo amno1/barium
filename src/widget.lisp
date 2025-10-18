@@ -42,8 +42,7 @@
 
   (unless parent (error "Widget without parent!"))
 
-  (let* ((dpy (context-dpy *context*))
-         (bg (resolve-background background parent))
+  (let* ((bg (resolve-background background parent))
          (evf (union event-flags '(:structure-notify-mask
                                    :exposure-mask))))
     (setf (getf args :x) x
@@ -59,9 +58,9 @@
           (getf args :background) bg
           (getf args :border-width) border-width
           (getf args :border-color) border-color
-          (getf args :depth) (or depth (xlib:default-depth dpy 0))
-          (getf args :visual) (or visual (xlib:default-visual dpy 0))
-          (getf args :colormap) (or colormap (xlib:default-colormap dpy 0))
+          (getf args :depth) (or depth (xlib:default-depth *dpy* 0))
+          (getf args :visual) (or visual (xlib:default-visual *dpy* 0))
+          (getf args :colormap) (or colormap (xlib:default-colormap *dpy* 0))
           (getf args :event-flags) evf))
   (apply #'call-next-method w args))
 
@@ -76,8 +75,7 @@
      &key parent x y width height base-width base-height
        border-width border-color depth visual colormap
        backing-pixel override-redirect event-flags)
-  (let ((xwid (xlib:create-window
-               (context-dpy *context*) (widget-xwin parent)
+  (let ((xwid (xlib:create-window *dpy* (widget-xwin parent)
                x y (or width base-width 1) (or height base-height 1)
                backing-pixel border-width border-color
                depth visual colormap override-redirect event-flags)))
@@ -142,17 +140,17 @@
 ;; Perform geometry change (triggered from event loop on queued requests)
 ;; N.B.: these are not to be used directly by widget or user code!
 (defmethod set-size ((w widget))
-  (xlib:resize-window (context-dpy *context*) (widget-xwin w)
+  (xlib:resize-window *dpy* (widget-xwin w)
                       (truncate (max 1 (target-width w)))
                       (truncate (max 1 (target-height w)))))
 
 (defmethod set-position ((w widget))
-  (xlib:move-window (context-dpy *context*) (widget-xwin w)
+  (xlib:move-window *dpy* (widget-xwin w)
                     (truncate (req-x w))
                     (truncate (req-y w))))
 
 (defmethod set-geometry ((w widget))
-  (xlib:set-geometry (context-dpy *context*) (widget-xwin w)
+  (xlib:set-geometry *dpy* (widget-xwin w)
                      (truncate (req-x w))
                      (truncate (req-y w))
                      (truncate (max 1 (target-width w)))
@@ -199,13 +197,11 @@
     (queue-set-position w)))
 
 (defmethod set-cursor ((w widget) shape)
-  (let* ((dpy (context-dpy *context*))
-         (cursor (xlib:create-font-cursor dpy shape)))
-    (xlib:define-cursor dpy (widget-xwin w) cursor)))
+  (let* ((cursor (xlib:create-font-cursor *dpy* shape)))
+    (xlib:define-cursor *dpy* (widget-xwin w) cursor)))
 
 (defmethod unset-cursor ((w widget))
-  (let* ((dpy (context-dpy *context*)))
-    (xlib:undefine-cursor dpy (widget-xwin w))))
+  (xlib:undefine-cursor *dpy* (widget-xwin w)))
 
 (defmethod get-background ((w widget))
   (widget-background w))
@@ -218,17 +214,16 @@
   (queue-redraw w))
 
 (defmethod show ((w widget))
-  (xlib:map-window (context-dpy *context*) (widget-xwin w))
-  (xlib:map-subwindows (context-dpy *context*) (widget-xwin w)))
+  (xlib:map-window *dpy* (widget-xwin w))
+  (xlib:map-subwindows *dpy* (widget-xwin w)))
 
 (defmethod hide ((w widget))
-  (xlib:unmap-subwindows (context-dpy *context*) (widget-xwin w))
-  (xlib:unmap-window (context-dpy *context*) (widget-xwin w)))
+  (xlib:unmap-subwindows *dpy* (widget-xwin w))
+  (xlib:unmap-window *dpy* (widget-xwin w)))
 
 (defmethod focus ((w widget))
   (when (widget-mapped w)
-    (xlib:set-input-focus (context-dpy *context*) (widget-xwin w)
-                          (context-last-event-time *context*))))
+    (xlib:set-input-focus *dpy* (widget-xwin w) *last-event-time*)))
 
 ;; This violates the ICCCM which explicitly forbids clients from using
 ;; XSetInputFocus with CurrentTime in the time field. However, this is
@@ -237,7 +232,7 @@
 ;; ensure that our request won't be ignored by X.
 (defmethod focus-recklessly ((w widget))
   (when (widget-mapped w)
-    (xlib:set-input-focus (context-dpy *context*) (widget-xwin w))))
+    (xlib:set-input-focus *dpy* (widget-xwin w))))
 
 (defmethod destroy-widget ((w widget))
   (queue-destroy w))
@@ -286,9 +281,9 @@
     do (when (eq w (widget-parent v))
          (on-event v e)))
 
-  (xlib:unmap-subwindows (context-dpy *context*) (widget-xwin w))
-  (xlib:unmap-window (context-dpy *context*) (widget-xwin w))
-  (xlib:destroy-window (context-dpy *context*) (widget-xwin w))
+  (xlib:unmap-subwindows *dpy* (widget-xwin w))
+  (xlib:unmap-window *dpy* (widget-xwin w))
+  (xlib:destroy-window *dpy* (widget-xwin w))
   (when (widget-xic w)
     (xlib:destroy-ic (widget-xic w)))
 
@@ -337,41 +332,38 @@
         (setf last-button-event (cons e (get-internal-real-time))))))
 
 (defmethod make-xic ((w widget))
-  (let* ((xim (context-xim *context*))
-         (style '(:preedit-nothing :status-nothing))
-         (xic (xlib:create-ic xim style (widget-xwin w))))
+  (let* ((style '(:preedit-nothing :status-nothing))
+         (xic (xlib:create-ic *xim* style (widget-xwin w))))
     (setf (widget-xic w) xic)))
 
 (defun update-input-grab ()
-  (let ((dpy (context-dpy *context*))
-        (gw (car (context-grabstack *context*))))
-    (if gw
-        (let ((xwid (widget-xwin gw))
-              (evtmask (cffi:foreign-bitfield-value
-                        'xlib::x-event-mask-flags '(:button-press-mask
-                                                    :button-release-mask))))
-          (xlib:grab-pointer dpy xwid t evtmask :async :async 0 0 0)
-          (xlib:grab-keyboard dpy xwid t :async :async 0))
-        (progn
-          (xlib:ungrab-pointer dpy 0)
-          (xlib:ungrab-keyboard dpy 0)))))
+  (if (car *grabstack*)
+      (let ((xwid (widget-xwin (car *grabstack*)))
+            (evtmask (cffi:foreign-bitfield-value
+                      'xlib::x-event-mask-flags '(:button-press-mask
+                                                  :button-release-mask))))
+        (xlib:grab-pointer *dpy* xwid t evtmask :async :async 0 0 0)
+        (xlib:grab-keyboard *dpy* xwid t :async :async 0))
+      (progn
+        (xlib:ungrab-pointer *dpy* 0)
+        (xlib:ungrab-keyboard *dpy* 0))))
 
 (defmethod grab-input ((w widget))
-  (unless (eq (car (context-grabstack *context*)) w)
-    (push w (context-grabstack *context*)))
+  (unless (eq (car *grabstack*) w)
+    (push w *grabstack*))
   (update-input-grab))
 
 (defmethod ungrab-input ((w widget))
   (cond
     ;; Normal case:
-    ((eq (car (context-grabstack *context*)) w)
-     (pop (context-grabstack *context*))
+    ((eq (car *grabstack*) w)
+     (pop *grabstack*)
      (update-input-grab))
     ;; New grab was registered before ungrabbing the old one; discard old grab:
-    ((eq (cadr (context-grabstack *context*)) w)
-     (let ((top (pop (context-grabstack *context*))))
-       (pop (context-grabstack *context*))
-       (push top (context-grabstack *context*))))
+    ((eq (cadr *grabstack*) w)
+     (let ((top (pop *grabstack*)))
+       (pop *grabstack*)
+       (push top *grabstack*)))
     (t
      (error "Invalid ungrab-input"))))
 

@@ -41,10 +41,9 @@
         (ungrab-input win)
         (unset-cursor win)
         (setf shooting nil)
-        (let* ((dpy (ba::context-dpy ba::*context*))
-               (qp (xlib:query-pointer dpy (ba::context-root ba::*context*)))
+        (let* ((qp (xlib:query-pointer ba::*dpy* ba::*root-window*))
                (xwin (getf qp :child))
-               (tree (get-window-tree dpy xwin)))
+               (tree (get-window-tree ba::*dpy* xwin)))
 
           (set-x-align msg :left)
           (set-y-align msg :top)

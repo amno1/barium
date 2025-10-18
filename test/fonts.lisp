@@ -7,9 +7,7 @@
 (define-barium-test test-fonts ()
   (with-objects
       ((fontsize 20)
-       (dpy (ba::context-dpy ba::*context*))
-       (screen (ba::context-screen ba::*context*))
-       (fnames (xft:list-font-names dpy screen))
+       (fnames (xft:list-font-names ba::*dpy* ba::*screen*))
        font-labels)
       ((win window :title "fonts | Barium test")
        (panel container :parent win)

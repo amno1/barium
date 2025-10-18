@@ -17,12 +17,10 @@
 
   (let* ((base-width (or width 16))
          (base-height (or height 16))
-         (dpy (context-dpy *context*))
-         (root (context-root *context*))
          (vi (glx:choose-visual
-              dpy 0 (list :rgba t :depth-size 24 :double-buffer t))))
+              *dpy* 0 (list :rgba t :depth-size 24 :double-buffer t))))
     (multiple-value-bind (visual depth) (xlib:visual-info-decompose vi)
-      (let ((cmap (xlib:create-colormap dpy root visual :alloc-none)))
+      (let ((cmap (xlib:create-colormap *dpy* *root-window* visual :alloc-none)))
         (setf (getf args :x) (resolve-x x base-width)
               (getf args :y) (resolve-y y base-height)
               (getf args :base-width) base-width
@@ -40,16 +38,15 @@
     ((gl gl-area)
      &key vi)
 
-  (let ((dpy (context-dpy *context*)))
-    (setf (gl-ctx gl) (glx:create-context dpy vi))))
+  (setf (gl-ctx gl) (glx:create-context *dpy* vi)))
 
 (defmethod gl-make-current ((gl gl-area))
   (when (and (widget-xwin gl) (widget-mapped gl))
-    (glx:make-current (context-dpy *context*) (widget-xwin gl) (gl-ctx gl))))
+    (glx:make-current *dpy* (widget-xwin gl) (gl-ctx gl))))
 
 (defmethod gl-swap-buffers ((gl gl-area))
   (when (and (widget-xwin gl) (widget-mapped gl))
-    (glx:swap-buffers (context-dpy *context*) (widget-xwin gl))))
+    (glx:swap-buffers *dpy* (widget-xwin gl))))
 
 (defmethod on-event ((gl gl-area) (e map-notify-event))
   (gl-make-current gl))
@@ -64,5 +61,5 @@
   (gl-swap-buffers gl))
 
 (defmethod destroy :before ((gl gl-area))
-  (glx:release-context (context-dpy *context*))
-  (glx:destroy-context (context-dpy *context*) (gl-ctx gl)))
+  (glx:release-context *dpy*)
+  (glx:destroy-context *dpy* (gl-ctx gl)))

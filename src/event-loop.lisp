@@ -349,10 +349,9 @@ Return nil to keep idle source; else remove it."
 also return w if the grab-stack is empty. Otherwise return the current top of
 grab-stack."
   (when w
-    (let ((gw (car (context-grabstack *context*))))
-      (if (null gw)
-          w
-          (containing-widget gw w w)))))
+    (if (null (car *grabstack*))
+        w
+        (containing-widget (car *grabstack*) w w))))
 
 (defun get-widget (xwin)
   (gethash xwin *widget-table*))
@@ -371,11 +370,10 @@ grab-stack."
        ,@body)))
 
 (defun update-last-event-time (time)
-  (with-slots (last-event-time) *context*
-    (setf last-event-time (max time last-event-time))))
+  (setf *last-event-time* (max time *last-event-time*)))
 
 (defun process-pending ()
-  (process-events (context-dpy *context*))
+  (process-events *dpy*)
 
   ;; Perform pending grid & geometry operations
   (do-grid-layout)
@@ -519,25 +517,24 @@ grab-stack."
          (on-event
           w (make-motion-notify-event :state state :x x :y y)))))))
 
-(defun post-cleanup (dpy)
+(defun post-cleanup ()
   (cond
     ((< 0 (hash-table-count *widget-table*))
      (do-destroy)
-     (process-events dpy))
+     (process-events *dpy*))
     (t
      (exit-loop))))
 
 (defun event-loop ()
   (with-objects
-      ((dpy (context-dpy *context*))
-       (x11-fd (xlib:connection-number dpy))
+      ((x11-fd (xlib:connection-number *dpy*))
        (*event-count* 0)
        (*frame-count* 0))
       ((x11-fd-src x11-fd-source :fd x11-fd)
        (frame-src frame-source :interval (/ 1 *frames-per-second*))
        (tex-gc-src periodic-lambda :interval *text-extents-cache-gc-interval*
                                    :lambda #'gc-text-extents-cache)
-       (cleanup-src idle-lambda :lambda (lambda () (post-cleanup dpy))))
+       (cleanup-src idle-lambda :lambda (lambda () (post-cleanup))))
 
     (add-event-source x11-fd-src)
     (add-event-source frame-src)
