@@ -204,21 +204,24 @@ Return nil to keep idle source; else remove it."
 (defmethod run ((evl event-loop))
   (with-slots (fd-sources timer-sources idle-sources exit-loop) evl
     (loop until exit-loop do
-      (let* ((now-ts (now))
-             (timeout-ms (if idle-sources 0 1000))
-             (fd-evts (mapcar #'get-fd-event fd-sources)))
+      (let* ((timeout-ms (if idle-sources 0 1000)))
 
         (when timer-sources
-          (let ((dl (next-deadline evl)))
+          (let ((now-ts (now))
+                (dl (next-deadline evl)))
             (setf timeout-ms
                   (if (<= dl now-ts)
                       0
                       (truncate (tsdiff->ms (- dl now-ts)))))))
 
-        (let ((fd-revts (posix:poll fd-evts timeout-ms)))
+        (let* ((fd-evts (mapcar #'get-fd-event fd-sources))
+               (fd-revts (posix:poll fd-evts timeout-ms)))
           (loop for (fd . revts) in fd-revts do
             (let ((fd-src (find fd fd-sources :key #'fd)))
-              (cond ((or (member :err revts) (member :hup revts))
+              (cond ((null fd-src)
+                     ;; Source removed - do nothing
+                     )
+                    ((or (member :err revts) (member :hup revts))
                      (handle-close fd-src)
                      (remove-source evl fd-src))
                     ((member :in revts)
