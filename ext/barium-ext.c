@@ -5,10 +5,23 @@
 
 #include "barium-ext.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <sys/wait.h>
+
+/* This function exists to make a platform-independent function symbol
+ * to retrieve the value of errno. Since errno is likely to be defined
+ * as a macro by the C standard library, binding it directly via
+ * cffi:defcvar can be problematic on certain platforms.
+ */
+int
+barium_portable_errno ()
+{
+   return errno;
+}
+
 
 #define RD_END 0
 #define WR_END 1

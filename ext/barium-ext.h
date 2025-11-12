@@ -5,6 +5,8 @@
 
 #pragma once
 
+int barium_portable_errno ();
+
 struct procinfo
 {
    long pid; // long instead of pid_t for arch-independent struct layout

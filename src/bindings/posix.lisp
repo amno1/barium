@@ -4,14 +4,16 @@
 
 (in-package #:posix)
 
-(defcenum (errno :int)
+(defcenum (errno-enum :int)
   (:success 0)
   :eperm :enoent :esrch :eintr :eio :enxio :e2big :enoexec :ebadf :echild
   :eagain :enomem :eacces :efault :enotblk :ebusy :eexist :exdev :enodev
   :enotdir :eisdir :einval :enfile :emfile :enotty :etxtbsy :efbig :enospc
   :espipe :erofs :emlink :epipe :edom :erange)
 
-(defcvar ("errno" +errno+ :read-only t) errno)
+(defcfun ("barium_portable_errno" %errno) errno-enum)
+
+(define-symbol-macro errno (%errno))
 
 (defcfun ("strerror" %strerror) :pointer
   (errnum :int))
@@ -38,8 +40,8 @@
   (timeout :int))
 
 (defun raise-error (s)
-  (error "~A: error ~A (~A)" s +errno+
-         (strerror (foreign-enum-value 'errno +errno+))))
+  (error "~A: error ~A (~A)" s errno
+         (strerror (foreign-enum-value 'errno-enum errno))))
 
 (defun poll (fd-evts timeout)
   (let ((nfds (length fd-evts)))
@@ -54,7 +56,7 @@
             (outfds))
         (cond
           ((= rv -1)
-           (unless (or (eq +errno+ :eintr) (eq +errno+ :eagain))
+           (unless (or (eq errno :eintr) (eq errno :eagain))
              (raise-error "poll")))
           ((> rv 0)
            (loop for i from 0 below nfds
