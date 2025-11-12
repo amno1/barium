@@ -92,12 +92,13 @@
    #:set-source
    #:set-source-rgb #:set-source-rgba
    #:set-source-surface
-   #:set-line-width
-   #:set-dash
+   #:set-fill-rule
+   #:set-line-width #:set-line-cap #:set-line-join
+   #:set-dash #:set-miter-limit
    #:scale #:translate #:rotate
    #:move-to #:line-to #:rel-move-to #:rel-line-to
-   #:arc #:arc-negative #:rectangle
-   #:new-sub-path #:close-path
+   #:curve-to #:arc #:arc-negative #:rectangle
+   #:new-path #:new-sub-path #:close-path
    #:paint #:paint-with-alpha
    #:stroke-path #:stroke-preserve #:fill-path #:fill-preserve
    #:select-font-face

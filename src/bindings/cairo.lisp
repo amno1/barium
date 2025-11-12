@@ -74,9 +74,35 @@
   (x cairo-double)
   (y cairo-double))
 
+(defcenum cairo-fill-rule
+  (:fill-rule-winding 0)
+  (:fill-rule-even-odd 1))
+
+(defcfun ("cairo_set_fill_rule" set-fill-rule) :void
+  (cr context)
+  (fill-rule cairo-fill-rule))
+
 (defcfun ("cairo_set_line_width" set-line-width) :void
   (cr context)
   (width cairo-double))
+
+(defcenum cairo-line-cap
+  (:line-cap-butt 0)
+  (:line-cap-round 1)
+  (:line-cap-square 2))
+
+(defcfun ("cairo_set_line_cap" set-line-cap) :void
+  (cr context)
+  (cap cairo-line-cap))
+
+(defcenum cairo-line-join
+  (:line-join-miter 0)
+  (:line-join-round 1)
+  (:line-join-bevel 2))
+
+(defcfun ("cairo_set_line_join" set-line-join) :void
+  (cr context)
+  (join cairo-line-join))
 
 (defcfun ("cairo_set_dash" %set-dash) :void
   (cr context)
@@ -90,6 +116,10 @@
       (dotimes (i count)
         (setf (mem-aref a :double i) (coerce (nth i dashes) 'double-float)))
       (%set-dash cr a count offset))))
+
+(defcfun ("cairo_set_miter_limit" set-miter-limit) :void
+  (cr context)
+  (limit cairo-double))
 
 (defcfun ("cairo_scale" scale) :void
   (cr context)
@@ -128,8 +158,20 @@
   (x cairo-double)
   (y cairo-double))
 
+(defcfun ("cairo_new_path" new-path) :void
+  (cr context))
+
 (defcfun ("cairo_new_sub_path" new-sub-path) :void
   (cr context))
+
+(defcfun ("cairo_curve_to" curve-to) :void
+  (cr context)
+  (x1 cairo-double)
+  (y1 cairo-double)
+  (x2 cairo-double)
+  (y2 cairo-double)
+  (x3 cairo-double)
+  (y3 cairo-double))
 
 (defcfun ("cairo_arc" arc) :void
   (cr context)
