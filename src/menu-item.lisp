@@ -42,7 +42,7 @@ holds the value `radio-fn' must return for the item to be selected.")
    (selected :initform nil)
    ;; Currently open sub-menu for this item, or nil
    (opened :initform nil)
-   ;; Deferred action to open cascading submenu
+   ;; Deferred action to open or close cascading submenu
    (deferred-open :initform nil)))
 
 (defmethod print-slots :after ((i menu-item) stream)
@@ -179,10 +179,18 @@ holds the value `radio-fn' must return for the item to be selected.")
       (cond
         ((and (not (null (menu-opened parent)))
               (not (eq i (menu-opened parent))))
-         (collapse-down (menu-opened parent))
-         (when menu
-           (setf opened (popup i menu :right)
-                 (menu-opened parent) i)))
+         (setf deferred-open
+               (make-instance
+                'deferred-lambda
+                :interval 1/5
+                :lambda (lambda ()
+                          (when (and (not (null (menu-opened parent)))
+                                     (not (eq i (menu-opened parent))))
+                            (collapse-down (menu-opened parent))
+                            (when menu
+                              (setf opened (popup i menu :right)
+                                    (menu-opened parent) i))))))
+         (add-event-source deferred-open))
         ((and menu (null (menu-opened parent)))
          (setf deferred-open
                (make-instance
@@ -204,6 +212,11 @@ holds the value `radio-fn' must return for the item to be selected.")
           (collapse-up i)
           (when sig
             (emit (get-toplevel-window i) sig))))))
+
+(defmethod on-event :before ((i menu-item) (e destroy-notify-event))
+  (with-slots (deferred-open) i
+    (when deferred-open
+      (remove-event-source deferred-open))))
 
 (defmethod on-event ((i menu-item) (e button-press-event))
   (with-slots (button) e

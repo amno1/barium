@@ -69,12 +69,17 @@
       (grid-col-configure m 1 :min-size (widget-width parent-item)))))
 
 (defmethod (setf menu-sel-idx) (new-sel-idx (m menu))
-  (with-slots (sel-idx widgets) m
+  (with-slots (sel-idx widgets parent-item) m
     (when (not (equal new-sel-idx sel-idx))
       (when sel-idx
         (set-selected (nth sel-idx widgets) nil))
       (setf sel-idx new-sel-idx)
-      (set-selected (nth sel-idx widgets) t))))
+      (set-selected (nth sel-idx widgets) t)
+      (when parent-item
+        (let ((parent-menu (widget-parent parent-item)))
+          (when (instance-of menu parent-menu)
+            (setf (menu-sel-idx parent-menu)
+                  (slot-value parent-item 'idx))))))))
 
 (defmethod get-menubar ((m menu))
   (with-slots (parent-item) m
