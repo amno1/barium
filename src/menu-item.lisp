@@ -7,7 +7,8 @@
 (defclass menu-item (label pointer-focus-receiver)
   ;; Configuration
   ((menu :initarg :menu :initform nil :documentation
-         "Cascading submenu opened by this item, or nil")
+         "Cascading submenu opened by this item, or nil. Can be a function
+with no arguments that returns the menu, evaluated on demand.")
    (fn :initarg :lambda :initform nil :documentation
        "Function (with no arguments) to evaluate when this item is selected")
    (sig :initarg :signal :initform nil :documentation

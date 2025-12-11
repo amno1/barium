@@ -144,6 +144,10 @@
                  (:right (1- y)))))
       (popup-menu parent px py items w))))
 
+(defmethod popup-menu ((w widget) px py (items function) &optional parent-item)
+  "Popup a menu specified as a generator function."
+  (popup-menu w px py (funcall items) parent-item))
+
 (defmethod popup-menu ((w widget) px py items &optional parent-item)
   "Popup a menu of `items' over widget `w' at coordinates `px' and `py'.
 `parent-item' is used internally in case of cascading menus; it should not
@@ -169,15 +173,15 @@ of shared menu structure."
   (let (bindings)
     (labels
         ((collect (items)
-           (loop for i in items
-                 do (unless (eq i :separator)
-                      (let ((menu (getf i :menu))
-                            (hotkey (getf i :hotkey))
-                            (sig (getf i :signal)))
-                        (if menu
-                            (collect menu)
-                            (when hotkey
-                              (push (list hotkey sig) bindings))))))))
+           (loop for i in items do
+             (unless (eq i :separator)
+               (let ((menu (getf i :menu))
+                     (hotkey (getf i :hotkey))
+                     (sig (getf i :signal)))
+                 (cond ((and menu (not (functionp menu)))
+                        (collect menu))
+                       (hotkey
+                        (push (list hotkey sig) bindings))))))))
       (collect items))
     (setf bindings (delete-duplicates bindings :test #'equal))
     (loop for (ks sig) in bindings do

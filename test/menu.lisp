@@ -4,6 +4,10 @@
 
 (in-package #:barium-test)
 
+(defun random-menu ()
+  (loop for i from 0 below (+ 3 (random 10)) collect
+        `(:text ,(random-word))))
+
 (define-barium-test test-menubar-and-popup ()
   (with-objects
       (val1 val2 val3 zoom-val
@@ -51,7 +55,9 @@
                         (:text "&End" :hotkey (:control :end) :signal :menu-end)))))
        (menu3 `((:text "&All" :icon ,img5)
                 (:text "N&one")
-                (:text "I&nvert")))
+                (:text "I&nvert")
+                :separator
+                (:text "Random" :menu ,#'random-menu)))
        (main-menu
         `((:text "&File" :menu ,menu1 :icon ,img1)
           (:text "&Edit" :menu ,menu2 :icon ,img3)
