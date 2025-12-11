@@ -15,7 +15,8 @@
        (img5 (make-instance 'image :source (test-image-path "white-queen")))
        (img6 (make-instance 'image :source (test-image-path "merida-kd")))
 
-       (subm1 `((:text "&Zoom In")
+       (subm1 `((:text "&Zoom In"
+                 :lambda ,(lambda () (format t "fn: Zoom In~%")))
                 (:text "Zoom &Out")
                 (:text "&Revert Zoom" :icon ,img5)
                 :separator
@@ -27,7 +28,8 @@
                  :radio-fn ,(reader-fn zoom-val) :hotkey (:control :3))))
        (menu1 `((:text "&New" :hotkey (:control :n))
                 (:text "&Create" :hotkey (:m) :signal :menu-create)
-                (:text "&Open" :hotkey (:control :o) :signal :menu-open)
+                (:text "&Open" :hotkey (:control :o) :signal :menu-open
+                 :lambda ,(lambda () (format t "fn: Open~%")))
                 :separator
                 (:text "&Zoom":menu ,subm1)
                 :separator

@@ -8,6 +8,8 @@
   ;; Configuration
   ((menu :initarg :menu :initform nil :documentation
          "Cascading submenu opened by this item, or nil")
+   (fn :initarg :lambda :initform nil :documentation
+       "Function (with no arguments) to evaluate when this item is selected")
    (sig :initarg :signal :initform nil :documentation
         "Signal to emit on the toplevel window when this item is selected")
    (icon :initarg :icon :initform nil :documentation
@@ -47,8 +49,8 @@ holds the value `radio-fn' must return for the item to be selected.")
 
 (defmethod print-slots :after ((i menu-item) stream)
   (with-slots (menu sig icon hotkey tick-fn) i
-    (format stream " MENU=~A SIG=~A ICON=~A HOTKEY=~A TICK-FN=~A"
-            menu sig icon hotkey tick-fn)))
+    (format stream " MENU=~A FN=~A SIG=~A ICON=~A HOTKEY=~A TICK-FN=~A"
+            menu fn sig icon hotkey tick-fn)))
 
 (defun make-menu-item (parent args)
   (apply #'make-instance 'menu-item :parent parent args))
@@ -204,12 +206,14 @@ holds the value `radio-fn' must return for the item to be selected.")
   (redraw i))
 
 (defmethod activate ((i menu-item))
-  (with-slots (menu sig opened idx parent) i
+  (with-slots (menu fn sig opened idx parent) i
     (if menu
         (setf opened (popup i menu :right)
               (menu-opened parent) i)
         (progn
           (collapse-up i)
+          (when fn
+            (funcall fn))
           (when sig
             (emit (get-toplevel-window i) sig))))))
 
