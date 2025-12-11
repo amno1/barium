@@ -14,6 +14,7 @@
 
    ;; Config store:
    #:config-store
+   #:load-props #:save-props
    #:merge-props
    #:get-props
    #:config-merged-event
@@ -193,7 +194,7 @@
    #:strtok #:strjoin
    #:clamp
    #:remove-indices
-   #:parent-dir #:directory-p #:pathname-get-last
+   #:parent-dir #:directory-p #:pathname-get-last #:xdg-config-home
    #:get-prop-value
    #:cached-text-extents #:clear-text-extents-cache #:gc-text-extents-cache
    #:make-font

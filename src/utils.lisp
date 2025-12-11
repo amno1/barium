@@ -101,6 +101,17 @@ In the latter case, the directory name is followed by a trailing `/'."
       (format nil "~A/" (car (last (pathname-directory path))))
       (file-namestring path)))
 
+(defun xdg-config-home ()
+  "Return the value of $XDG_CONFIG_HOME, or $HOME/.config if that is unset,
+as a pathname object in directory form."
+  (let ((home (posix:getenv "HOME"))
+        (xdg-config-home (posix:getenv "XDG_CONFIG_HOME")))
+    (if xdg-config-home
+        (com.gigamonkeys.pathnames:pathname-as-directory xdg-config-home)
+        (merge-pathnames
+         (make-pathname :directory '(:relative ".config"))
+         (com.gigamonkeys.pathnames:pathname-as-directory home)))))
+
 
 ;; Colors as 24-bit RGB or 32-bit RGBA integers (conveniently specified in hex)
 
