@@ -47,6 +47,10 @@
 
 ;; X11 events
 (defstruct client-message-event msgtype format data)
+(defstruct property-notify-event win atom state)
+(defstruct selection-clear-event selection)
+(defstruct selection-notify-event selection target property)
+(defstruct selection-request-event requestor selection target property)
 (defstruct configure-notify-event x y width height)
 (defstruct destroy-notify-event)
 (defstruct map-notify-event override-redirect)

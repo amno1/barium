@@ -8,7 +8,8 @@
   :description "An X Window System toolkit for Common Lisp"
   :homepage "https://tomscii.sig7.se/barium"
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
-  :depends-on (:cffi :cl-ppcre :com.gigamonkeys.pathnames :trivial-garbage)
+  :depends-on (:cffi :cl-ppcre :com.gigamonkeys.pathnames :trivial-garbage
+               :trivial-utf-8)
   :components
   ((:module "ext"
     :perform (compile-op
@@ -36,6 +37,7 @@
      (:file "kbd")
      (:file "pointer")
      (:file "event-source")
+     (:file "selection-handler")
      (:file "config-store")
      (:file "widget")
      (:file "scrollable")

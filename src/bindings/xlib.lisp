@@ -136,8 +136,13 @@
   (screen :int))
 
 ;; XDisplayString
-;; XExtendedMaxRequestSize
-;; XMaxRequestSize
+
+(defcfun ("XExtendedMaxRequestSize" extended-max-request-size) :long
+  (display-ptr :pointer))
+
+(defcfun ("XMaxRequestSize" max-request-size) :long
+  (display-ptr :pointer))
+
 ;; XLastKnownRequestProcessed
 ;; XNextRequest
 ;; XProtocolVersion
@@ -663,18 +668,114 @@
 ;;;; Obtaining and Changing Window Properties
 ;;;; ----------------------------------------
 
-;; XGetWindowProperty
-;; XListProperties
-;; XChangeProperty
+(defcfun ("XGetWindowProperty" %get-window-property) :int
+  (display-ptr :pointer)
+  (win window)
+  (property x-atom)
+  (long-offset :long)
+  (long-length :long)
+  (delete :boolean)
+  (req-type x-atom)
+  (actual-type-return (:pointer x-atom))
+  (actual-format-return (:pointer :int))
+  (n-items-return (:pointer :unsigned-long))
+  (bytes-after-return (:pointer :unsigned-long))
+  (prop-return :pointer))
+
+(defun get-window-property (dpy win property offset length delete req-type)
+  (with-foreign-objects ((%type 'x-atom)
+                         (%format :int)
+                         (%n-items :unsigned-long)
+                         (%bytes-after :unsigned-long)
+                         (%prop :pointer)
+                         (prop :pointer))
+    (%get-window-property dpy win property offset length delete req-type
+                          %type %format %n-items %bytes-after %prop)
+    (let* ((type (mem-ref %type 'x-atom))
+           (format (mem-ref %format :int))
+           (n-items (mem-ref %n-items :unsigned-long))
+           (bytes-after (mem-ref %bytes-after :unsigned-long))
+           (prop (mem-ref %prop :pointer))
+           (cffi-type (ecase format
+                        (8 :uint8)
+                        (16 :uint16)
+                        (32 :uint32)))
+           (data (make-array n-items :element-type `(unsigned-byte ,format))))
+      (loop for i from 0 below n-items do
+        (setf (aref data i) (mem-aref prop cffi-type i)))
+      (prog1 (list :type type
+                   :format format
+                   :n-items n-items
+                   :bytes-after bytes-after
+                   :data data)
+        (free prop)))))
+
+(defcfun ("XListProperties" %list-properties) (:pointer x-atom)
+  (display-ptr :pointer)
+  (win window)
+  (num-prop-return (:pointer :int)))
+
+(defun list-properties (dpy win)
+  (with-foreign-objects ((pn :int))
+    (let* ((pas (%list-properties dpy win pn))
+           (n-props (mem-ref pn :int)))
+      (loop for i from 0 below n-props
+            collect (mem-aref pas 'x-atom i)))))
+
+(defcenum (x-prop-mode :int)
+  (:prop-mode-replace 0)
+  (:prop-mode-prepend 1)
+  (:prop-mode-append 2))
+
+(defcfun ("XChangeProperty" %change-property) :int
+  (display-ptr :pointer)
+  (win window)
+  (property x-atom)
+  (type x-atom)
+  (format :int)
+  (mode x-prop-mode)
+  (data :pointer)
+  (n-elements :int))
+
+(defun change-property (dpy win property type format mode data)
+  (let ((array-type (ecase format
+                      (8 :uint8)
+                      (16 :uint16)
+                      (32 :uint32))))
+    (with-foreign-object (array array-type (length data))
+      (loop for i from 0 below (length data) do
+        (setf (mem-aref array array-type i) (aref data i)))
+      (%change-property dpy win property type format mode array (length data)))))
+
 ;; XRotateWindowProperties
-;; XDeleteProperty
+
+(defcfun ("XDeleteProperty" delete-property) :int
+  (display-ptr :pointer)
+  (win window)
+  (property x-atom))
 
 ;;;; Selections
 ;;;; ----------
 
-;; XSetSelectionOwner
-;; XGetSelectionOwner
-;; XConvertSelection
+(defctype x-time :unsigned-long)
+
+(defcfun ("XSetSelectionOwner" set-selection-owner) :int
+  (display-ptr :pointer)
+  (selection x-atom)
+  (win window)
+  (time x-time))
+
+(defcfun ("XGetSelectionOwner" get-selection-owner) window
+  (display-ptr :pointer)
+  (selection x-atom))
+
+(defcfun ("XConvertSelection" convert-selection) :int
+  (display-ptr :pointer)
+  (selection x-atom)
+  (target x-atom)
+  (property x-atom)
+  (requestor window)
+  (time x-time))
 
 ;;;; Chapter 5. Pixmap and Cursor Functions
 ;;;; ======================================
@@ -818,8 +919,6 @@
   :mapping-notify
   :generic-event
   (:last-event 36))
-
-(defctype x-time :unsigned-long)
 
 (defbitfield (x-kb-state :unsigned-int)
   (:shift           #x0001)
@@ -998,6 +1097,10 @@
   (win window)
   (place :int))
 
+(defcenum (x-property-event-state :int)
+  (:property-new-value 0)
+  (:property-delete 1))
+
 (defcstruct x-property-event
   (type :int)
   (serial :unsigned-long)
@@ -1006,7 +1109,7 @@
   (win window)
   (atom x-atom)
   (time x-time)
-  (state :int))
+  (state x-property-event-state))
 
 (defcstruct x-selection-clear-event
   (type :int)
@@ -1220,10 +1323,14 @@
 ;;;; Selecting Events
 ;;;; ----------------
 
-(defcfun ("XSelectInput" select-input) :void
+(defcfun ("XSelectInput" %select-input) :void
   (display :pointer)
   (window window)
   (event-mask x-event-mask-flags))
+
+(defun select-input (dpy win event-flags)
+  (%select-input dpy win
+                 (foreign-bitfield-value 'x-event-mask-flags event-flags)))
 
 ;;;; Handling the Output Buffer
 ;;;; --------------------------
@@ -1329,6 +1436,22 @@
   (propogate :boolean)
   (event-mask :long)
   (event-send :pointer))
+
+(defun send-selection-notify (dpy prop req sel tgt ts)
+  (with-foreign-object (xsn '(:struct x-selection-event))
+    (with-foreign-slots ((type property display-ptr requestor selection
+                               target time)
+                              xsn (:struct x-selection-event))
+      (setf type (cffi:foreign-enum-value 'x-event-name :selection-notify)
+            property prop
+            display-ptr dpy
+            requestor req
+            selection sel
+            target tgt
+            time ts)
+      (send-event dpy requestor nil 0 xsn)
+      (flush dpy))))
+
 
 ;;;; Handling Protocol Errors
 ;;;; ------------------------
@@ -1727,7 +1850,7 @@
     (with-foreign-object (atoms 'x-atom count)
       (loop for i from 0 below count
             for a in atoms-list
-            do (setf (mem-aref atoms 'x-atom i) (intern-atom display a nil)))
+            do (setf (mem-aref atoms 'x-atom i) a))
       (%set-wm-protocols display window atoms count))))
 
 (defun client-message-get-protocol-event (data)

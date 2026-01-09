@@ -39,7 +39,7 @@
               (error "not-a-number"))))
     (error () (values "Not a number" nil))))
 
-(defclass entry (label kbd-receiver)
+(defclass entry (selection-handler label kbd-receiver)
   ((converter :initform nil :initarg :converter :accessor entry-converter)
    (value :initform nil)
    (cursor-pos :initform 0)))

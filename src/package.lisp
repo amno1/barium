@@ -40,6 +40,10 @@
 
    ;; Events
    #:client-message-event
+   #:property-notify-event
+   #:selection-clear-event
+   #:selection-notify-event
+   #:selection-request-event
    #:configure-notify-event
    #:destroy-notify-event
    #:map-notify-event
@@ -73,6 +77,8 @@
    #:get-padding #:set-padding
    #:get-x-align #:set-x-align
    #:get-y-align #:set-y-align
+   #:add-event-flags #:remove-event-flags
+   #:select-input-on-foreign
 
    ;; Keyboard shortcuts:
    #:register-key
@@ -196,6 +202,7 @@
    #:remove-indices
    #:parent-dir #:directory-p #:pathname-get-last #:xdg-config-home
    #:get-prop-value
+   #:intern-atom #:decode-atom
    #:cached-text-extents #:clear-text-extents-cache #:gc-text-extents-cache
    #:make-font
    #:select-font

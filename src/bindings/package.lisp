@@ -33,6 +33,7 @@
    #:charcode-keysym
    #:visual-info-decompose
    #:open-display #:close-display #:with-current-display
+   #:max-request-size #:extended-max-request-size
    #:connection-number
    #:default-screen #:default-root-window #:default-depth
    #:default-visual #:default-colormap
@@ -45,13 +46,18 @@
    #:move-window #:resize-window #:move-resize-window
    #:raise-window
    #:query-tree #:translate-coordinates #:query-pointer
+   #:get-window-property #:list-properties #:delete-property
+   #:change-property
+   #:set-selection-owner #:get-selection-owner #:convert-selection
    #:set-window-background
    #:define-cursor #:undefine-cursor
    #:intern-atom #:get-atom-name
    #:create-font-cursor #:free-cursor
    #:create-colormap
+   #:select-input
    #:flush #:sync #:pending
    #:event-case
+   #:send-event #:send-selection-notify
    #:grab-pointer #:ungrab-pointer
    #:grab-keyboard #:ungrab-keyboard
    #:set-input-focus

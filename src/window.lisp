@@ -102,7 +102,8 @@
 
   (set-title win title)
   (with-slots (xwin) win
-    (xlib:set-wm-protocols *dpy* xwin (list "WM_DELETE_WINDOW" "WM_TAKE_FOCUS"))
+    (xlib:set-wm-protocols *dpy* xwin (list (intern-atom :WM_DELETE_WINDOW)
+                                            (intern-atom :WM_TAKE_FOCUS)))
     (xlib:set-wm-hints *dpy* xwin :input t :initial-state :normal)
     (when (or popup-for transient-for)
       (setf (destroy-on-close-p win) t

@@ -43,7 +43,21 @@
         (setf shooting nil)
         (let* ((qp (xlib:query-pointer ba::*dpy* ba::*root-window*))
                (xwin (getf qp :child))
+               (prop-codes (xlib:list-properties ba::*dpy* xwin))
+               (props (loop for p in prop-codes collect (decode-atom p)))
                (tree (get-window-tree ba::*dpy* xwin)))
+
+          ;; Some test code to read window properties ...
+          (format t "~&xwin: ~A props: ~S~%" xwin props)
+          (loop for prop in props do
+            (let ((wp (xlib:get-window-property
+                       ba::*dpy* xwin (intern-atom prop) 0 256 nil 0)))
+              (setf (getf wp :type) (decode-atom (getf wp :type))
+                    (getf wp :data) (trivial-utf-8:utf-8-bytes-to-string (getf wp :data)))
+              (format t "~&  ~S: ~S~%" prop wp)))
+
+          (format t "~&max-request-size = ~A~%" (xlib:max-request-size ba::*dpy*))
+          (format t "~&extended-max-request-size = ~A~%" (xlib:extended-max-request-size ba::*dpy*))
 
           (set-x-align msg :left)
           (set-y-align msg :top)

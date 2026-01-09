@@ -97,6 +97,8 @@
             (*root-window* (xlib:default-root-window *dpy*))
             (*xim* (xlib:open-im *dpy*))
             (*widget-table* (make-hash-table))
+            (*foreign-widget-table* (make-hash-table))
+            (*selections-acquired* (make-hash-table))
 
             ;; FIXME: these are defvar'd in event-loop.lisp. Move them here?
             (*grid-layout-list* nil)

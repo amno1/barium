@@ -6,9 +6,17 @@
 
 (defvar *widget-table* nil)
 
+;; For certain class of events (property-notify), widgets might be
+;; interested in events on other X widgets (either part of the same X
+;; client, or a different one). This table assigns foreign X widget
+;; ids to widgets interested in their events, so the event-loop can
+;; dispatch these foreign-widget events.
+(defvar *foreign-widget-table* nil)
+
 (defclass widget (event-source)
   ((xwin :initarg :xwin :accessor widget-xwin)
    (xic :initform nil :accessor widget-xic)
+   (event-flags :initform nil :initarg :event-flags :accessor widget-event-flags)
    (mapped :initform nil :accessor widget-mapped)
    (parent :initarg :parent :accessor widget-parent)
    (x :initarg :x :accessor widget-x)
@@ -373,3 +381,20 @@
           (get-toplevel-window (popup-for w))
           w)
       (get-toplevel-window (slot-value w 'parent))))
+
+(defmethod select-input-on-foreign ((w widget) foreign-xwid event-flags)
+  (xlib:select-input *dpy* foreign-xwid event-flags)
+  (if event-flags
+      (setf (gethash foreign-xwid *foreign-widget-table*) w)
+      (remhash foreign-xwid *foreign-widget-table*)))
+
+(defmethod add-event-flags ((w widget) plus-flags)
+  (with-slots (event-flags xwin) w
+    (setf event-flags (union event-flags plus-flags))
+    (xlib:select-input *dpy* xwin event-flags)))
+
+(defmethod remove-event-flags ((w widget) minus-flags)
+  (with-slots (event-flags xwin) w
+    (setf event-flags
+          (remove-if #'(lambda (f) (member f minus-flags)) event-flags))
+    (xlib:select-input *dpy* xwin event-flags)))

@@ -372,6 +372,14 @@ grab-stack."
      (when ,w
        ,@body)))
 
+(defun get-widget-for-foreign (xwin)
+  (gethash xwin *foreign-widget-table*))
+
+(defmacro with-widget-for-foreign ((win w) &body body)
+  `(let ((,w (get-widget-for-foreign ,win)))
+     (when ,w
+       ,@body)))
+
 (defun update-last-event-time (time)
   (setf *last-event-time* (max time *last-event-time*)))
 
@@ -425,9 +433,9 @@ grab-stack."
     (incf *event-count*)
     (xlib:event-case (dpy evt)
       (:client-message (win message-type format data)
-       (let ((wm-protos (xlib:intern-atom dpy "WM_PROTOCOLS" t))
-             (wm-del-win (xlib:intern-atom dpy "WM_DELETE_WINDOW" t))
-             (wm-take-focus (xlib:intern-atom dpy "WM_TAKE_FOCUS" t)))
+       (let ((wm-protos (intern-atom :WM_PROTOCOLS))
+             (wm-del-win (intern-atom :WM_DELETE_WINDOW))
+             (wm-take-focus (intern-atom :WM_TAKE_FOCUS)))
          (with-widget (win w)
            (let ((proto-evt (xlib:client-message-get-protocol-event data)))
              (cond
@@ -442,6 +450,27 @@ grab-stack."
                              :msgtype message-type
                              :format format
                              :data data))))))))
+      (:property-notify (win atom time state)
+       (update-last-event-time time)
+       (with-widget (win w)
+         (on-event w (make-property-notify-event :win win :atom atom :state state)))
+       (with-widget-for-foreign (win w)
+         (on-event w (make-property-notify-event :win win :atom atom :state state))))
+      (:selection-clear (win selection time)
+       (update-last-event-time time)
+       (with-widget (win w)
+         (on-event w (make-selection-clear-event :selection selection))))
+      (:selection-notify (requestor selection target property time)
+       (update-last-event-time time)
+       (with-widget (requestor w)
+         (on-event w (make-selection-notify-event
+                      :selection selection :target target :property property))))
+      (:selection-request (owner requestor selection target property time)
+       (update-last-event-time time)
+       (with-widget (owner w)
+         (on-event w (make-selection-request-event
+                      :requestor requestor :selection selection
+                      :target target :property property))))
       (:configure-notify (win x y width height send-event)
        (with-widget (win w)
          (if (and (eq (class-name (class-of w)) 'window) (null send-event))

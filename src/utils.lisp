@@ -178,6 +178,31 @@ as a pathname object in directory form."
     (t (or background (get-prop-value :ui.widget.background)))))
 
 
+;; Atom caching
+
+(defvar *atom-code-to-symbol-cache* (make-hash-table :test #'eql))
+(defvar *atom-symbol-to-code-cache* (make-hash-table :test #'eq))
+
+(defun intern-atom (sym &optional only-if-exists)
+  (let ((code (gethash sym *atom-symbol-to-code-cache*)))
+    (unless code
+      ;; `sym' is a keyword symbol, e.g., :wm_class -> "WM_CLASS"
+      (let ((str (subseq (format nil "~s" sym) 1)))
+        (setf code (xlib:intern-atom *dpy* str only-if-exists)
+              (gethash sym *atom-symbol-to-code-cache*) code
+              (gethash code *atom-code-to-symbol-cache*) sym)))
+    code))
+
+(defun decode-atom (code)
+  (unless (eql code 0) ;; None
+    (let ((sym (gethash code *atom-code-to-symbol-cache*)))
+      (unless sym
+        (setf sym (intern (xlib:get-atom-name *dpy* code) :keyword)
+              (gethash sym *atom-symbol-to-code-cache*) code
+              (gethash code *atom-code-to-symbol-cache*) sym))
+      sym)))
+
+
 ;; Fonts and text handling
 
 (defstruct font
