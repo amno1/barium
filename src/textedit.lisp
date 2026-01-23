@@ -5,7 +5,6 @@
 (in-package #:barium)
 
 ;; Not yet implemented:
-;; - emitting signals (text changed)
 ;; - auto-scrolling when cursor would move outside view
 ;; - cursor blinking while in focus
 ;; - selection support
@@ -161,14 +160,14 @@
              (pos-offset (find-pos-in-line cr (- cursor-x text-x) ln)))
         (setf cursor-pos (+ pos-row pos-offset))))))
 
-(defmethod cursor-left ((te textedit))
+(defmethod cursor-left ((te textedit) &optional keep-selection)
   (with-slots (cursor-pos) te
     (when (> cursor-pos 0)
       (decf cursor-pos)
       (on-cursor-pos-update te)
       (redraw te))))
 
-(defmethod cursor-right ((te textedit))
+(defmethod cursor-right ((te textedit) &optional keep-selection)
   (with-slots (cursor-pos text) te
     (when (< cursor-pos (length text))
       (incf cursor-pos)

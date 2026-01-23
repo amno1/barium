@@ -34,6 +34,8 @@
     ( :ui.button.text-color      :color-rgb        #x000000 )
     ( :ui.entry.background       :color-rgb        #xffffff )
     ( :ui.entry.cursor-color     :color-rgb        #x000000 )
+    ( :ui.entry.hl-active-color  :color-rgb        #xffe080 )
+    ( :ui.entry.hl-inactive-color :color-rgb       #xc0c0d0 )
     ( :ui.entry.font             :font
       ,(make-font :family "Liberation Sans" :size 20) )
     ( :ui.entry.text-color       :color-rgb        #x000060 )

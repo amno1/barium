@@ -7,7 +7,6 @@
 ;; Not yet implemented:
 ;; - auto-scrolling left and right, when cursor would move outside view
 ;; - cursor blinking while in focus
-;; - selection support
 ;; - custom display, e.g., password input
 
 ;; The entry supports validating and converting the input text to some
@@ -42,7 +41,8 @@
 (defclass entry (selection-handler label kbd-receiver)
   ((converter :initform nil :initarg :converter :accessor entry-converter)
    (value :initform nil)
-   (cursor-pos :initform 0)))
+   (cursor-pos :initform 0)
+   (selection-start-pos :initform nil)))
 
 (defmethod print-slots :after ((e entry) stream)
   (with-slots (cursor-pos) e
@@ -59,7 +59,8 @@
        event-flags)
 
   (let ((evf (union event-flags '(:enter-window-mask
-                                  :leave-window-mask))))
+                                  :leave-window-mask
+                                  :button1-motion-mask))))
     (setf (getf args :font) font
           (getf args :color) color
           (getf args :text) text
@@ -80,35 +81,53 @@
   (set-cursor e :xc-xterm))
 
 (defmethod update-base-size ((e entry))
-  (with-slots (text cursor-pos) e
-    (setf cursor-pos (min cursor-pos (length text))))
+  (with-slots (text cursor-pos selection-start-pos) e
+    (setf cursor-pos (min cursor-pos (length text)))
+    (when selection-start-pos
+      (setf selection-start-pos (min selection-start-pos (length text)))))
   (call-next-method))
 
 (defmethod set-text ((e entry) new-value)
-  (with-slots (text cursor-pos) e
+  (with-slots (text cursor-pos selection-start-pos) e
     (setf text new-value
-          cursor-pos (clamp 0 cursor-pos (1- (length text)))))
+          cursor-pos (clamp 0 cursor-pos (1- (length text))))
+    (when selection-start-pos
+      (setf selection-start-pos (clamp 0 selection-start-pos (1- (length text))))))
   (update-base-size e))
 
 (defmethod draw ((e entry))
-  (with-slots (font text padding width height x-align y-align cursor-pos) e
-    (let ((area-color (widget-background e)))
+  (with-slots (font text padding width height x-align y-align
+               cursor-pos selection-start-pos) e
+    (let ((area-color (widget-background e))
+          (show-selection (has-selected e))
+          (selection-color (get-prop-value (if (has-kbd-focus e)
+                                               :ui.entry.hl-active-color
+                                               :ui.entry.hl-inactive-color))))
       (with-cairo (cr e)
         ;; Clear background & draw border
         (set-source-rgb cr area-color)
         (cairo:paint cr)
         (draw-border cr 0 0 width height area-color padding :sunken)
-        ;; Render text
+        ;; Render selection and text
         (select-font cr font)
         (let* ((fex (cairo:font-extents cr))
                (tex (cached-text-extents cr text))
                (text-x (text-x width tex x-align padding))
                (text-y (text-y height fex tex y-align padding)))
+          (when show-selection
+            (let* ((sx (+ text-x 0.5 (line-width cr (subseq text 0 selection-start-pos))))
+                   (cx (+ text-x 0.5 (line-width cr (subseq text 0 cursor-pos))))
+                   (x1 (min sx cx))
+                   (x2 (max sx cx))
+                   (width (- x2 x1)))
+              (cairo:rectangle cr x1 (1+ padding) width (- height (* 2 padding) 1))
+              (set-source-rgb cr selection-color)
+              (cairo:fill-path cr)))
           (cairo:move-to cr text-x text-y)
           (set-source-rgb cr (get-color e))
           (cairo:show-text cr text)
           ;; Draw cursor
-          (when (has-kbd-focus e)
+          (when (and (not show-selection) (has-kbd-focus e))
             (let ((cx (+ text-x 0.5 (line-width cr (subseq text 0 cursor-pos)))))
               (cairo:move-to cr cx (1+ padding))
               (cairo:line-to cr cx (- height padding))
@@ -145,40 +164,111 @@
 (defmethod focus-changed-hook ((e entry))
   (redraw e))
 
-(defmethod on-event ((e entry) (ev button-press-event))
+(defmethod has-selected ((e entry))
+  "Predicate: is there anything selected?"
+  (with-slots (cursor-pos selection-start-pos) e
+    (and selection-start-pos
+         (not (= cursor-pos selection-start-pos)))))
+
+(defmethod get-selected ((e entry))
+  "Return text currently selected, or NIL."
+  (with-slots (text cursor-pos selection-start-pos) e
+    (when (has-selected e)
+      (let* ((p1 (min cursor-pos selection-start-pos))
+             (p2 (max cursor-pos selection-start-pos)))
+        (subseq text p1 p2)))))
+
+(defmethod cut-selected ((e entry))
+  "Delete selected part of text."
+  (with-slots (text cursor-pos selection-start-pos) e
+    (when (has-selected e)
+      (let* ((p1 (min cursor-pos selection-start-pos))
+             (p2 (max cursor-pos selection-start-pos)))
+        (setf text (concatenate 'string
+                                (subseq text 0 p1)
+                                (subseq text p2))
+              cursor-pos p1
+              selection-start-pos nil))
+      (emit e :text-changed)
+      (update-base-size e))))
+
+(defmethod copy-selected ((e entry) selection)
+  (when (has-selected e)
+    (set-selection e selection (get-selected e))))
+
+(defmethod paste-selection ((e entry) selection)
+  (get-selection e selection (lambda (success-p content)
+                               (when success-p
+                                 (insert-string e content)))))
+
+(defmethod entry.update-cursor ((e entry) x)
   (with-slots (font text cursor-pos padding width x-align) e
-    (with-slots (x) ev
-      (with-cairo (cr e)
-        (select-font cr font)
-        (let* ((tex (cached-text-extents cr text))
-               (text-x (text-x width tex x-align padding))
-               (pos-offset (find-pos-in-line cr (- x text-x) text)))
-          (setf cursor-pos pos-offset)))))
+    (with-cairo (cr e)
+      (select-font cr font)
+      (let* ((tex (cached-text-extents cr text))
+             (text-x (text-x width tex x-align padding)))
+        (setf cursor-pos (find-pos-in-line cr (- x text-x) text))))))
+
+(defmethod on-event ((e entry) (ev button-press-event))
+  (with-slots (cursor-pos selection-start-pos) e
+    (with-slots (x button) ev
+      (entry.update-cursor e x)
+      (cond
+        ((= button 1)
+         (setf selection-start-pos cursor-pos)
+         (redraw e))
+        ((= button 2)
+         (setf selection-start-pos nil)
+         (paste-selection e :primary))))))
+
+(defmethod on-event ((e entry) (ev button-release-event))
+  (with-slots (button) ev
+    (when (= button 1)
+      (copy-selected e :primary))))
+
+(defmethod on-event ((e entry) (ev motion-notify-event))
+  (with-slots (x) ev
+    (entry.update-cursor e x))
   (redraw e))
 
-(defmethod cursor-left ((e entry))
-  (with-slots (cursor-pos) e
+(defmethod on-event :after ((e entry) (ev selection-clear-event))
+  (with-slots (selection-start-pos) e
+    (with-slots (selection) ev
+      (when (eq (decode-atom selection) :primary)
+        (setf selection-start-pos nil)
+        (redraw e)))))
+
+(defmethod cursor-left ((e entry) &optional keep-selection)
+  (with-slots (cursor-pos selection-start-pos) e
     (when (> cursor-pos 0)
       (decf cursor-pos)
+      (unless keep-selection
+        (setf selection-start-pos nil))
       (redraw e))))
 
-(defmethod cursor-right ((e entry))
-  (with-slots (cursor-pos text) e
+(defmethod cursor-right ((e entry) &optional keep-selection)
+  (with-slots (cursor-pos selection-start-pos text) e
     (when (< cursor-pos (length text))
       (incf cursor-pos)
+      (unless keep-selection
+        (setf selection-start-pos nil))
       (redraw e))))
 
 (defmethod cursor-home ((e entry))
-  (with-slots (cursor-pos) e
-    (setf cursor-pos 0)
+  (with-slots (cursor-pos selection-start-pos) e
+    (setf cursor-pos 0
+          selection-start-pos nil)
     (redraw e)))
 
 (defmethod cursor-end ((e entry))
-  (with-slots (cursor-pos text) e
-    (setf cursor-pos (length text))
+  (with-slots (cursor-pos selection-start-pos text) e
+    (setf cursor-pos (length text)
+          selection-start-pos nil)
     (redraw e)))
 
 (defmethod insert-character ((e entry) ch)
+  (when (has-selected e)
+    (cut-selected e))
   (with-slots (cursor-pos text) e
     (setf text (concatenate 'string
                             (subseq text 0 cursor-pos)
@@ -188,24 +278,42 @@
     (cursor-right e)
     (update-base-size e)))
 
+(defmethod insert-string ((e entry) str)
+  (when (has-selected e)
+    (cut-selected e))
+  (with-slots (cursor-pos selection-start-pos text) e
+    (setf text (concatenate 'string
+                            (subseq text 0 cursor-pos)
+                            str
+                            (subseq text cursor-pos)))
+    (emit e :text-changed)
+    (incf cursor-pos (length str))
+    (setf selection-start-pos nil)
+    (redraw e)
+    (update-base-size e)))
+
 (defmethod backspace-character ((e entry))
-  (with-slots (cursor-pos text) e
-    (when (> cursor-pos 0)
-      (setf text (concatenate 'string
-                              (subseq text 0 (1- cursor-pos))
-                              (subseq text cursor-pos)))
-      (emit e :text-changed)
-      (cursor-left e)
-      (update-base-size e))))
+  (if (has-selected e)
+      (cut-selected e)
+      (with-slots (cursor-pos text) e
+        (when (> cursor-pos 0)
+          (setf text (concatenate 'string
+                                  (subseq text 0 (1- cursor-pos))
+                                  (subseq text cursor-pos)))
+          (emit e :text-changed)
+          (cursor-left e)
+          (update-base-size e)))))
 
 (defmethod delete-character ((e entry))
-  (with-slots (cursor-pos text) e
-    (when (< cursor-pos (length text))
-      (setf text (concatenate 'string
-                              (subseq text 0 cursor-pos)
-                              (subseq text (1+ cursor-pos))))
-      (emit e :text-changed)
-      (update-base-size e))))
+  (if (has-selected e)
+      (cut-selected e)
+      (with-slots (cursor-pos text) e
+        (when (< cursor-pos (length text))
+          (setf text (concatenate 'string
+                                  (subseq text 0 cursor-pos)
+                                  (subseq text (1+ cursor-pos))))
+          (emit e :text-changed)
+          (update-base-size e)))))
 
 (defmethod on-event ((e entry) (ev key-press-event))
   (with-slots (state (kc keycode) (ksym keysym) text) ev
@@ -220,11 +328,26 @@
           ((eq ksym :delete)
            (delete-character e)
            t)
+          ((and (equal state '(:control)) (equal ksym :c))
+           (copy-selected e :clipboard)
+           t)
+          ((and (equal state '(:control)) (equal ksym :v))
+           (paste-selection e :clipboard)
+           t)
+          ((and (equal state '(:control)) (equal ksym :x))
+           (copy-selected e :clipboard)
+           (cut-selected e)
+           t)
+          ((or (eq ksym :shift-l) (eq ksym :shift-r))
+           (with-slots (cursor-pos selection-start-pos) e
+             (unless selection-start-pos
+               (setf selection-start-pos cursor-pos)))
+           t)
           ((eq ksym :left)
-           (cursor-left e)
+           (cursor-left e (equal state '(:shift)))
            t)
           ((eq ksym :right)
-           (cursor-right e)
+           (cursor-right e (equal state '(:shift)))
            t)
           ((or (eq ksym :home)
                (and (equal state '(:control)) (eq ksym :a)))
