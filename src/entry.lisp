@@ -5,7 +5,6 @@
 (in-package #:barium)
 
 ;; Not yet implemented:
-;; - auto-scrolling left and right, when cursor would move outside view
 ;; - cursor blinking while in focus
 ;; - custom display, e.g., password input
 
@@ -38,7 +37,7 @@
               (error "not-a-number"))))
     (error () (values "Not a number" nil))))
 
-(defclass entry (selection-handler label kbd-receiver)
+(defclass entry (selection-handler label hscrollable kbd-receiver)
   ((converter :initform nil :initarg :converter :accessor entry-converter)
    (value :initform nil)
    (cursor-pos :initform 0)
@@ -96,7 +95,7 @@
   (update-base-size e))
 
 (defmethod draw ((e entry))
-  (with-slots (font text padding width height x-align y-align
+  (with-slots (font text padding width height x-align y-align x-scroll
                cursor-pos selection-start-pos) e
     (let ((area-color (widget-background e))
           (show-selection (has-selected e))
@@ -108,6 +107,8 @@
         (set-source-rgb cr area-color)
         (cairo:paint cr)
         (draw-border cr 0 0 width height area-color padding :sunken)
+        ;; Apply scroll offsets
+        (cairo:translate cr (- x-scroll) 0)
         ;; Render selection and text
         (select-font cr font)
         (let* ((fex (cairo:font-extents cr))
@@ -134,6 +135,9 @@
               (set-source-rgb cr (get-prop-value :ui.entry.cursor-color))
               (cairo:set-line-width cr 1)
               (cairo:stroke-path cr))))))))
+
+(defmethod set-x-scroll :after ((e entry) x-scroll)
+  (redraw e))
 
 (defmethod convert ((e entry))
   (with-slots (text value converter) e
@@ -202,12 +206,13 @@
                                  (insert-string e content)))))
 
 (defmethod entry.update-cursor ((e entry) x)
-  (with-slots (font text cursor-pos padding width x-align) e
+  (with-slots (font text cursor-pos padding width x-align x-scroll) e
     (with-cairo (cr e)
       (select-font cr font)
-      (let* ((tex (cached-text-extents cr text))
+      (let* ((cx (+ x x-scroll))
+             (tex (cached-text-extents cr text))
              (text-x (text-x width tex x-align padding)))
-        (setf cursor-pos (find-pos-in-line cr (- x text-x) text))))))
+        (setf cursor-pos (find-pos-in-line cr (- cx text-x) text))))))
 
 (defmethod on-event ((e entry) (ev button-press-event))
   (with-slots (cursor-pos selection-start-pos) e
@@ -228,7 +233,8 @@
 
 (defmethod on-event ((e entry) (ev motion-notify-event))
   (with-slots (x) ev
-    (entry.update-cursor e x))
+    (entry.update-cursor e x)
+    (ensure-cursor-in-view e))
   (redraw e))
 
 (defmethod on-event :after ((e entry) (ev selection-clear-event))
@@ -238,32 +244,49 @@
         (setf selection-start-pos nil)
         (redraw e)))))
 
+(defmethod ensure-cursor-in-view ((e entry))
+  (with-slots (font text cursor-pos x-align padding x-scroll width) e
+    (with-cairo (cr e)
+      (select-font cr font)
+      (let* ((tex (cached-text-extents cr text))
+             (text-x (text-x width tex x-align padding))
+             (cursor-x (+ text-x 0.5 (line-width cr (subseq text 0 cursor-pos)))))
+        (when (or (< cursor-x x-scroll) (<= (+ x-scroll width) cursor-x))
+          (set-x-scroll e (max 0 (- cursor-x (/ width 2))))
+          (emit e :x-scroll-changed))))))
+
 (defmethod cursor-left ((e entry) &optional keep-selection)
   (with-slots (cursor-pos selection-start-pos) e
     (when (> cursor-pos 0)
       (decf cursor-pos)
-      (unless keep-selection
-        (setf selection-start-pos nil))
+      (if keep-selection
+          (copy-selected e :primary)
+          (setf selection-start-pos nil))
+      (ensure-cursor-in-view e)
       (redraw e))))
 
 (defmethod cursor-right ((e entry) &optional keep-selection)
   (with-slots (cursor-pos selection-start-pos text) e
     (when (< cursor-pos (length text))
       (incf cursor-pos)
-      (unless keep-selection
-        (setf selection-start-pos nil))
+      (if keep-selection
+          (copy-selected e :primary)
+          (setf selection-start-pos nil))
+      (ensure-cursor-in-view e)
       (redraw e))))
 
 (defmethod cursor-home ((e entry))
   (with-slots (cursor-pos selection-start-pos) e
     (setf cursor-pos 0
           selection-start-pos nil)
+    (ensure-cursor-in-view e)
     (redraw e)))
 
 (defmethod cursor-end ((e entry))
   (with-slots (cursor-pos selection-start-pos text) e
     (setf cursor-pos (length text)
           selection-start-pos nil)
+    (ensure-cursor-in-view e)
     (redraw e)))
 
 (defmethod insert-character ((e entry) ch)
@@ -289,6 +312,7 @@
     (emit e :text-changed)
     (incf cursor-pos (length str))
     (setf selection-start-pos nil)
+    (ensure-cursor-in-view e)
     (redraw e)
     (update-base-size e)))
 
