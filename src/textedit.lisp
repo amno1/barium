@@ -229,10 +229,10 @@
   (with-slots (cursor x-scroll y-scroll width height rh) te
     (with-slots ((cursor-x x) (cursor-y y)) cursor
       (when (or (< cursor-x x-scroll) (<= (+ x-scroll width) cursor-x))
-        (set-x-scroll te (max 0 (- cursor-x (/ width 2))))
+        (set-x-scroll te (- cursor-x (/ width 2)))
         (emit te :x-scroll-changed))
       (when (or (< cursor-y y-scroll) (< (+ y-scroll height) (+ cursor-y rh)))
-        (set-y-scroll te (max 0 (- cursor-y (/ height 2))))
+        (set-y-scroll te (- cursor-y (/ height 2)))
         (emit te :y-scroll-changed)))))
 
 (defmethod on-cursor-pos-update ((te textedit) (cursor (eql nil)))

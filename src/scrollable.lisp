@@ -10,7 +10,7 @@
   ((x-scroll :initform 0 :initarg :x-scroll :accessor x-scroll)))
 
 (defmethod (setf x-scroll) (new-x-scroll (client hscrollable))
-  (setf (slot-value client 'x-scroll) (truncate new-x-scroll)))
+  (setf (slot-value client 'x-scroll) (max 0 (truncate new-x-scroll))))
 
 (defmethod set-x-scroll ((client hscrollable) x-scroll)
   (setf (x-scroll client) x-scroll))
@@ -20,7 +20,7 @@
   ((y-scroll :initform 0 :initarg :y-scroll :accessor y-scroll)))
 
 (defmethod (setf y-scroll) (new-y-scroll (client vscrollable))
-  (setf (slot-value client 'y-scroll) (truncate new-y-scroll)))
+  (setf (slot-value client 'y-scroll) (max 0 (truncate new-y-scroll))))
 
 (defmethod set-y-scroll ((client vscrollable) y-scroll)
   (setf (y-scroll client) y-scroll))

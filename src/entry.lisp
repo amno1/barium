@@ -252,7 +252,7 @@
              (text-x (text-x width tex x-align padding))
              (cursor-x (+ text-x 0.5 (line-width cr (subseq text 0 cursor-pos)))))
         (when (or (< cursor-x x-scroll) (<= (+ x-scroll width) cursor-x))
-          (set-x-scroll e (max 0 (- cursor-x (/ width 2))))
+          (set-x-scroll e (- cursor-x (/ width 2)))
           (emit e :x-scroll-changed))))))
 
 (defmethod cursor-left ((e entry) &optional keep-selection)
