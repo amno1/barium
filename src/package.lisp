@@ -200,7 +200,7 @@
    #:strtok #:strjoin
    #:clamp
    #:remove-indices
-   #:parent-dir #:directory-p #:pathname-get-last #:xdg-config-home
+   #:parent-dir #:expand-dir #:directory-p #:pathname-get-last #:xdg-config-home
    #:get-prop-value
    #:intern-atom #:decode-atom
    #:cached-text-extents #:clear-text-extents-cache #:gc-text-extents-cache

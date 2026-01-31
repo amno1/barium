@@ -222,7 +222,7 @@ pass through a piece of application data."
       (with-registered-key win '(:control :up) key
         (emit win :goto-parent-dir))
       (with-signal win :goto-parent-dir
-        (set-path (parent-dir path)))
+        (set-path (parent-dir (pathname path))))
 
       (with-signal chk-show-hidden :toggled
         (setf show-hidden (get-checked chk-show-hidden))

@@ -78,16 +78,50 @@ are not present in the list of indices."
    "-"))
 
 
-;; Filename / path utilities
+;; Pathname utilities
 
 (defun parent-dir (path)
-  "Return the parent directory of `path', an absolute-path namestring,
+  "Return the parent directory of `path', an absolute-path pathname,
 in the same format. The parent of the root directory `/' is itself."
- (let ((pndir (reverse (pathname-directory (pathname path)))))
+ (let ((pndir (reverse (pathname-directory path))))
    (namestring
     (if (equal pndir '(:absolute))
         (make-pathname :directory pndir)
         (make-pathname :directory (reverse (cdr pndir)))))))
+
+(defun expand-dir (path)
+  "Convert the pathname `path' to the equivalent absolute-path.
+The input path may be one of several formats:
+- an absolute path (starting with a slash);
+- an absolute path anchored at a user's home (starting with ~username/);
+- an absolute path anchored at the current user's home (starting with ~/);
+- a relative path.
+In all cases, the corresponding absolute-path pathname object is returned."
+  (labels ((expand (dir rest)
+             (concatenate
+              'list
+              (pathname-directory
+               (com.gigamonkeys.pathnames:pathname-as-directory dir))
+              rest)))
+    (let* ((pd (pathname-directory path))
+           (dir (cond
+                  ((null pd)
+                   (expand (posix:getenv "PWD") nil))
+                  ((eq :relative (car pd))
+                   (expand (posix:getenv "PWD") (cdr pd)))
+                  ((and (eq :absolute (car pd)) (eq :home (cadr pd)))
+                   (expand (posix:getenv "HOME") (cddr pd)))
+                  ((and (eq :absolute (car pd)) (consp (cadr pd))
+                        (eq :home (caadr pd)))
+                   (expand
+                    ;; FIXME take this from /etc/passwd?
+                    (pathname (format nil "/home/~A/" (cadadr pd)))
+                    (cddr pd)))
+                  ((eq :absolute (car pd))
+                   ;; Do nothing - it's already an absolute path!
+                   pd)
+                  (t (error "Unrecognized path: ~S" path)))))
+      (make-pathname :directory dir :defaults path))))
 
 (defun directory-p (path)
   "Return T if path is a namestring corresponding to a directory."
