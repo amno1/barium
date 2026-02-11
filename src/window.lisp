@@ -22,7 +22,9 @@
   ((title :initarg :title :accessor window-title)
    (x-align :initarg :x-align :accessor window-x-align)
    (y-align :initarg :y-align :accessor window-y-align)
-   (popup-for :initarg :popup-for :accessor popup-for)
+   (modal-p :initarg :modal-p :reader modal-p)
+   (popup-for :initarg :popup-for :reader popup-for)
+   (transient-for :initarg :transient-for :reader transient-for)
    (destroy-on-close-p :initarg :destroy-on-close-p :accessor destroy-on-close-p)
    (exit-on-close-p :initarg :exit-on-close-p :accessor exit-on-close-p)
    (size-hints :initform (xlib:make-size-hints :win-gravity :north-west))))
@@ -52,9 +54,9 @@
      &rest args
      &key (x :center) (y :middle) (x-align x) (y-align y)
        width height (title "barium")
-       (destroy-on-close-p *destroy-on-close-p*)
+       (modal-p nil) (destroy-on-close-p *destroy-on-close-p*)
        (exit-on-close-p *exit-on-close-p*)
-       (popup-for nil)
+       (popup-for nil) (transient-for nil)
        (override-redirect nil)
        background event-flags)
 
@@ -87,7 +89,9 @@
           (getf args :req-width) width
           (getf args :req-height) height
           (getf args :title) title
+          (getf args :modal-p) modal-p
           (getf args :popup-for) popup-for
+          (getf args :transient-for) transient-for
           (getf args :override-redirect) ored
           (getf args :event-flags) evf
           (getf args :destroy-on-close-p) destroy-on-close-p
@@ -111,14 +115,31 @@
     (when transient-for
       (xlib:set-transient-for-hint *dpy* xwin (widget-xwin transient-for)))))
 
+(defmethod resolve-modal ((win window))
+  "Return the currently active modal window if one exists and we are not a
+descendant (popup or transient, direct or indirect) of it, else nil."
+  (when *modal-stack*
+    (let ((active-modal (car *modal-stack*)))
+      (cond
+        ((eq win active-modal)
+         nil)
+        ((popup-for win)
+         (resolve-modal (popup-for win)))
+        ((transient-for win)
+         (resolve-modal (transient-for win)))
+        (t
+         active-modal)))))
+
 (defmethod set-title ((win window) new-title)
   (with-slots (xwin title) win
     (setf title new-title)
     (xlib:store-name *dpy* xwin title)))
 
-(defmethod raise ((win window))
+(defmethod raise ((win window) &optional recklessly)
   (xlib:raise-window *dpy* (widget-xwin win))
-  (focus win))
+  (if recklessly
+      (focus-recklessly win)
+      (focus win)))
 
 (defmethod set-background :after ((win window) background)
   (hide win)
@@ -161,6 +182,9 @@
             (widget-height win) height)
       (queue-grid-resize (grid win))))
 
+  (when (modal-p win)
+    (push win *modal-stack*))
+
   (when (popup-for win)
     (grab-input win)))
 
@@ -184,11 +208,13 @@
 
 (defmethod on-event :after ((win window) (e close-event))
   (when (or (null *grabstack*) (eq win (car *grabstack*)))
-    (with-slots (mapped popup-for destroy-on-close-p exit-on-close-p) win
+    (with-slots (mapped popup-for modal-p destroy-on-close-p exit-on-close-p) win
       (when popup-for
         (when mapped
           (ungrab-input win))
         (focus popup-for))
+      (when modal-p
+        (setf *modal-stack* (delete win *modal-stack*)))
       (when destroy-on-close-p
         (queue-destroy win)
         (xlib:set-input-focus *dpy* *root-window* *last-event-time*))

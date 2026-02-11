@@ -120,7 +120,8 @@
                        :items `(("nil" . nil) ("top" . :top)
                                 ("middle" . :middle) ("bottom" . :bottom)
                                 ("random" . :random)))
-         (chkbtn checkbutton :parent win :x 20 :y 103 :text "Transient")
+         (chkbtn-trans checkbutton :parent win :x 20 :y 103 :text "Transient")
+         (chkbtn-modal checkbutton :parent win :x 140 :y 103 :text "Modal")
          (btn button :parent win :x 20 :y 150 :text "Create window")
          (btn2 button :parent win :x 20 :y 200 :text "Open popup dialog")
          (label label :parent win :x 20 :y 260 :font (make-font :slant :italic)
@@ -128,14 +129,19 @@
 
       (with-signal btn :clicked
         (with-objects ()
-            ((w window :transient-for (when (get-checked chkbtn) win)
+            ((w window :transient-for (when (get-checked chkbtn-trans) win)
+                       :modal-p (get-checked chkbtn-modal)
                        :exit-on-close-p nil
                        :x (cdr (get-selected-item cxa))
                        :y (cdr (get-selected-item cya))
-                       :width 200 :height 160 :title "window | Barium test")
-             (label label :parent w :x 25 :y 60
-                          :text (if (get-checked chkbtn)
-                                    "Transient window" "Normal window")))
+                       :width 250 :height 160 :title "window | Barium test")
+             (label label :parent w :x 0 :y 60 :width 250 :x-align :center
+                          :text (concatenate 'string
+                                             (if (get-checked chkbtn-trans)
+                                                 "Transient" "Normal")
+                                             (if (get-checked chkbtn-modal)
+                                                 " modal" "")
+                                             " window")))
           (with-event (w close-event ())
             (format t "Window closed~%"))
           (show w)))

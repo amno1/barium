@@ -339,6 +339,21 @@
                     last-button-event nil))))
         (setf last-button-event (cons e (get-internal-real-time))))))
 
+(defmethod on-event :around ((w widget) (e button-press-event))
+  (divert-modal w
+    (when (next-method-p)
+      (call-next-method))))
+
+(defmethod on-event :around ((w widget) (e button-release-event))
+  (divert-modal w
+    (when (next-method-p)
+      (call-next-method))))
+
+(defmethod on-event :around ((w widget) (e motion-notify-event))
+  (divert-modal w
+    (when (next-method-p)
+      (call-next-method))))
+
 (defmethod make-xic ((w widget))
   (let* ((style '(:preedit-nothing :status-nothing))
          (xic (xlib:create-ic *xim* style (widget-xwin w))))

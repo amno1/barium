@@ -74,18 +74,18 @@ opened window."
        (setf ,win-var ,open-form)))
 
 (defun message-dialog (owner &rest args
-                       &key width height (title "Message")
+                       &key width height (title "Message") (modal-p nil)
                          (close-caption "Dismiss") &allow-other-keys)
   "Create a message dialog window, transient for `owner' and with the
-specified `title'. The dialog's close button text is specified via
-`close-caption'. Specifying width or height will set the dimensions of
-the textview while enabling scroll in the respective direction;
-omitting a size constraint will result in the window sizing itself to
-accommodate the textview. Any unspecified keyword arguments will be
-passed on to the textview."
+specified `title'. Set `modal-p' to t for a modal dialog. The close
+button text is specified via `close-caption'.  Specifying `width' or
+`height' will set the dimensions of the textview while enabling scroll
+in the respective direction; omitting a size constraint will result in
+the window sizing itself to accommodate the textview. Any unspecified
+keyword arguments will be passed on to the textview."
   (with-objects
       (tv-args tv)
-      ((win window :transient-for owner :title title)
+      ((win window :transient-for owner :modal-p modal-p :title title)
        (sbox scrollbox :parent win
                        :hscroll (when width :auto)
                        :vscroll (when height :auto))
@@ -103,7 +103,7 @@ passed on to the textview."
     (loop for k in args by #'cddr
           for v in (cdr args) by #'cddr
           do (case k
-               ((:width :height :title :close-caption)
+               ((:width :height :title :modal-p :close-caption)
                 'discard)
                (t
                 (setf tv-args (append tv-args (list k v))))))
@@ -150,7 +150,7 @@ pass through a piece of application data."
        (filter-list (mapcar #'(lambda (f)
                                 (cons (car f) (cl-ppcre:create-scanner (cdr f))))
                             filter-list0)))
-      ((win window :transient-for owner :title title)
+      ((win window :transient-for owner :modal-p t :title title)
        (path-panel container :parent win)
        (path-label label :parent path-panel :text path)
        (up-btn button :parent path-panel :width 32 :height 32 :figure :arrow-up)

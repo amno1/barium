@@ -4,6 +4,22 @@
 
 (in-package #:barium)
 
+(defun get-arbiter (obj)
+  (if (instance-of kbd-arbiter obj)
+      obj
+      (get-arbiter (slot-value obj 'parent))))
+
+(defmethod resolve-modal ((obj t))
+  (resolve-modal (get-arbiter obj)))
+
+(defmacro divert-modal (w &body body)
+  "Run body only if no diversion is needed to modal window; else raise modal."
+  (let ((modal (gensym)))
+    `(let ((,modal (resolve-modal ,w)))
+       (if ,modal
+           (raise ,modal t)
+           (progn ,@body)))))
+
 ;; Base class for widgets that take part in the focus cycle
 ;; and can receive keyboard focus and process key events.
 (defclass kbd-receiver ()
@@ -13,11 +29,6 @@
    (kbd-focus-enabled :initform t :initarg :kbd-focus-enabled
                       :accessor kbd-focus-enabled)
    (has-kbd-focus :initform nil :reader has-kbd-focus)))
-
-(defun get-arbiter (obj)
-  (if (instance-of kbd-arbiter obj)
-      obj
-      (get-arbiter (slot-value obj 'parent))))
 
 (defmethod initialize-instance :around
     ((w kbd-receiver)
@@ -39,17 +50,22 @@
     (setf arbiter (get-arbiter w))
     (kbd-arbiter-add-target arbiter w)))
 
+(defmethod resolve-modal ((w kbd-receiver))
+  (with-slots (kbd-arbiter) w
+    (resolve-modal kbd-arbiter)))
+
 (defmethod on-event :around ((w kbd-receiver) (e destroy-notify-event))
-  (with-slots ((arbiter kbd-arbiter)) w
-    (kbd-arbiter-remove-target arbiter w))
+  (with-slots (kbd-arbiter) w
+    (kbd-arbiter-remove-target kbd-arbiter w))
   (call-next-method))
 
 (defmethod on-event :around ((w kbd-receiver) (e button-press-event))
-  (with-slots (kbd-arbiter kbd-focus-enabled) w
-    (when kbd-focus-enabled
-      (when (kbd-arbiter-request-focus kbd-arbiter w)
-        (when (next-method-p)
-          (call-next-method))))))
+  (divert-modal w
+    (with-slots (kbd-arbiter kbd-focus-enabled) w
+      (when kbd-focus-enabled
+        (when (kbd-arbiter-request-focus kbd-arbiter w)
+          (when (next-method-p)
+            (call-next-method)))))))
 
 (defmethod on-event :around ((w kbd-receiver) (e key-press-event))
   (with-slots (state keysym) e
@@ -74,12 +90,13 @@
              (dispatch-key (slot-value w 'kbd-arbiter) e))))))
 
 (defmethod on-event :before ((w kbd-receiver) (e focus-in-event))
-  (with-slots (kbd-arbiter kbd-focus-enabled has-kbd-focus) w
-    (if kbd-focus-enabled
-        (progn
-          (setf has-kbd-focus t)
-          (focus-changed-hook w))
-        (focus kbd-arbiter))))
+  (divert-modal w
+    (with-slots (kbd-arbiter kbd-focus-enabled has-kbd-focus) w
+      (if kbd-focus-enabled
+          (progn
+            (setf has-kbd-focus t)
+            (focus-changed-hook w))
+          (focus kbd-arbiter)))))
 
 (defmethod on-event :before ((w kbd-receiver) (e focus-out-event))
   (with-slots (has-kbd-focus) w
@@ -94,7 +111,7 @@ want to redraw themselves on such occasions."
 (defmethod focus-leave-hook ((w kbd-receiver))
   "Override this method to signal whether focus can be taken away. Return nil
 in case focus must remain on the widget. For example, an entry failing input
-validation may want to force the user to go back and continue editing."
+validation may want to force the user to stay there and continue editing."
   t)
 
 (defmethod set-focus-enabled ((w kbd-receiver) value)
@@ -135,16 +152,18 @@ validation may want to force the user to go back and continue editing."
       (kbd-arbiter-focus-next arb))))
 
 (defmethod focus ((arb kbd-arbiter))
-  (with-slots ((last-focused kbd-last-focused)) arb
-    (if last-focused
-        (focus-recklessly last-focused)
-        (kbd-arbiter-focus-first arb))))
+  (divert-modal arb
+    (with-slots ((last-focused kbd-last-focused)) arb
+      (if last-focused
+          (focus-recklessly last-focused)
+          (kbd-arbiter-focus-first arb)))))
 
 (defmethod on-event :before ((arb kbd-arbiter) (e focus-in-event))
-  (with-slots (detail) e
-    (unless (or (eq detail :notify-virtual)
-                (eq detail :notify-nonlinear-virtual))
-      (focus arb))))
+  (divert-modal arb
+    (with-slots (detail) e
+      (unless (or (eq detail :notify-virtual)
+                  (eq detail :notify-nonlinear-virtual))
+        (focus arb)))))
 
 (defmethod on-event :around ((arb kbd-arbiter) (e key-press-event))
   (with-slots (state keysym) e

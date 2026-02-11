@@ -73,13 +73,14 @@
 
 
 ;; Context variables dynamically bound within `with-barium':
-(defvar *dpy* nil)
-(defvar *screen* nil)
-(defvar *root-window* nil)
-(defvar *xim* nil)
-(defvar *props* (make-props))
-(defvar *grabstack* nil)
-(defvar *last-event-time* 0)
+(defvar *dpy*)
+(defvar *screen*)
+(defvar *root-window*)
+(defvar *xim*)
+(defvar *props*)
+(defvar *grabstack*)
+(defvar *modal-stack*)
+(defvar *last-event-time*)
 
 (defun display-height ()
   (xlib:display-height *dpy* *screen*))
@@ -98,6 +99,10 @@
      (let* ((*screen* (xlib:default-screen *dpy*))
             (*root-window* (xlib:default-root-window *dpy*))
             (*xim* (xlib:open-im *dpy*))
+            (*props* (make-props))
+            (*grabstack* nil)
+            (*modal-stack* nil)
+            (*last-event-time* 0)
             (*widget-table* (make-hash-table))
             (*foreign-widget-table* (make-hash-table))
             (*selections-acquired* (make-hash-table))
