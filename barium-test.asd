@@ -4,7 +4,7 @@
 
 (asdf:defsystem #:barium-test
   :license "MIT"
-  :version "0.2.1"
+  :version "0.3"
   :description "Test programs for Barium, an X toolkit for Common Lisp"
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
   :depends-on (:barium :cl-opengl :cl-glu)
