@@ -81,7 +81,7 @@
                  t)
                 (t nil)))))))
 
-(defclass hslider (slider canvas)
+(defclass hslider (slider canvas active-settable)
   ((thumb-grab-x :initform 0)))
 
 (defmethod initialize-instance :after
@@ -153,7 +153,7 @@
   (redraw hs))
 
 
-(defclass vslider (slider canvas)
+(defclass vslider (slider canvas active-settable)
   ((padding :initarg :padding :accessor slider-padding)
    (thumb-grab-y :initform 0)))
 

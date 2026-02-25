@@ -67,6 +67,7 @@
    #:redraw
    #:show #:hide
    #:focus
+   #:set-active #:get-active
    #:set-focus-enabled
    #:get-x #:get-y #:get-width #:get-height
    #:set-cursor #:unset-cursor
@@ -100,6 +101,7 @@
    ;; Widget classes:
    #:widget
    #:container
+   #:active-settable
    #:kbd-arbiter #:kbd-receiver
    #:canvas
    #:window

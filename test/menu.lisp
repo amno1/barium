@@ -74,6 +74,10 @@
                    :signal :menu-hammer-glue
                    :tick-fn ,(reader-fn val3))
                   :separator
+                  (:text "Hammer it up!" :active-fn ,(reader-fn val1))
+                  (:text "Glue it up!" :active-fn ,(reader-fn val3))
+                  :separator
+                  (:text "Unavailable" :active nil)
                   (:text "Keyboard")
                   (:text "&R&D")))
           (:text "&Windows" :menu ,menu2)
@@ -83,7 +87,7 @@
                    :hotkey (:f1) :signal :menu-help-guide)
                   (:text "Tip of the &day" :icon ,img2)
                   (:text "Sh&ortcuts" :icon ,img3
-                         :hotkey (:alt :x) :signal :menu-help-shortcuts)
+                   :hotkey (:alt :x) :signal :menu-help-shortcuts)
                   (:text "A&bout" :icon ,img4
                    :hotkey (:shift :control :capital-h)
                    :signal :menu-help-about))))))

@@ -4,7 +4,7 @@
 
 (in-package #:barium)
 
-(defclass menubar-item (label pointer-focus-receiver)
+(defclass menubar-item (label pointer-focus-receiver active-settable)
   ((menu :initarg :menu :initform nil)
    (sig :initarg :signal :initform nil)
 

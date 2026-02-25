@@ -62,7 +62,7 @@
 (defmethod on-event :around ((w kbd-receiver) (e button-press-event))
   (divert-modal w
     (with-slots (kbd-arbiter kbd-focus-enabled) w
-      (when kbd-focus-enabled
+      (when (and (get-active w) kbd-focus-enabled)
         (when (kbd-arbiter-request-focus kbd-arbiter w)
           (when (next-method-p)
             (call-next-method)))))))
@@ -92,7 +92,7 @@
 (defmethod on-event :before ((w kbd-receiver) (e focus-in-event))
   (divert-modal w
     (with-slots (kbd-arbiter kbd-focus-enabled has-kbd-focus) w
-      (if kbd-focus-enabled
+      (if (and (get-active w) kbd-focus-enabled)
           (progn
             (setf has-kbd-focus t)
             (focus-changed-hook w))
@@ -182,7 +182,8 @@ validation may want to force the user to stay there and continue editing."
   (with-slots ((targets kbd-targets)) arb
     (mapcar #'kbd-focus-id
             (remove-if-not #'(lambda (w) (and (widget-mapped w)
-                                              (kbd-focus-enabled w)))
+                                              (kbd-focus-enabled w)
+                                              (get-active w)))
                            targets))))
 
 (defun get-first-target (arb)

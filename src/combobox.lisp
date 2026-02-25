@@ -30,30 +30,32 @@
      &rest args
      &key (font (get-prop-value :ui.entry.font))
        (padding 2) (item-padding 1) (text "") (x-align :left)
-       (editable t))
+       (editable t) (active t))
 
   (setf (getf args :font) font
         (getf args :padding) padding
         (getf args :item-padding) item-padding
         (getf args :text) text
         (getf args :x-align) x-align
-        (getf args :editable) editable)
+        (getf args :editable) editable
+        (getf args :active) active)
   (apply #'call-next-method cb args))
 
 (defmethod initialize-instance :after
     ((cb combobox)
-     &key font padding text x-align converter)
+     &key font padding text x-align converter active)
 
   (with-slots (entry button editable selected items) cb
     (setf entry
           (make-instance
            'entry :parent cb :x 0 :y 0 :font font :text text
                   :padding padding :x-align x-align :converter converter
-                  :kbd-focus-enabled editable)
+                  :kbd-focus-enabled editable :active active)
           button
           (make-instance
            'button :parent cb :x (base-width entry) :y 0 :figure :arrow-down
-                   :width (base-height entry) :height (base-height entry)))
+                   :width (base-height entry) :height (base-height entry)
+                   :active active))
 
     (let ((sel-idx (or (listbox-item-index-by-text (get-text entry) items) -1)))
       (setf selected (when (>= sel-idx 0) sel-idx)))
@@ -221,3 +223,8 @@
   (with-slots (entry editable) cb
     (setf editable new-value
           (kbd-focus-enabled entry) editable)))
+
+(defmethod set-active ((cb combobox) value)
+  (with-slots (entry button) cb
+    (set-active entry value)
+    (set-active button value)))

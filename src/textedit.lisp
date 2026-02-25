@@ -19,7 +19,7 @@
     (with-slots ((p2 pos)) c2
       (< p1 p2))))
 
-(defclass textedit (selection-handler textview kbd-receiver)
+(defclass textedit (selection-handler textview kbd-receiver active-settable)
   ((cursor :initform (make-te.cursor))
    (selection-start :initform nil)))
 
@@ -50,7 +50,19 @@
      &key)
   (make-xic te)
   (update-base-size te)
-  (set-cursor te :xc-xterm))
+  (update-x-cursor te))
+
+(defmethod update-x-cursor ((te textedit))
+  (with-slots (active kbd-focus-enabled) te
+    (if (and active kbd-focus-enabled)
+        (set-cursor te :xc-xterm)
+        (unset-cursor te))))
+
+(defmethod (setf active) :after (new-value (te textedit))
+  (update-x-cursor te))
+
+(defmethod (setf kbd-focus-enabled) :after (new-value (te textedit))
+  (update-x-cursor te))
 
 (defmethod update-base-size ((te textedit))
   (call-next-method)

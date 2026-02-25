@@ -21,7 +21,7 @@
 ;; contents. If you want a scrollable listbox in a constrained amount
 ;; of space, put it in a scrollbox.
 
-(defclass listbox (canvas kbd-receiver pointer-focus-receiver
+(defclass listbox (canvas kbd-receiver pointer-focus-receiver active-settable
                    hscrollable vscrollable)
   ((font :initarg :font)
    (padding :initarg :padding)

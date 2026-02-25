@@ -4,7 +4,7 @@
 
 (in-package #:barium)
 
-(defclass menu-item (label pointer-focus-receiver)
+(defclass menu-item (label pointer-focus-receiver active-settable)
   ;; Configuration
   ((menu :initarg :menu :initform nil :documentation
          "Cascading submenu opened by this item, or nil. Can be a function
@@ -33,6 +33,11 @@ evaluated each time the menu is opened.")
                 :documentation
                 "For radio items (non-null `radio-fn'), this slot
 holds the value `radio-fn' must return for the item to be selected.")
+   (active-fn :initarg :active-fn :initform nil
+              :documentation
+              "Closure to evaluate when building the menu, or nil.
+If active-fn is non-null, this item will be active according to the
+result of evaluating it.")
 
    ;;; State
    ;; Index of this item in the list of items
@@ -78,11 +83,17 @@ holds the value `radio-fn' must return for the item to be selected.")
 (defmethod initialize-instance :after
     ((m menu-item)
      &key)
+
   (with-slots (text accel-key accel-pos) m
     (setf accel-pos (position #\& text)
           text (remove #\& text :count 1))
     (when accel-pos
       (setf accel-key (char-downcase (char text accel-pos)))))
+
+  (with-slots (active-fn) m
+    (when active-fn
+      (set-active m (funcall active-fn))))
+
   (update-base-size m))
 
 (defmethod update-base-size ((m menu-item))

@@ -9,7 +9,7 @@
 ;;   :check   - box with check mark (NYI)
 ;;   :tick    - box with tick mark  (NYI)
 
-(defclass checkbutton (label kbd-receiver pointer-focus-receiver)
+(defclass checkbutton (label kbd-receiver pointer-focus-receiver active-settable)
   ((style :initform :check :initarg :style :accessor checkbutton-style)
    (mark-color :initform #x6b8e23 :initarg :mark-color :accessor checkbutton-mark-color)
    (checked :initform nil :initarg :checked :accessor checkbutton-checked
@@ -53,7 +53,7 @@
 (defmethod draw ((b checkbutton))
   (with-slots (font text padding style mark-color checked width height
                x-align y-align has-pointer-focus depressed key-depressed) b
-    (let* ((highlight (or has-pointer-focus depressed))
+    (let* ((highlight (and (get-active b) (or has-pointer-focus depressed)))
            (area-color (if highlight
                            (rgb-adjust-lumi (widget-background b) 1.1)
                            (widget-background b))))

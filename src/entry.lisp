@@ -37,7 +37,7 @@
               (error "not-a-number"))))
     (error () (values "Not a number" nil))))
 
-(defclass entry (selection-handler label hscrollable kbd-receiver)
+(defclass entry (selection-handler label hscrollable kbd-receiver active-settable)
   ((converter :initform nil :initarg :converter :accessor entry-converter)
    (value :initform nil)
    (cursor-pos :initform 0)
@@ -77,7 +77,19 @@
   (with-slots (text cursor-pos) e
     (setf cursor-pos (length text)))
   (update-base-size e)
-  (set-cursor e :xc-xterm))
+  (update-x-cursor e))
+
+(defmethod update-x-cursor ((e entry))
+  (with-slots (active kbd-focus-enabled) e
+    (if (and active kbd-focus-enabled)
+        (set-cursor e :xc-xterm)
+        (unset-cursor e))))
+
+(defmethod (setf active) :after (new-value (e entry))
+  (update-x-cursor e))
+
+(defmethod (setf kbd-focus-enabled) :after (new-value (e entry))
+  (update-x-cursor e))
 
 (defmethod update-base-size ((e entry))
   (with-slots (text cursor-pos selection-start-pos) e

@@ -4,7 +4,7 @@
 
 (in-package #:barium)
 
-(defclass button (label kbd-receiver pointer-focus-receiver)
+(defclass button (label kbd-receiver pointer-focus-receiver active-settable)
   ((figure :initform nil :initarg :figure :accessor button-figure)
    (image :initform nil :initarg :image :accessor button-image)
    (image-scale :initform 1.0 :initarg :image-scale :accessor button-image-scale)
@@ -48,7 +48,7 @@
   (with-slots (font text figure image image-scale padding
                width height x-align y-align
                has-pointer-focus depressed key-depressed) b
-    (let* ((highlight (or has-pointer-focus depressed))
+    (let* ((highlight (and (get-active b) (or has-pointer-focus depressed)))
            (impressed (or (and has-pointer-focus depressed) key-depressed))
            (area-color (if highlight
                            (rgb-adjust-lumi (widget-background b) 1.1)

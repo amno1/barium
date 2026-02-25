@@ -45,6 +45,7 @@
      (:file "grid")
      (:file "container")
      (:file "canvas")
+     (:file "active-settable")
      (:file "window")
      (:file "separator")
      (:file "pane")

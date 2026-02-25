@@ -48,7 +48,8 @@
       (cairo:surface-destroy backing-surface)
       (setf backing-surface nil))))
 
-(defmethod draw :after ((c canvas))
+(defmethod draw :around ((c canvas))
+  (call-next-method)
   (with-slots (widget-surface backing-surface) c
     (when backing-surface
       (cairo:with-context (cr widget-surface)
