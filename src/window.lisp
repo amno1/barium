@@ -13,6 +13,9 @@
 (defmethod add-child-hook ((r root-window) (child widget))
   ;; empty
   )
+(defmethod remove-child-hook ((r root-window) (child widget))
+  ;; empty
+  )
 
 ;; Default policy for top-level window close behaviour:
 (defvar *destroy-on-close-p* t)

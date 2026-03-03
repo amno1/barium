@@ -78,6 +78,10 @@
 
 (defvar *add-child-hook* #'add-child-hook)
 
+(defmethod remove-child-hook ((w widget) (child widget))
+  ;; empty by default
+  )
+
 (defmethod initialize-instance :after
     ((w widget)
      &key parent x y width height base-width base-height
@@ -284,6 +288,7 @@
   (emit w :resized))
 
 (defmethod on-event ((w widget) (e destroy-notify-event))
+  (remove-child-hook (widget-parent w) w)
   (loop ;; recurse on all children
     for k being the hash-keys in *widget-table* using (hash-value v)
     do (when (eq w (widget-parent v))

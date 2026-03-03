@@ -44,3 +44,6 @@
 
 (defmethod set-y-scroll :after ((c container) y-scroll)
   (set-y-scroll (grid c) y-scroll))
+
+(defmethod remove-child-hook ((c container) child)
+  (grid-detach child))

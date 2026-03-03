@@ -151,6 +151,10 @@
 
 ;; Invoked after changing the grid structure (widgets, widget/row/col params)
 (defmethod layout ((g grid))
+  ;; shortcut unless there is actual work to do
+  (unless (and (widget-xwin (grid-owner g)) (grid-widgets g))
+    (return-from layout))
+
   ;; reset all row base-heights and col base-widths to 0 (or set min)
   (grid-for-cols (gc g) do
     (setf (gc-base-width gc) (or (gc-min-width gc) 0)))
@@ -326,7 +330,11 @@
       (queue-grid-layout g))))
 
 (defun grid-detach (widget)
-  (error 'not-yet-implemented))
+  (let ((g (grid (widget-parent widget))))
+    (with-slots (widgets aspect-widgets) g
+      (setf widgets (delete widget widgets :key #'gw-widget)
+            aspect-widgets (delete widget aspect-widgets :key #'gw-widget))
+      (queue-grid-layout g))))
 
 (defun grid-configure (widget
                        &key rowspan colspan
