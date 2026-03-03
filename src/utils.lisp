@@ -478,6 +478,13 @@ x, y, width and height, with the specified color."
        (cairo:rel-line-to cr (* width 1/4) (* height 1/5))
        (cairo:rel-line-to cr (* width 1/4) (* height -1/2))
        (cairo:stroke-path cr))
+      (:cross
+       (cairo:set-line-width cr 2)
+       (cairo:move-to cr (+ x (* width 1/4)) (+ y (* height 1/4)))
+       (cairo:rel-line-to cr (* width 1/2) (* height 1/2))
+       (cairo:move-to cr (+ x (* width 1/4)) (+ y (* height 3/4)))
+       (cairo:rel-line-to cr (* width 1/2) (* height -1/2))
+       (cairo:stroke-path cr))
       (:radio-unselected
        (incf mid-x 0.5)
        (incf mid-y 0.5)
