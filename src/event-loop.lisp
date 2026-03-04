@@ -70,6 +70,11 @@ with identical deadlines are sorted in priority order (lowest value first)."
 (defclass deferred-lambda (deferred-source)
   ((fn :initarg :lambda)))
 
+(defmacro make-deferred-lambda ((interval) &body body)
+  `(make-instance 'deferred-lambda
+                  :interval ,interval
+                  :lambda (lambda () ,@body)))
+
 (defmethod handle-timer ((def-fn deferred-lambda))
   (with-slots (fn) def-fn
     (funcall fn))
@@ -206,7 +211,7 @@ Return nil to keep idle source; else remove it."
     (loop until exit-loop do
       (let* ((timeout-ms (if idle-sources 0 1000)))
 
-        (when timer-sources
+        (when (and timer-sources (not idle-sources))
           (let ((now-ts (now))
                 (dl (next-deadline evl)))
             (setf timeout-ms

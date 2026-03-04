@@ -194,26 +194,20 @@ result of evaluating it.")
         ((and (not (null (menu-opened parent)))
               (not (eq i (menu-opened parent))))
          (setf deferred-open
-               (make-instance
-                'deferred-lambda
-                :interval 1/5
-                :lambda (lambda ()
-                          (when (and (not (null (menu-opened parent)))
-                                     (not (eq i (menu-opened parent))))
-                            (collapse-down (menu-opened parent))
-                            (when menu
-                              (setf opened (popup i menu :right)
-                                    (menu-opened parent) i))))))
+               (make-deferred-lambda (1/5)
+                 (when (and (not (null (menu-opened parent)))
+                            (not (eq i (menu-opened parent))))
+                   (collapse-down (menu-opened parent))
+                   (when menu
+                     (setf opened (popup i menu :right)
+                           (menu-opened parent) i)))))
          (add-event-source deferred-open))
         ((and menu (null (menu-opened parent)))
          (setf deferred-open
-               (make-instance
-                'deferred-lambda
-                :interval 1/3
-                :lambda (lambda ()
-                          (when (null (menu-opened parent))
-                            (setf opened (popup i menu :right)
-                                  (menu-opened parent) i)))))
+               (make-deferred-lambda (1/3)
+                 (when (null (menu-opened parent))
+                   (setf opened (popup i menu :right)
+                         (menu-opened parent) i))))
          (add-event-source deferred-open)))))
   (redraw i))
 
@@ -224,10 +218,15 @@ result of evaluating it.")
               (menu-opened parent) i)
         (progn
           (collapse-up i)
-          (when fn
-            (funcall fn))
-          (when sig
-            (emit (get-toplevel-window i) sig))))))
+          ;; N.B.: invoke handler asynchronously so the menu will
+          ;; already be closed and X input grab released, should the
+          ;; handler crash...
+          (add-event-source
+           (make-deferred-lambda (1/20)
+             (when fn
+               (funcall fn))
+             (when sig
+               (emit (get-toplevel-window i) sig))))))))
 
 (defmethod on-event :before ((i menu-item) (e destroy-notify-event))
   (with-slots (deferred-open) i

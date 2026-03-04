@@ -32,7 +32,7 @@
    #:handle-input #:handle-close #:handle-timer #:handle-idle
    #:fd-source #:fd-lambda
    #:timer-source
-   #:deferred-source #:deferred-lambda
+   #:deferred-source #:deferred-lambda #:make-deferred-lambda
    #:periodic-source #:periodic-lambda
    #:idle-source #:idle-lambda
    #:add-event-source #:remove-event-source #:clear-event-sources

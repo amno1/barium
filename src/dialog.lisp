@@ -30,12 +30,14 @@ to be bound to in other parts of the program."
           for col = 1 then (1+ col) do
             (let ((btn (make-instance 'button :parent popup :text btxt))
                   (fn bfn))
-              (bind btn :clicked
-                    #'(lambda (w)
-                        (declare (ignore w))
-                        (close-window popup)
-                        (when fn
-                          (funcall fn))))
+              (with-signal btn :clicked
+                (close-window popup)
+                ;; N.B.: invoke handler asynchronously so the popup
+                ;; will already be closed and X input grab released,
+                ;; should the handler crash...
+                (add-event-source (make-deferred-lambda (1/20)
+                                    (when fn
+                                      (funcall fn)))))
               (grid-attach btn 2 col)
               (grid-col-configure popup col :weight 1)))
 
