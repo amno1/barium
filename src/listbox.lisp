@@ -212,7 +212,7 @@
         ;; N.B.: use 0.1 pixels of tolerance for rounding errors
         (when (or (< (+ item-y 0.1) y-scroll)
                   (< (+ height y-scroll 0.1) (+ item-y rh)))
-          (set-y-scroll lb (- item-y (/ height 2)))
+          (set-y-scroll lb (max 0 (- item-y (/ height 2))))
           (emit lb :y-scroll-changed))))))
 
 (defmethod select-up ((lb listbox) state)
