@@ -112,6 +112,9 @@
     (xlib:set-wm-protocols *dpy* xwin (list (intern-atom :WM_DELETE_WINDOW)
                                             (intern-atom :WM_TAKE_FOCUS)))
     (xlib:set-wm-hints *dpy* xwin :input t :initial-state :normal)
+
+    (when (modal-p win)
+      (push win *modal-stack*))
     (when (or popup-for transient-for)
       (setf (destroy-on-close-p win) t
             (exit-on-close-p win) nil))
@@ -139,10 +142,11 @@ descendant (popup or transient, direct or indirect) of it, else nil."
     (xlib:store-name *dpy* xwin title)))
 
 (defmethod raise ((win window) &optional recklessly)
-  (xlib:raise-window *dpy* (widget-xwin win))
-  (if recklessly
-      (focus-recklessly win)
-      (focus win)))
+  (when (widget-xwin win)
+    (xlib:raise-window *dpy* (widget-xwin win))
+    (if recklessly
+        (focus-recklessly win)
+        (focus win))))
 
 (defmethod set-background :after ((win window) background)
   (hide win)
@@ -185,9 +189,6 @@ descendant (popup or transient, direct or indirect) of it, else nil."
             (widget-height win) height)
       (queue-grid-resize (grid win))))
 
-  (when (modal-p win)
-    (push win *modal-stack*))
-
   (when (popup-for win)
     (grab-input win)))
 
@@ -219,7 +220,8 @@ descendant (popup or transient, direct or indirect) of it, else nil."
       (when modal-p
         (setf *modal-stack* (delete win *modal-stack*)))
       (when destroy-on-close-p
-        (queue-destroy win)
+        (when (widget-xwin win)
+          (queue-destroy win))
         (xlib:set-input-focus *dpy* *root-window* *last-event-time*))
       (when exit-on-close-p
         (exit-loop)))))
