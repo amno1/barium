@@ -17,7 +17,7 @@
        (fd-err (ba-ext:procinfo-fd-err procinfo))
        (in (ba-ext:make-fd-stream fd-in :output t))
        (out (ba-ext:make-fd-stream fd-out :input t))
-       (err (ba-ext:make-fd-stream fd-out :input t))
+       (err (ba-ext:make-fd-stream fd-err :input t))
        hungup)
       ((win window :title "shell | Barium test")
        (sb scrollbox :parent win :vscroll :auto)
