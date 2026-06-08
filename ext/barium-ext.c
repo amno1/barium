@@ -78,8 +78,9 @@ shell (char** args, struct procinfo* pi)
    }
 
    // parent:
-   close (stdout_fds [WR_END]);
    close (stdin_fds [RD_END]);
+   close (stdout_fds [WR_END]);
+   close (stderr_fds [WR_END]);
 
    pi->pid = pid;
    pi->fd_in = stdin_fds [WR_END];
