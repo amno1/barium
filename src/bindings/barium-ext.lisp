@@ -60,9 +60,8 @@
             (make-procinfo :pid pid :fd-in fd-in :fd-out fd-out :fd-err fd-err))
           (error "shell: abnormal return")))))
 
-(defun make-fd-stream (fd &rest args
-                       &key input output (element-type 'character)
-                         (buffering :none))
+(defun make-fd-stream (fd &key input output (element-type 'character)
+                            (buffering :none))
   #+ccl
   (ccl::make-fd-stream
    fd :direction (cond (input :input)
@@ -75,7 +74,13 @@
                        (output :output)
                        (t (error "No direction for fd-stream")))
       :element-type element-type)
-  #+cmu (apply #'system:make-fd-stream fd args)
-  #+sbcl (apply #'sb-sys:make-fd-stream fd args)
+  #+cmu
+  (system:make-fd-stream
+   fd :input input :output output
+      :buffering buffering :element-type element-type)
+  #+sbcl
+  (sb-sys:make-fd-stream
+   fd :input input :output output
+      :buffering buffering :element-type element-type)
   #-(or ccl clisp cmu sbcl)
   (error "make-fd-stream: missing implementation - patches welcome!"))
