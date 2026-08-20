@@ -8,22 +8,14 @@
   :description "An X Window System toolkit for Common Lisp"
   :homepage "https://tomscii.sig7.se/barium"
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
-  :depends-on (:cffi :cl-ppcre :com.gigamonkeys.pathnames :trivial-garbage
-               :trivial-utf-8)
+  :depends-on (:barium-base :cffi :trivial-garbage :trivial-utf-8)
   :components
-  ((:module "ext"
-    :perform (compile-op
-              :after (o c)
-              (let ((cmd (format nil "make -C ~A" (component-pathname c))))
-                (run-program cmd :input nil :output t :error-output t))))
-   (:module "src"
+  ((:module "src"
     :serial t
     :components
     ((:module "bindings"
       :serial t
       :components ((:file "package")
-                   (:file "posix")
-                   (:file "barium-ext")
                    (:file "cairo")
                    (:file "cursorfont")
                    (:file "keysymdef")

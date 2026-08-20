@@ -124,7 +124,7 @@
        (gl-area gl-area :parent win
                         :event-flags '(:button-press-mask
                                        :button1-motion-mask))
-       (refresh periodic-lambda
+       (refresh base:periodic-lambda
                 :interval (/ 1 *frames-per-second*)
                 :lambda (lambda ()
                           (gl-make-current gl-area)

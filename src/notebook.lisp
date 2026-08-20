@@ -79,8 +79,8 @@ by integer indices between 0 and (1- (get-page-count nb))."
       (error "Page widget ~A is not a child of the notebook" page))
     (unless (member tab pending-children)
       (error "Tab widget ~A is not a child of the notebook" tab))
-    (setf tabs (insert-nth tab idx tabs)
-          pages (insert-nth page idx pages)
+    (setf tabs (base:insert-nth tab idx tabs)
+          pages (base:insert-nth page idx pages)
           pending-children (delete page (delete tab pending-children)))
     (show tab)
     (unless selected
@@ -107,8 +107,8 @@ by integer indices between 0 and (1- (get-page-count nb))."
     (destroy-widget (nth idx tabs))
     (destroy-widget (nth idx pages))
     (with-signal-on-value-change (nb selected :page-changed)
-      (setf tabs (remove-nth idx tabs)
-            pages (remove-nth idx pages)
+      (setf tabs (base:remove-nth idx tabs)
+            pages (base:remove-nth idx pages)
             selected (if (null pages)
                          nil
                          (if (<= idx selected)

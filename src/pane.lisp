@@ -90,7 +90,7 @@
            (size0 (* sum-widgets (/ w0 sum-weights)))
            (w1 (nth (1+ idx) weights))
            (size1 (* sum-widgets (/ w1 sum-weights)))
-           (delta (clamp (- size0) pixels size1)))
+           (delta (base:clamp (- size0) pixels size1)))
       (setf (nth idx weights) (* wpp (+ size0 delta))
             (nth (1+ idx) weights) (* wpp (- size1 delta)))
       (update-size p))))

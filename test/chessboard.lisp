@@ -54,8 +54,8 @@
           collect (list ch f r)))
 
 (defun fen-to-pieces (fen)
-  (let* ((placement (first (ba::strtok fen #\Space)))
-         (ranks (ba::strtok placement #\/)))
+  (let* ((placement (first (base:strtok fen #\Space)))
+         (ranks (base:strtok placement #\/)))
     (mapcan #'fen-rank-to-pieces '(8 7 6 5 4 3 2 1) ranks)))
 
 (defun other-color (ch)

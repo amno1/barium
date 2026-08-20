@@ -32,7 +32,7 @@
 (defmethod (setf active) (new-value (as active-settable))
   (with-slots (active) as
     (setf active new-value)
-    (when (and (instance-of kbd-receiver as) (not new-value))
+    (when (and (base:instance-of kbd-receiver as) (not new-value))
       (kbd-arbiter-focus-next (slot-value as 'kbd-arbiter))))
   (redraw as))
 

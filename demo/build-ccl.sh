@@ -10,7 +10,7 @@ build()
 (load "~/.ccl-init.lisp")
 (ql:quickload :barium-demo)
 
-(setf uiop:*image-entry-point* #'ba-demo:$1)
+(setf uiop:*image-entry-point* #'barium-demo:$1)
 (uiop:dump-image "$1.ccl" :executable t)
 EOF
 }

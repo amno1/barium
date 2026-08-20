@@ -3,8 +3,9 @@
 ;;;; SPDX-License-Identifier: MIT
 
 (defpackage :barium-demo
-  (:nicknames #:ba-demo)
-  (:use #:cl #:barium)
+  (:use #:cl)
+  (:local-nicknames (:ba :barium)
+                    (:base :barium-base))
   (:export
    #:bmi-calculator
    #:chatroom

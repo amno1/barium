@@ -54,7 +54,7 @@ result of evaluating it.")
    (deferred-open :initform nil)))
 
 (defmethod print-slots :after ((i menu-item) stream)
-  (with-slots (menu sig icon hotkey tick-fn) i
+  (with-slots (menu fn sig icon hotkey tick-fn) i
     (format stream " MENU=~A FN=~A SIG=~A ICON=~A HOTKEY=~A TICK-FN=~A"
             menu fn sig icon hotkey tick-fn)))
 
@@ -194,7 +194,7 @@ result of evaluating it.")
         ((and (not (null (menu-opened parent)))
               (not (eq i (menu-opened parent))))
          (setf deferred-open
-               (make-deferred-lambda (1/5)
+               (base:make-deferred-lambda (1/5)
                  (when (and (not (null (menu-opened parent)))
                             (not (eq i (menu-opened parent))))
                    (collapse-down (menu-opened parent))
@@ -204,7 +204,7 @@ result of evaluating it.")
          (add-event-source deferred-open))
         ((and menu (null (menu-opened parent)))
          (setf deferred-open
-               (make-deferred-lambda (1/3)
+               (base:make-deferred-lambda (1/3)
                  (when (null (menu-opened parent))
                    (setf opened (popup i menu :right)
                          (menu-opened parent) i))))
@@ -222,7 +222,7 @@ result of evaluating it.")
           ;; already be closed and X input grab released, should the
           ;; handler crash...
           (add-event-source
-           (make-deferred-lambda (1/20)
+           (base:make-deferred-lambda (1/20)
              (when fn
                (funcall fn))
              (when sig

@@ -42,7 +42,7 @@
       (let* ((sel0 (get-selected lb))
              (sel (if (consp sel0) sel0 (list sel0)))
              (is (get-items lb)))
-        (set-items lb (remove-indices is sel))
+        (set-items lb (base:remove-indices is sel))
         (set-selected lb nil)))
 
     (with-signal close :clicked

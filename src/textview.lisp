@@ -35,7 +35,7 @@
     (with-cairo (cr tv)
       (select-font cr font)
       (let ((fex (cairo:font-extents cr))
-            (hard-lines (strtok text #\Newline)))
+            (hard-lines (base:strtok text #\Newline)))
 
         ;; set/update cached state
         (setf rh (cairo:font-extents-height fex)

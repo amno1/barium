@@ -27,27 +27,27 @@
 
 (defmethod destroy ((cli client))
   (with-slots (source socket) cli
-    (remove-event-source source)
+    (ba:remove-event-source source)
     (usocket:socket-close socket)))
 
 (defun chatroom (&key (host "0.0.0.0") (port 1234))
-  (with-barium ()
-    (with-objects
+  (ba:with-barium ()
+    (ba:with-objects
         ((listen-sock (usocket:socket-listen host port :reuseaddress t))
          clients)
-        ((win window :title "Chatroom")
-         (sb scrollbox :parent win :hscroll :auto :vscroll :auto)
-         (tv textview :parent sb :text "" :y-align :bottom
-                      :font (make-font :family "Liberation Mono" :size 16))
-         (close button :parent win :text "Close"))
+        ((win ba:window :title "Chatroom")
+         (sb ba:scrollbox :parent win :hscroll :auto :vscroll :auto)
+         (tv ba:textview :parent sb :text "" :y-align :bottom
+                         :font (ba:make-font :family "Liberation Mono" :size 16))
+         (close ba:button :parent win :text "Close"))
 
-      (grid-col-configure win 1 :weight 1 :min-size 600)
-      (grid-row-configure win 1 :weight 1 :margin 6 :min-size 400)
-      (grid-pack win :columns 1 sb (close :margin 6))
+      (ba:grid-col-configure win 1 :weight 1 :min-size 600)
+      (ba:grid-row-configure win 1 :weight 1 :margin 6 :min-size 400)
+      (ba:grid-pack win :columns 1 sb (close :margin 6))
 
       (labels
           ((display-append (s)
-             (set-text tv (format nil "~A~A" (get-text tv) s)))
+             (ba:set-text tv (format nil "~A~A" (ba:get-text tv) s)))
            (greet (client buf)
              (with-slots (handle stream) client
                (setf handle (trim-ws buf))
@@ -88,38 +88,38 @@
                  (destroy cli)
                  (setf clients (delete cli clients)))))
            (accept-client ()
-             (with-objects
+             (ba:with-objects
                  ((conn-sock (usocket:socket-accept
                               listen-sock :element-type 'character))
                   (s (usocket:socket-stream conn-sock)))
-                 ((fd-src fd-lambda :fd (get-socket-fd conn-sock)
-                                    :input-fn (read-stream s)
-                                    :close-fn (closed-stream s))
+                 ((fd-src base:fd-lambda :fd (get-socket-fd conn-sock)
+                                         :input-fn (read-stream s)
+                                         :close-fn (closed-stream s))
                   (client client :source fd-src :socket conn-sock :stream s))
 
                (format t "Accepted: ~A~%" (peer-name conn-sock))
-               (add-event-source fd-src)
+               (ba:add-event-source fd-src)
                (push client clients)
 
                (format s "Your handle: ")
                (finish-output s)
                nil)))
 
-        (with-objects ()
-            ((listen-fd-src fd-lambda :fd (get-socket-fd listen-sock)
-                                      :input-fn #'accept-client))
-          (add-event-source listen-fd-src)
+        (ba:with-objects ()
+            ((listen-fd-src base:fd-lambda :fd (get-socket-fd listen-sock)
+                                           :input-fn #'accept-client))
+          (ba:add-event-source listen-fd-src)
 
-          (with-event (win close-event ())
-            (remove-event-source listen-fd-src)
+          (ba:with-event (win ba:close-event ())
+            (ba:remove-event-source listen-fd-src)
             (usocket:socket-close listen-sock)
             (loop for cli in clients do
               (destroy cli))))
 
-        (with-signal close :clicked
-          (close-window win))
+        (ba:with-signal close :clicked
+          (ba:close-window win))
 
         (display-append (format nil "Chatroom open, listening at ~A:~A~%"
                                 host port)))
-      (show win)
-      (event-loop))))
+      (ba:show win)
+      (ba:event-loop))))

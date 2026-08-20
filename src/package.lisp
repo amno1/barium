@@ -3,14 +3,24 @@
 ;;;; SPDX-License-Identifier: MIT
 
 (defpackage :barium
-  (:nicknames #:ba)
   (:use #:cl)
+  (:local-nicknames (:base :barium-base)
+                    (:posix :barium-base.posix)
+                    (:cairo :barium.cairo)
+                    (:glx :barium.glx)
+                    (:xft :barium.xft)
+                    (:xlib :barium.xlib)
+                    (:cg.pathnames :com.gigamonkeys.pathnames))
+  (:import-from :barium-base
+   #:with-objects)
   (:export
+   ;; Re-exported imported symbols:
+   #:with-objects
+
    ;; Top-level symbols and library calls & macros:
    #:*report-interval*
    #:*frames-per-second*
    #:with-barium
-   #:with-objects
 
    ;; Config store:
    #:config-store
@@ -26,17 +36,8 @@
    #:with-signal-on-value-change
 
    ;; Event loop:
-   #:event-loop
-   #:now #:s->tsdiff #:tsdiff->s #:tsdiff->ms
-   #:fd #:deadline #:interval
-   #:handle-input #:handle-close #:handle-timer #:handle-idle
-   #:fd-source #:fd-lambda
-   #:timer-source
-   #:deferred-source #:deferred-lambda #:make-deferred-lambda
-   #:periodic-source #:periodic-lambda
-   #:idle-source #:idle-lambda
    #:add-event-source #:remove-event-source #:clear-event-sources
-   #:exit-loop
+   #:event-loop #:exit-loop
 
    ;; Events
    #:client-message-event
@@ -196,13 +197,6 @@
    #:singleton-window
 
    ;; Utils
-   #:instance-of
-   #:reader-fn
-   #:with-multi-accessors
-   #:strtok #:strjoin
-   #:clamp
-   #:remove-indices
-   #:parent-dir #:expand-dir #:directory-p #:pathname-get-last #:xdg-config-home
    #:get-prop-value
    #:intern-atom #:decode-atom
    #:cached-text-extents #:clear-text-extents-cache #:gc-text-extents-cache

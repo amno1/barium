@@ -101,9 +101,9 @@
 (defmethod set-text ((e entry) new-value)
   (with-slots (text cursor-pos selection-start-pos) e
     (setf text new-value
-          cursor-pos (clamp 0 cursor-pos (1- (length text))))
+          cursor-pos (base:clamp 0 cursor-pos (1- (length text))))
     (when selection-start-pos
-      (setf selection-start-pos (clamp 0 selection-start-pos (1- (length text))))))
+      (setf selection-start-pos (base:clamp 0 selection-start-pos (1- (length text))))))
   (update-base-size e))
 
 (defmethod draw ((e entry))

@@ -2,7 +2,7 @@
 ;;;; Copyright (C) 2025 Tom Szilagyi
 ;;;; SPDX-License-Identifier: MIT
 
-(in-package #:xft)
+(in-package #:barium.xft)
 
 (define-foreign-library xft
   (:unix (:or "libXft.so.2" "libXft.so"))

@@ -5,7 +5,7 @@
 (in-package #:barium)
 
 (defun get-arbiter (obj)
-  (if (instance-of kbd-arbiter obj)
+  (if (base:instance-of kbd-arbiter obj)
       obj
       (get-arbiter (slot-value obj 'parent))))
 

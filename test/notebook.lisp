@@ -11,7 +11,9 @@
       ((word ()
          (string-capitalize (random-word)))
        (blurb ()
-         (strjoin (loop for i from 0 to (1+ (random 35)) collect (random-word)) " "))
+         (base:strjoin (loop for i from 0 to (1+ (random 35))
+                             collect (random-word))
+                       " "))
        (next-img ()
          (let ((name (car *nb-tab-imgs*)))
            (setf *nb-tab-imgs*

@@ -60,12 +60,12 @@
                (display-append (format nil "<<shell closed its ~A>>" label))
                (display-append #\Newline)))))
       (with-objects ()
-          ((fd-out-src fd-lambda :fd fd-out
-                                 :input-fn (read-stream out)
-                                 :close-fn (closed-stream "stdout"))
-           (fd-err-src fd-lambda :fd fd-err
-                                 :input-fn (read-stream err)
-                                 :close-fn (closed-stream "stderr")))
+          ((fd-out-src base:fd-lambda :fd fd-out
+                                      :input-fn (read-stream out)
+                                      :close-fn (closed-stream "stdout"))
+           (fd-err-src base:fd-lambda :fd fd-err
+                                      :input-fn (read-stream err)
+                                      :close-fn (closed-stream "stderr")))
 
         (add-event-source fd-out-src)
         (add-event-source fd-err-src)

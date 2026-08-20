@@ -2,7 +2,7 @@
 ;;;; Copyright (C) 2025 Tom Szilagyi
 ;;;; SPDX-License-Identifier: MIT
 
-(in-package :xlib)
+(in-package :barium.xlib)
 
 ;;; Taken from X11's keysymdef.h header, capital-prefixed on redundant symbols,
 ;;; with deprecated entries removed.

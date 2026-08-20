@@ -79,5 +79,5 @@
     ;; left it on undefinitely, were the pointer *not* over a
     ;; menubar-item, then the next time it hovers over one the menu
     ;; won't be opened due to the focus-inhibit still being in place.
-    (add-event-source (make-deferred-lambda (1/10)
+    (add-event-source (base:make-deferred-lambda (1/10)
                         (set-focus-inhibit m nil)))))

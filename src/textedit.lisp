@@ -74,10 +74,10 @@
   (with-slots (text cursor selection-start) te
     (setf text new-value)
     (with-slots ((cursor-pos pos)) cursor
-      (setf cursor-pos (clamp 0 cursor-pos (1- (length text)))))
+      (setf cursor-pos (base:clamp 0 cursor-pos (1- (length text)))))
     (when selection-start
       (with-slots ((cursor-pos pos)) selection-start
-        (setf cursor-pos (clamp 0 cursor-pos (1- (length text)))))))
+        (setf cursor-pos (base:clamp 0 cursor-pos (1- (length text)))))))
   (update-base-size te))
 
 (defmethod on-event :before ((te textedit) (e resize-event))

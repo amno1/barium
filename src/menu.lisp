@@ -65,7 +65,7 @@
                   (grid-attach w row 1)))))
     (setf widgets (nreverse widgets))
 
-    (when (and parent-item (instance-of menubar-item parent-item))
+    (when (and parent-item (base:instance-of menubar-item parent-item))
       (grid-col-configure m 1 :min-size (widget-width parent-item)))))
 
 (defmethod (setf menu-sel-idx) (new-sel-idx (m menu))
@@ -77,14 +77,14 @@
       (set-selected (nth sel-idx widgets) t)
       (when parent-item
         (let ((parent-menu (widget-parent parent-item)))
-          (when (instance-of menu parent-menu)
+          (when (base:instance-of menu parent-menu)
             (setf (menu-sel-idx parent-menu)
                   (slot-value parent-item 'idx))))))))
 
 (defmethod get-menubar ((m menu))
   (with-slots (parent-item) m
     (when parent-item
-      (if (instance-of menubar-item parent-item)
+      (if (base:instance-of menubar-item parent-item)
           (widget-parent parent-item)
           (get-menubar (widget-parent parent-item))))))
 
@@ -116,7 +116,7 @@
          t)
         ((eq keysym :left)
          (when parent-item
-           (if (instance-of menu-item parent-item)
+           (if (base:instance-of menu-item parent-item)
                (collapse-down parent-item)
                (select-prev (widget-parent parent-item))))
          t)

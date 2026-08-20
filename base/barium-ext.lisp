@@ -2,7 +2,7 @@
 ;;;; Copyright (C) 2025 Tom Szilagyi
 ;;;; SPDX-License-Identifier: MIT
 
-(in-package #:barium-ext)
+(in-package #:barium-base.ext)
 
 (defconstant *barium-ext-dir*
   (merge-pathnames (make-pathname :directory '(:relative "ext"))

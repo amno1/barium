@@ -2,30 +2,9 @@
 ;;;; Copyright (C) 2025 Tom Szilagyi
 ;;;; SPDX-License-Identifier: MIT
 
-(defpackage :posix
+(defpackage :barium.xlib
   (:use #:cl #:cffi)
-  (:export
-   #:+errno+ #:strerror
-   #:poll
-   #:setlocale #:LC_ALL
-   #:getenv
-   #:waitpid #:WNOHANG
-   #:kill #:SIGKILL #:SIGTERM))
-
-(defpackage :barium-ext
-  (:nicknames #:ba-ext)
-  (:use #:cl #:cffi)
-  (:export
-   #:procinfo
-   #:procinfo-pid #:procinfo-exit-code
-   #:procinfo-fd-in #:procinfo-fd-out #:procinfo-fd-err
-   #:wait-process #:process-alive-p
-   #:terminate-process
-   #:shell
-   #:make-fd-stream))
-
-(defpackage :xlib
-  (:use #:cl #:cffi)
+  (:local-nicknames (:posix :barium-base.posix))
   (:export
    ;; types
    #:drawable #:visual-info
@@ -73,15 +52,15 @@
    #:set-transient-for-hint
    #:lookup-string))
 
-(defpackage :xft
+(defpackage :barium.xft
   (:use #:cl #:cffi)
   (:export
    #:list-fonts
    #:list-font-names))
 
-(defpackage :glx
+(defpackage :barium.glx
   (:use #:cl #:cffi)
-  (:import-from :xlib
+  (:import-from :barium.xlib
    #:drawable #:visual-info)
   (:export
    #:choose-visual
@@ -91,7 +70,7 @@
    #:release-context
    #:destroy-context))
 
-(defpackage :cairo
+(defpackage :barium.cairo
   (:use #:cl #:cffi)
   (:export
    #:context-create #:context-destroy #:with-context

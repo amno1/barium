@@ -221,7 +221,7 @@ void main()
                    :title "gl-shader-vao | Barium test" :background #x000033)
        (gl-area gl-area :parent win)
        (sv shader-vao)
-       (refresh periodic-lambda
+       (refresh base:periodic-lambda
                 :interval (/ 1 *frames-per-second*)
                 :lambda (lambda ()
                           (gl-make-current gl-area)

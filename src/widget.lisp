@@ -323,7 +323,7 @@
       (let ((lb-evt (car last-button-event))
             (lb-tsp (cdr last-button-event)))
         (with-slots (button x y) e
-          (if (and (instance-of button-release-event lb-evt)
+          (if (and (base:instance-of button-release-event lb-evt)
                    (< (get-internal-real-time)
                       (+ lb-tsp *double-click-threshold*))
                    (equal x (button-release-event-x lb-evt))
@@ -338,7 +338,7 @@
     (if last-button-event
         (let ((lb-evt (car last-button-event)))
           (with-slots (button) e
-            (when (and (instance-of button-press-event lb-evt)
+            (when (and (base:instance-of button-press-event lb-evt)
                        (equal button (button-press-event-button lb-evt)))
               (setf (button-release-event-double e) t
                     last-button-event nil))))
@@ -396,7 +396,7 @@
      (error "Invalid ungrab-input"))))
 
 (defmethod get-toplevel-window ((w widget))
-  (if (instance-of window w)
+  (if (base:instance-of window w)
       (if (popup-for w)
           (get-toplevel-window (popup-for w))
           w)

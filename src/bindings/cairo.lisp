@@ -2,7 +2,7 @@
 ;;;; Copyright (C) 2025 Tom Szilagyi
 ;;;; SPDX-License-Identifier: MIT
 
-(in-package #:cairo)
+(in-package #:barium.cairo)
 
 (define-foreign-library cairo
   (:unix (:or "libcairo.so.2" "libcairo.so"))

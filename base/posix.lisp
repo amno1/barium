@@ -2,7 +2,7 @@
 ;;;; Copyright (C) 2025 Tom Szilagyi
 ;;;; SPDX-License-Identifier: MIT
 
-(in-package #:posix)
+(in-package #:barium-base.posix)
 
 (defcenum (errno-enum :int)
   (:success 0)

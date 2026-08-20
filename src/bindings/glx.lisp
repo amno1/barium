@@ -2,7 +2,7 @@
 ;;;; Copyright (C) 2025 Tom Szilagyi
 ;;;; SPDX-License-Identifier: MIT
 
-(in-package #:glx)
+(in-package #:barium.glx)
 
 (define-foreign-library opengl
   (:darwin (:framework "OpenGL"))

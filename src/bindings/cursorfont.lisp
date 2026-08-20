@@ -2,7 +2,7 @@
 ;;;; Copyright (C) 2025 Tom Szilagyi
 ;;;; SPDX-License-Identifier: MIT
 
-(in-package :xlib)
+(in-package :barium.xlib)
 
 ;; Source: X11/cursorfont.h
 (defcenum x-cursor-shape

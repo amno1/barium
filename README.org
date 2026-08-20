@@ -89,6 +89,15 @@ Barium is known to work with at least SBCL and CCL. Other conforming,
 modern Common Lisp implementations should work as well, but are not
 tested.
 
+Note: the base library of Barium is in a separate ASDF system called
+=barium-base=, automatically loaded as a dependency of =barium=
+itself.  This base system contains supporting code independent of the
+X Window System or other graphical libraries. It provides support for
+a generic event loop with event sources waiting on events; a shell
+(subprocess) facility; and generally useful utilities. The
+=barium-base= system is loadable on its own even without any graphical
+environment and may be useful as a foundation for non-GUI programs.
+
 * Example code
 
 Most of Barium is yet to be documented in the traditional sense of the
@@ -99,7 +108,7 @@ standalone programs, but the menu is better for discovery).
 
 To run test programs:
    : (ql:quickload :barium-test)
-   : (ba-test:test-menu)
+   : (barium-test:test-menu)
 
 The test programs are written so they share a single event loop, so
 that many of them can be run side by side. There are also standalone
@@ -109,7 +118,7 @@ subdirectory to see them.
 
 To run a demo program:
    : (ql:quickload :barium-demo)
-   : (ba-demo:bmi-calculator)
+   : (barium-demo:bmi-calculator)
 
 Since demos are independent programs in their own right, you can
 easily build executables from them. See the =build-{sbcl,ccl}.sh=

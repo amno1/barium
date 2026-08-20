@@ -7,17 +7,18 @@
 (defvar *scrollbar-button-initial-delay* 2/3)
 (defvar *scrollbar-button-repeat-delay* 1/10)
 
-(defclass scrollbar-timer-source (timer-source)
+(defclass scrollbar-timer-source (base:timer-source)
   ((owner :initarg :owner)
    (delta :initarg :delta)))
 
-(defmethod handle-timer ((sb-ts-src scrollbar-timer-source))
-  (with-slots (deadline owner delta) sb-ts-src
+(defmethod base:handle-timer ((sb-ts-src scrollbar-timer-source))
+  (with-slots (owner delta) sb-ts-src
     (with-slots (range) owner
       (with-slots (current) range
         (set-range-current range (+ current delta))
         (redraw owner)
-        (+ deadline (s->tsdiff *scrollbar-button-repeat-delay*))))))
+        (+ (base:timer-source-deadline sb-ts-src)
+           (base:s->tsdiff *scrollbar-button-repeat-delay*))))))
 
 
 (defclass scrollbar (canvas)
@@ -53,7 +54,8 @@
     (setf timer
           (make-instance
            'scrollbar-timer-source
-           :deadline (+ (now) (s->tsdiff *scrollbar-button-initial-delay*))
+           :deadline (+ (base:now)
+                        (base:s->tsdiff *scrollbar-button-initial-delay*))
            :owner sb :delta delta))
     (add-event-source timer)))
 
@@ -90,7 +92,7 @@
              (delta (- max min)))
         (if (= delta 0)
             5
-            (clamp 5 (* track-w (/ page delta)) track-w))))))
+            (base:clamp 5 (* track-w (/ page delta)) track-w))))))
 
 (defmethod thumb-x ((hs hscrollbar))
   (with-slots (range reversed height) hs
@@ -222,7 +224,7 @@
              (delta (- max min)))
         (if (= delta 0)
             5
-            (clamp 5 (* track-h (/ page delta)) track-h))))))
+            (base:clamp 5 (* track-h (/ page delta)) track-h))))))
 
 (defmethod thumb-y ((vs vscrollbar))
   (with-slots (range reversed width) vs

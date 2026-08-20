@@ -35,7 +35,7 @@ to be bound to in other parts of the program."
                 ;; N.B.: invoke handler asynchronously so the popup
                 ;; will already be closed and X input grab released,
                 ;; should the handler crash...
-                (add-event-source (make-deferred-lambda (1/20)
+                (add-event-source (base:make-deferred-lambda (1/20)
                                     (when fn
                                       (funcall fn)))))
               (grid-attach btn 2 col)
@@ -146,7 +146,7 @@ or nil if the user closed the dialog without making a selection. The
 field `callback-data' is populated from the dialog argument; useful to
 pass through a piece of application data."
   (with-objects
-      ((path (namestring (com.gigamonkeys.pathnames:pathname-as-directory location)))
+      ((path (namestring (cg.pathnames:pathname-as-directory location)))
        (show-hidden nil)
        (filter-list0 (append filters '(("All files (*)" . ".*"))))
        (filter-list (mapcar #'(lambda (f)
@@ -203,8 +203,8 @@ pass through a piece of application data."
            (populate-list-items))
 
          (populate-list-items ()
-           (let* ((pathnames (com.gigamonkeys.pathnames:list-directory path))
-                  (items0 (mapcar #'pathname-get-last pathnames))
+           (let* ((pathnames (cg.pathnames:list-directory path))
+                  (items0 (mapcar #'base:pathname-get-last pathnames))
                   (items1 (if show-hidden
                               items0
                               (remove-if #'(lambda (s) (char= (char s 0) #\.)) items0)))
@@ -224,7 +224,7 @@ pass through a piece of application data."
       (with-registered-key win '(:control :up) key
         (emit win :goto-parent-dir))
       (with-signal win :goto-parent-dir
-        (set-path (parent-dir (pathname path))))
+        (set-path (base:parent-dir (pathname path))))
 
       (with-signal chk-show-hidden :toggled
         (setf show-hidden (get-checked chk-show-hidden))
@@ -237,7 +237,7 @@ pass through a piece of application data."
         (let ((idx (get-selected lb)))
           (when idx
             (let ((item (nth idx (get-items lb))))
-              (unless (directory-p item)
+              (unless (base:directory-p item)
                 (set-text entry item))))))
 
       (with-event (lb button-press-event (button double))
@@ -250,24 +250,24 @@ pass through a piece of application data."
           (let* ((idx (get-selected lb))
                  (item (nth idx (get-items lb)))
                  (file (concatenate 'string path item)))
-            (if (directory-p file)
+            (if (base:directory-p file)
                 (set-path file)
                 (close-window win)))))
 
       (with-signal select :clicked
         (cond ((< 0 (length (get-text entry)))
-               (if (directory-p (get-text entry))
+               (if (base:directory-p (get-text entry))
                    (emit win :select-entry)
                    (close-window win)))
               ((get-selected lb)
-               (if (directory-p (nth (get-selected lb) (get-items lb)))
+               (if (base:directory-p (nth (get-selected lb) (get-items lb)))
                    (emit win :select-entry)
                    (close-window win)))))
 
       (with-signal mkdir :clicked
         (when (< 0 (length (get-text entry)))
           (let* ((sp0 (concatenate 'string path (get-text entry)))
-                 (sp (namestring (com.gigamonkeys.pathnames:pathname-as-directory sp0))))
+                 (sp (namestring (cg.pathnames:pathname-as-directory sp0))))
             (handler-case
                 (progn
                   (ensure-directories-exist sp)

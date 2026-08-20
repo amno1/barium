@@ -90,7 +90,7 @@
            (cond
              ((null widget)
               (set-text msg "Not a Barium widget."))
-             ((not (instance-of active-settable widget))
+             ((not (base:instance-of active-settable widget))
               (set-text msg (format nil "Not an active-settable Barium widget:~%~A"
                                     widget)))
              (t

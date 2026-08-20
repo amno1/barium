@@ -27,9 +27,9 @@
 (defmethod sanitize-values ((r range))
   (with-slots (min max current page step) r
     (setf max (max min max)
-          page (clamp 0 page (- max min))
-          step (clamp 0 step (- max min))
-          current (clamp min current (- max page)))))
+          page (base:clamp 0 page (- max min))
+          step (base:clamp 0 step (- max min))
+          current (base:clamp min current (- max page)))))
 
 (defmacro signal-current-change ((range) &body body)
   `(with-signal-on-value-change (,range current :value-changed)

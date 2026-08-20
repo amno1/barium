@@ -2,12 +2,12 @@
 ;;;; Copyright (C) 2025 Tom Szilagyi
 ;;;; SPDX-License-Identifier: MIT
 
-(in-package #:xlib)
+(in-package #:barium.xlib)
 
 (defun our-symbol (sym)
-  (find-symbol (format nil "~s" sym) 'xlib))
+  (find-symbol (format nil "~s" sym) 'barium.xlib))
 (defun our-symbol-from-keyword (sym)
-  (find-symbol (subseq (format nil "~s" sym) 1) 'xlib))
+  (find-symbol (subseq (format nil "~s" sym) 1) 'barium.xlib))
 
 (defun charcode-keysym (ch)
   (foreign-enum-keyword 'x-keysym-value ch :errorp nil))
@@ -571,7 +571,7 @@
 
 (defun get-window-attributes (display win)
   (with-foreign-object (attr '(:struct x-window-attributes))
-    (%x-get-window-attributes display win attr)
+    (%get-window-attributes display win attr)
     (mem-aref attr '(:struct x-window-attributes))))
 
 (defcfun ("XGetGeometry" %get-geometry) x-status
@@ -1902,7 +1902,7 @@
                                  (case attr
                                    ((:icon-x :icon-y) (list :icon-position))
                                    (t (list attr)))))
-              (let ((k (intern (subseq (format nil "~s" attr) 1) 'xlib)))
+              (let ((k (intern (subseq (format nil "~s" attr) 1) 'barium.xlib)))
                 (setf (foreign-slot-value hints '(:struct x-wm-hints) k) value)))
       (setf (foreign-slot-value hints '(:struct x-wm-hints) 'flags)
             (foreign-bitfield-value 'x-wm-hints-mask mask))

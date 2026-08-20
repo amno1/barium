@@ -33,88 +33,88 @@
            (make-sine-array buflen i sample-rate amplitude frequency)))))))
 
 (defun tonegen ()
-  (with-barium ()
-    (with-objects
+  (ba:with-barium ()
+    (ba:with-objects
         ((current-freq 440))
-        ((win window :title "Tone generator")
-         (freq-range range :min 20 :max 20100 :step 1 :page 100 :current 440)
-         (freq-slider hslider :parent win :range freq-range :taper :logarithmic)
-         (freq-label label :parent win :text "Frequency:" :x-align :right)
-         (freq-entry entry :parent win :text "440"
-                           :converter #'entry-convert-integer)
-         (hz-label label :parent win :text "Hz")
-         (tone-label label :parent win :text "♪" :font (make-font :size 28)
-                           :x-align :right)
-         (tone-combo combobox
+        ((win ba:window :title "Tone generator")
+         (freq-range ba:range :min 20 :max 20100 :step 1 :page 100 :current 440)
+         (freq-slider ba:hslider :parent win :range freq-range :taper :logarithmic)
+         (freq-label ba:label :parent win :text "Frequency:" :x-align :right)
+         (freq-entry ba:entry :parent win :text "440"
+                              :converter #'ba:entry-convert-integer)
+         (hz-label ba:label :parent win :text "Hz")
+         (tone-label ba:label :parent win :text "♪" :font (ba:make-font :size 28)
+                              :x-align :right)
+         (tone-combo ba:combobox
                      :parent win :text "A" :editable nil :x-align :center
                      :items '(("C" . 262) ("D" . 294) ("E" . 330) ("F" . 349)
                               ("G" . 392) ("A" . 440) ("B" . 494)))
-         (time-label label :parent win :text "Duration:" :x-align :right)
-         (time-entry entry :parent win :text "500"
-                           :converter #'entry-convert-integer)
-         (ms-label label :parent win :text "ms")
-         (oct-panel container :parent win)
-         (oct-down-btn button :parent oct-panel :figure :arrow-left)
-         (oct-label label :parent oct-panel :text "Octave" :x-align :right)
-         (oct-up-btn button :parent oct-panel :figure :arrow-right)
-         (btn-panel container :parent win)
-         (play-btn button :parent btn-panel :text "Play")
-         (close-btn button :parent btn-panel :text "Close"))
+         (time-label ba:label :parent win :text "Duration:" :x-align :right)
+         (time-entry ba:entry :parent win :text "500"
+                              :converter #'ba:entry-convert-integer)
+         (ms-label ba:label :parent win :text "ms")
+         (oct-panel ba:container :parent win)
+         (oct-down-btn ba:button :parent oct-panel :figure :arrow-left)
+         (oct-label ba:label :parent oct-panel :text "Octave" :x-align :right)
+         (oct-up-btn ba:button :parent oct-panel :figure :arrow-right)
+         (btn-panel ba:container :parent win)
+         (play-btn ba:button :parent btn-panel :text "Play")
+         (close-btn ba:button :parent btn-panel :text "Close"))
 
-      (grid-row-configure oct-panel 1 :weight 1 :margin 3)
-      (grid-pack oct-panel :rows 1 (oct-down-btn :margin-right 6)
-                 oct-label (oct-up-btn :margin-left 6))
-      (grid-col-configure oct-panel 1 :min-size 32)
-      (grid-col-configure oct-panel 3 :min-size 32)
+      (ba:grid-row-configure oct-panel 1 :weight 1 :margin 3)
+      (ba:grid-pack oct-panel :rows 1 (oct-down-btn :margin-right 6)
+                    oct-label (oct-up-btn :margin-left 6))
+      (ba:grid-col-configure oct-panel 1 :min-size 32)
+      (ba:grid-col-configure oct-panel 3 :min-size 32)
 
-      (grid-pack btn-panel :rows 1 play-btn close-btn)
-      (grid-col-configure-all btn-panel :weight 1)
+      (ba:grid-pack btn-panel :rows 1 play-btn close-btn)
+      (ba:grid-col-configure-all btn-panel :weight 1)
 
-      (grid-col-configure win 1 :margin-left 10)
-      (grid-col-configure win 2 :weight 1)
-      (grid-col-configure win 4 :weight 0.4)
-      (grid-col-configure win 7 :margin-right 10)
-      (grid-row-configure win 1 :margin 5)
-      (grid-row-configure win 4 :margin 5)
-      (grid-pack win :columns 7
-                 (freq-slider :colspan 7)
-                 freq-label (freq-entry :margin 3) hz-label :skip
-                 tone-label (tone-combo :colspan 2 :margin 3)
-                 time-label (time-entry :margin 3) ms-label :skip
-                 (oct-panel :colspan 3)
-                 (btn-panel :colspan 7))
+      (ba:grid-col-configure win 1 :margin-left 10)
+      (ba:grid-col-configure win 2 :weight 1)
+      (ba:grid-col-configure win 4 :weight 0.4)
+      (ba:grid-col-configure win 7 :margin-right 10)
+      (ba:grid-row-configure win 1 :margin 5)
+      (ba:grid-row-configure win 4 :margin 5)
+      (ba:grid-pack win :columns 7
+                    (freq-slider :colspan 7)
+                    freq-label (freq-entry :margin 3) hz-label :skip
+                    tone-label (tone-combo :colspan 2 :margin 3)
+                    time-label (time-entry :margin 3) ms-label :skip
+                    (oct-panel :colspan 3)
+                    (btn-panel :colspan 7))
 
       (labels
           ((set-freq (freq)
              (unless (= current-freq freq)
                (setf current-freq freq)
-               (set-range-current freq-range freq)
-               (set-text freq-entry (format nil "~d" freq))
-               (set-text tone-combo
-                         (or (car (find freq (get-items tone-combo)
-                                        :test #'= :key #'cdr))
-                             "")))))
+               (ba:set-range-current freq-range freq)
+               (ba:set-text freq-entry (format nil "~d" freq))
+               (ba:set-text tone-combo
+                            (or (car (find freq (ba:get-items tone-combo)
+                                           :test #'= :key #'cdr))
+                                "")))))
 
-        (with-signal freq-range :value-changed
-          (set-freq (range-current freq-range)))
+        (ba:with-signal freq-range :value-changed
+          (set-freq (ba:range-current freq-range)))
 
-        (with-signal freq-entry :value-entered
-          (set-freq (get-value freq-entry)))
+        (ba:with-signal freq-entry :value-entered
+          (set-freq (ba:get-value freq-entry)))
 
-        (with-signal tone-combo :selection-changed
-          (set-freq (cdr (get-selected-item tone-combo))))
+        (ba:with-signal tone-combo :selection-changed
+          (set-freq (cdr (ba:get-selected-item tone-combo))))
 
-        (with-signal oct-down-btn :clicked
+        (ba:with-signal oct-down-btn :clicked
           (set-freq (max 20 (round (/ current-freq 2)))))
 
-        (with-signal oct-up-btn :clicked
+        (ba:with-signal oct-up-btn :clicked
           (set-freq (min (* current-freq 2) 20000))))
 
-      (with-signal play-btn :clicked
-        (generate-tone current-freq (get-value time-entry)))
+      (ba:with-signal play-btn :clicked
+        (generate-tone current-freq (ba:get-value time-entry)))
 
-      (with-signal close-btn :clicked
-        (close-window win))
+      (ba:with-signal close-btn :clicked
+        (ba:close-window win))
 
-      (show win)
-      (event-loop))))
+      (ba:show win)
+      (ba:event-loop))))

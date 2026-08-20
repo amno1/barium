@@ -24,7 +24,7 @@
 
     (labels
         ((draw-circle-fn ()
-           (format t "~&~:D: circle~%" (get-internal-real-time))
+           (format t "~&~:D: circle~%" (base:now))
            (with-cairo (cr canvas)
              (let ((xr (random (get-width canvas)))
                    (yr (random (get-height canvas))))
@@ -33,7 +33,7 @@
                (cairo:fill-path cr)))
            nil) ;; keep repeating
          (draw-box-fn ()
-           (format t "~&~:D: box~%" (get-internal-real-time))
+           (format t "~&~:D: box~%" (base:now))
            (with-cairo (cr canvas)
              (let ((x (random (- (get-width canvas) 8)))
                    (y (random (- (get-height canvas) 8))))
@@ -42,16 +42,16 @@
                (cairo:fill-path cr)))
            nil) ;; keep repeating
          (clear-canvas-fn ()
-           (format t "~&~:D: clear canvas~%" (get-internal-real-time))
+           (format t "~&~:D: clear canvas~%" (base:now))
            (with-cairo (cr canvas)
              (set-source-rgb cr (rgb-adjust-lumi (random-color) 0.4))
              (cairo:paint cr))
            'return-value-discarded))
 
       (with-objects ()
-          ((draw-circle periodic-lambda :interval 1/3 :lambda #'draw-circle-fn)
-           (draw-box periodic-lambda :interval 1/5 :lambda #'draw-box-fn)
-           (clear-canvas deferred-lambda :interval 3 :lambda #'clear-canvas-fn))
+          ((draw-circle base:periodic-lambda :interval 1/3 :lambda #'draw-circle-fn)
+           (draw-box base:periodic-lambda :interval 1/5 :lambda #'draw-box-fn)
+           (clear-canvas base:deferred-lambda :interval 3 :lambda #'clear-canvas-fn))
         (with-signal cb1 :toggled
           (if (get-checked cb1)
               (add-event-source draw-circle)
@@ -61,7 +61,7 @@
               (add-event-source draw-box)
               (remove-event-source draw-box)))
         (with-signal clr-btn :clicked
-          (format t "~&~:D: request clear~%" (get-internal-real-time))
+          (format t "~&~:D: request clear~%" (base:now))
           (add-event-source clear-canvas))
         (with-event (canvas destroy-notify-event ())
           (remove-event-source draw-circle)

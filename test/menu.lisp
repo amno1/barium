@@ -25,11 +25,11 @@
                 (:text "&Revert Zoom" :icon ,img5)
                 :separator
                 (:text "Zoom &25%" :signal :menu-zoom-25 :radio-value 25
-                 :radio-fn ,(reader-fn zoom-val) :hotkey (:control :1))
+                 :radio-fn ,(base:reader-fn zoom-val) :hotkey (:control :1))
                 (:text "Zoom &50%" :signal :menu-zoom-50 :radio-value 50
-                 :radio-fn ,(reader-fn zoom-val) :hotkey (:control :2))
+                 :radio-fn ,(base:reader-fn zoom-val) :hotkey (:control :2))
                 (:text "Zoom &1:1" :signal :menu-zoom-100 :radio-value 100
-                 :radio-fn ,(reader-fn zoom-val) :hotkey (:control :3))))
+                 :radio-fn ,(base:reader-fn zoom-val) :hotkey (:control :3))))
        (menu1 `((:text "&New" :hotkey (:control :n))
                 (:text "&Create" :hotkey (:m) :signal :menu-create)
                 (:text "&Open" :hotkey (:control :o) :signal :menu-open
@@ -66,16 +66,16 @@
           (:text "&Tools" :icon ,img4
            :menu ((:text "Hamme&r & nails"
                    :signal :menu-hammer-nails
-                   :tick-fn ,(reader-fn val1))
+                   :tick-fn ,(base:reader-fn val1))
                   (:text "Sa&x"
                    :signal :menu-hammer-sax
-                   :tick-fn ,(reader-fn val2))
+                   :tick-fn ,(base:reader-fn val2))
                   (:text "&Glue" :hotkey (:control :g)
                    :signal :menu-hammer-glue
-                   :tick-fn ,(reader-fn val3))
+                   :tick-fn ,(base:reader-fn val3))
                   :separator
-                  (:text "Hammer it up!" :active-fn ,(reader-fn val1))
-                  (:text "Glue it up!" :active-fn ,(reader-fn val3))
+                  (:text "Hammer it up!" :active-fn ,(base:reader-fn val1))
+                  (:text "Glue it up!" :active-fn ,(base:reader-fn val3))
                   :separator
                   (:text "Unavailable" :active nil)
                   (:text "Keyboard")

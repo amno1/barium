@@ -3,8 +3,13 @@
 ;;;; SPDX-License-Identifier: MIT
 
 (defpackage :barium-test
-  (:nicknames #:ba-test)
   (:use #:cl #:barium)
+  (:local-nicknames (:ba :barium)
+                    (:base :barium-base)
+                    (:ba-ext :barium-base.ext)
+                    (:cairo :barium.cairo)
+                    (:xft :barium.xft)
+                    (:xlib :barium.xlib))
   (:export
    #:test-menu
    #:test-window
