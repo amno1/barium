@@ -4,7 +4,7 @@
 
 (asdf:defsystem #:barium-base
   :license "MIT"
-  :version "0.4"
+  :version "0.4.1"
   :description "Base library for Barium, an X toolkit for Common Lisp"
   :homepage "https://tomscii.sig7.se/barium"
   :author "Tom Szilagyi <tom.szilagyi@altmail.se>"
