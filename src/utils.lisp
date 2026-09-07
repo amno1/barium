@@ -26,6 +26,14 @@
     ks)
    "-"))
 
+(defun filter-kbd-state (state mask)
+  "Filter the `state' of active modifiers to only contain those present in `mask'."
+  (remove-if-not #'(lambda (mod) (member mod mask)) state))
+
+(defun simple-kbd-state (state)
+  "Filter modifier `state' to include only the commonly used modifiers."
+  (filter-kbd-state state '(:shift :control :alt)))
+
 
 ;; Colors as 24-bit RGB or 32-bit RGBA integers (conveniently specified in hex)
 

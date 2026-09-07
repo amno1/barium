@@ -291,18 +291,21 @@ grab-stack."
                (multiple-value-bind (text keysym)
                    (xlib:xmb-lookup-string (widget-xic w) evt)
                  (on-event w (make-key-press-event
-                              :state state :keycode keycode :keysym keysym
+                              :full-state state :state (simple-kbd-state state)
+                              :keycode keycode :keysym keysym
                               :text text :x x :y y))))
              (multiple-value-bind (text keysym) (xlib:lookup-string evt)
                (on-event w (make-key-press-event
-                            :state state :keycode keycode :keysym keysym
+                            :full-state state :state (simple-kbd-state state)
+                            :keycode keycode :keysym keysym
                             :text text :x x :y y))))))
       (:key-release (time win state keycode x y)
        (update-last-event-time time)
        (with-widget* (win w)
          (multiple-value-bind (text keysym) (xlib:lookup-string evt)
            (on-event w (make-key-release-event
-                        :state state :keycode keycode :keysym keysym
+                        :full-state state :state (simple-kbd-state state)
+                        :keycode keycode :keysym keysym
                         :text text :x x :y y)))))
       (:motion-notify (time win state x y)
        (update-last-event-time time)

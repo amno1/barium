@@ -65,8 +65,8 @@
 (defstruct motion-notify-event state button x y)
 ;; The value returned from handlers of the following events is significant:
 ;; t if event wan handled; nil for event to be dispatched further.
-(defstruct key-press-event state keycode keysym text x y)
-(defstruct key-release-event state keycode keysym text x y)
+(defstruct key-press-event full-state state keycode keysym text x y)
+(defstruct key-release-event full-state state keycode keysym text x y)
 
 ;; Derived or synthesized events
 (defstruct relocate-event x y)

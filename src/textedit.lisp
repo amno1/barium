@@ -397,7 +397,7 @@
             (redraw te))))))
 
 (defmethod on-event ((te textedit) (ev key-press-event))
-  (with-slots (state (kc keycode) (ksym keysym) text) ev
+  (with-slots ((fs full-state) state (kc keycode) (ksym keysym) text) ev
     (cond ((and (null state) (eq ksym :backspace))
            (backspace-character te)
            t)
@@ -443,5 +443,5 @@
            (insert-character te (char text 0))
            t)
           (t
-           (format t "kc=~A -> ks=~A text=~A~%" kc ksym text)
+           (format t "kc=~A -> ks=~A text=~A fs=~A~%" kc ksym text fs)
            nil))))
