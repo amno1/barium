@@ -1681,17 +1681,30 @@
   (keysym-return :pointer)
   (status-return :pointer))
 
+(defconstant +x-buffer-overflow+ -1)
+
 (defun xmb-lookup-string (xic key-event)
   "Returns the (composed) input string corresponding to a keypress."
-  (with-foreign-objects ((buffer :char 32) (keysym 'x-keysym-value) (status :int))
-    (let ((len (%xmb-lookup-string xic key-event buffer 32 keysym status)))
-      (setf (mem-aref buffer :char len) 0))
-    (let ((string (or (ignore-errors (foreign-string-to-lisp buffer))
-                      (format nil "decoding error?~s"
-                              (foreign-string-to-lisp buffer))))
-          (value (mem-ref keysym :uint32)))
-      (values (if (zerop (length string)) nil string)
-              (or (charcode-keysym value) value)))))
+  (with-foreign-objects ((keysym :unsigned-long) (status :int))
+    (setf (mem-ref keysym :unsigned-long) 0)
+    (labels
+        ((lookup (size)
+           (with-foreign-object (buffer :char (1+ size))
+             (let ((len (%xmb-lookup-string xic key-event buffer size
+                                            keysym status)))
+               ;; N.B.: on overflow, len is the required buffer size, and
+               ;; Xlib expects to be called again with the same event.
+               (if (= (mem-ref status :int) +x-buffer-overflow+)
+                   (lookup len)
+                   (progn
+                     (setf (mem-aref buffer :char len) 0)
+                     (or (ignore-errors (foreign-string-to-lisp buffer))
+                         (format nil "decoding error?~s"
+                                 (foreign-string-to-lisp buffer)))))))))
+      (let ((string (lookup 32))
+            (value (mem-ref keysym :unsigned-long)))
+        (values (if (zerop (length string)) nil string)
+                (or (charcode-keysym value) value))))))
 
 ;; XmbLookupString
 
@@ -1945,13 +1958,14 @@
 
 (defun lookup-string (key-event)
   "Returns the input string corresponding to a keypress."
-  (with-foreign-objects ((buffer :char 32) (keysym 'x-keysym-value))
+  (with-foreign-objects ((buffer :char 33) (keysym :unsigned-long))
+    (setf (mem-ref keysym :unsigned-long) 0)
     (let ((len (%lookup-string key-event buffer 32 keysym (null-pointer))))
       (setf (mem-aref buffer :char len) 0))
     (let ((string (or (ignore-errors (foreign-string-to-lisp buffer))
                       (format nil "decoding error?~s"
                               (foreign-string-to-lisp buffer :encoding :latin1))))
-          (value (mem-ref keysym :uint32)))
+          (value (mem-ref keysym :unsigned-long)))
       (values (if (zerop (length string)) nil string)
               (or (charcode-keysym value) value)))))
 
