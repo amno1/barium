@@ -696,13 +696,15 @@
            (n-items (mem-ref %n-items :unsigned-long))
            (bytes-after (mem-ref %bytes-after :unsigned-long))
            (prop (mem-ref %prop :pointer))
+           ;; N.B.: Xlib returns format 32 data as an array of C longs,
+           ;; which are 64 bits wide on LP64 platforms.
            (cffi-type (ecase format
                         (8 :uint8)
                         (16 :uint16)
-                        (32 :uint32)))
+                        (32 :ulong)))
            (data (make-array n-items :element-type `(unsigned-byte ,format))))
       (loop for i from 0 below n-items do
-        (setf (aref data i) (mem-aref prop cffi-type i)))
+        (setf (aref data i) (ldb (byte format 0) (mem-aref prop cffi-type i))))
       (prog1 (list :type type
                    :format format
                    :n-items n-items
@@ -738,10 +740,12 @@
   (n-elements :int))
 
 (defun change-property (dpy win property type format mode data)
+  ;; N.B.: Xlib expects format 32 data as an array of C longs,
+  ;; which are 64 bits wide on LP64 platforms.
   (let ((array-type (ecase format
                       (8 :uint8)
                       (16 :uint16)
-                      (32 :uint32))))
+                      (32 :ulong))))
     (with-foreign-object (array array-type (length data))
       (loop for i from 0 below (length data) do
         (setf (mem-aref array array-type i) (aref data i)))
