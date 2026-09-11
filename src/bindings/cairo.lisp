@@ -46,7 +46,7 @@
 (defmacro with-context ((cr-sym surface) &body body)
   `(let ((,cr-sym (context-create ,surface)))
      (unwind-protect
-          ,@body
+          (progn ,@body)
        (context-destroy ,cr-sym))))
 
 ;; Modify state
@@ -350,7 +350,7 @@
 (defmacro with-pattern-linear ((pat-sym &rest args) &body body)
   `(let ((,pat-sym (pattern-create-linear ,@args)))
      (unwind-protect
-          ,@body
+          (progn ,@body)
        (pattern-destroy ,pat-sym))))
 
 (defcfun ("cairo_pattern_create_radial" pattern-create-radial) pattern
@@ -364,7 +364,7 @@
 (defmacro with-pattern-radial ((pat-sym &rest args) &body body)
   `(let ((,pat-sym (pattern-create-radial ,@args)))
      (unwind-protect
-          ,@body
+          (progn ,@body)
        (pattern-destroy ,pat-sym))))
 
 (defcfun ("cairo_pattern_add_color_stop_rgb" pattern-add-color-stop-rgb) :void
