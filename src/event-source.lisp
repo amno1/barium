@@ -38,8 +38,8 @@
 (defmethod unbind ((es event-source) ref)
   (with-slots (listeners) es
     (maphash #'(lambda (ev-type ev-listeners)
-                 (declare (ignore ev-type))
-                 (remove-if #'(lambda (li) (eq (car li) ref)) ev-listeners))
+                 (setf (gethash ev-type listeners)
+                       (remove-if #'(lambda (li) (eq (car li) ref)) ev-listeners)))
              listeners)))
 
 (defmethod emit ((es event-source) event)
