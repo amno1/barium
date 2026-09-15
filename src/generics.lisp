@@ -60,9 +60,9 @@
 (defstruct leave-notify-event mode state x y)
 (defstruct focus-in-event mode detail)
 (defstruct focus-out-event mode detail)
-(defstruct button-press-event state button x y double)
-(defstruct button-release-event state button x y double)
-(defstruct motion-notify-event state button x y)
+(defstruct button-press-event full-state state button x y double)
+(defstruct button-release-event full-state state button x y double)
+(defstruct motion-notify-event full-state state button x y)
 ;; The value returned from handlers of the following events is significant:
 ;; t if event wan handled; nil for event to be dispatched further.
 (defstruct key-press-event full-state state keycode keysym text x y)

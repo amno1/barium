@@ -34,6 +34,12 @@
   "Filter modifier `state' to include only the commonly used modifiers."
   (filter-kbd-state state '(:shift :control :alt)))
 
+(defun simple-pointer-state (state)
+  "Filter modifier `state' to include only the commonly used modifiers
+and the mouse buttons."
+  (filter-kbd-state state '(:shift :control :alt
+                            :button1 :button2 :button3 :button4 :button5)))
+
 
 ;; Colors as 24-bit RGB or 32-bit RGBA integers (conveniently specified in hex)
 

@@ -197,7 +197,7 @@
    #:singleton-window
 
    ;; Utils
-   #:filter-kbd-state #:simple-kbd-state
+   #:filter-kbd-state #:simple-kbd-state #:simple-pointer-state
    #:get-prop-value
    #:intern-atom #:decode-atom
    #:cached-text-extents #:clear-text-extents-cache #:gc-text-extents-cache

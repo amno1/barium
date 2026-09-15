@@ -277,12 +277,16 @@ grab-stack."
        (update-last-event-time time)
        (with-widget* (win w)
          (on-event
-          w (make-button-press-event :state state :button button :x x :y y))))
+          w (make-button-press-event
+             :full-state state :state (simple-pointer-state state)
+             :button button :x x :y y))))
       (:button-release (time win state button x y)
        (update-last-event-time time)
        (with-widget* (win w)
          (on-event
-          w (make-button-release-event :state state :button button :x x :y y))))
+          w (make-button-release-event
+             :full-state state :state (simple-pointer-state state)
+             :button button :x x :y y))))
       (:key-press (time win state keycode x y)
        (update-last-event-time time)
        (with-widget* (win w)
@@ -311,7 +315,9 @@ grab-stack."
        (update-last-event-time time)
        (with-widget* (win w)
          (on-event
-          w (make-motion-notify-event :state state :x x :y y)))))))
+          w (make-motion-notify-event
+             :full-state state :state (simple-pointer-state state)
+             :x x :y y)))))))
 
 (defun post-cleanup ()
   (cond
