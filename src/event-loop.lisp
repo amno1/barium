@@ -234,7 +234,7 @@ grab-stack."
                       :target target :property property))))
       (:configure-notify (win x y width height send-event)
        (with-widget (win w)
-         (if (and (eq (class-name (class-of w)) 'window) (null send-event))
+         (if (and (base:instance-of window w) (null send-event))
              ;; Top-level window, direct from X - since window is reparented,
              ;; we cannot use the position.
              (on-event (get-widget win)
@@ -355,7 +355,7 @@ grab-stack."
 
     ;; Destroy all top-level windows
     (loop for w being the hash-values of *widget-table* do
-      (when (eq (class-name (class-of w)) 'window)
+      (when (base:instance-of window w)
         (queue-destroy w)))
 
     ;; Process remaining events & clean up
