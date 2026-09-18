@@ -226,7 +226,8 @@ Return nil to keep idle source; else remove it."
               (cond ((null fd-src)
                      ;; Source removed - do nothing
                      )
-                    ((or (member :err revts) (member :hup revts))
+                    ((or (member :error revts) (member :hup revts)
+                         (member :invalid revts))
                      (handle-close fd-src)
                      (remove-source evl fd-src))
                     ((member :in revts)
