@@ -105,6 +105,8 @@
             (*grid-layout-list* nil)
             (*grid-resize-list* nil)
             (*set-geometry-list* nil)
+            (*set-position-list* nil)
+            (*set-size-list* nil)
             (*redraw-list* nil)
             (*destroy-list* nil))
        (unless (xlib:xim-has-input-style

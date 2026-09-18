@@ -69,6 +69,8 @@
   (setf *grid-layout-list* (delete widget *grid-layout-list*)
         *grid-resize-list* (delete widget *grid-resize-list*)
         *set-geometry-list* (delete widget *set-geometry-list*)
+        *set-position-list* (delete widget *set-position-list*)
+        *set-size-list* (delete widget *set-size-list*)
         *redraw-list* (delete widget *redraw-list*)
         *destroy-list* (delete widget *destroy-list*)))
 
