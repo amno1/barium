@@ -243,6 +243,10 @@ Return nil to keep idle source; else remove it."
               (setf (timer-source-deadline timer-src) new-dl)
               (%add-source evl timer-src))))
 
-        (setf idle-sources (remove-if #'handle-idle idle-sources))))
+        ;; N.B.: handlers may add or remove idle sources, so iterate on a copy.
+        (dolist (idle-src (copy-list idle-sources))
+          (when (and (member idle-src idle-sources)
+                     (handle-idle idle-src))
+            (remove-source evl idle-src)))))
 
     (setf exit-p nil)))
