@@ -6,6 +6,7 @@
 
 (defclass gl-area (widget)
   ((vi :initarg :vi :accessor gl-vi)
+   (cmap :initarg :cmap :accessor gl-cmap)
    (ctx :initarg :ctx :accessor gl-ctx)
    (drawable :initarg :drawable :accessor gl-drawable)))
 
@@ -29,6 +30,7 @@
               (getf args :req-height) height
               (getf args :event-flags) event-flags
               (getf args :vi) vi
+              (getf args :cmap) cmap
               (getf args :depth) depth
               (getf args :visual) visual
               (getf args :colormap) cmap)
@@ -60,6 +62,15 @@
 (defmethod draw :after ((gl gl-area))
   (gl-swap-buffers gl))
 
-(defmethod destroy :before ((gl gl-area))
-  (glx:release-context *dpy*)
-  (glx:destroy-context *dpy* (gl-ctx gl)))
+(defmethod on-event :before ((gl gl-area) (e destroy-notify-event))
+  (with-slots (vi cmap ctx) gl
+    (when ctx
+      (glx:release-context *dpy*)
+      (glx:destroy-context *dpy* ctx)
+      (setf ctx nil))
+    (when vi
+      (xlib:free vi)
+      (setf vi nil))
+    (when cmap
+      (xlib:free-colormap *dpy* cmap)
+      (setf cmap nil))))

@@ -32,7 +32,7 @@
    #:define-cursor #:undefine-cursor
    #:intern-atom #:get-atom-name
    #:create-font-cursor #:free-cursor
-   #:create-colormap
+   #:create-colormap #:free-colormap
    #:select-input
    #:flush #:sync #:pending
    #:event-case

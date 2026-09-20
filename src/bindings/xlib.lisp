@@ -826,6 +826,10 @@
   (visual-ptr :pointer)
   (alloc x-alloc))
 
+(defcfun ("XFreeColormap" free-colormap) :int
+  (display-ptr :pointer)
+  (cmap colormap))
+
 
 ;;;; Chapter 7. Graphics Context Functions
 ;;;; =====================================
