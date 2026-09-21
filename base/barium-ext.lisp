@@ -49,16 +49,24 @@
   (procinfo (:pointer (:struct %procinfo))))
 
 (defun shell (args)
-  (with-foreign-object (arr :pointer (1+ (length args)))
-    (loop for a in args
-          for i = 0 then (1+ i) do
-            (setf (mem-aref arr :pointer i) (foreign-string-alloc a)))
-    (setf (mem-aref arr :pointer (length args)) (null-pointer))
-    (with-foreign-object (pinfo '(:struct %procinfo))
-      (if (= (%shell arr pinfo) 0)
-          (with-foreign-slots ((pid fd-in fd-out fd-err) pinfo (:struct %procinfo))
-            (make-procinfo :pid pid :fd-in fd-in :fd-out fd-out :fd-err fd-err))
-          (error "shell: abnormal return")))))
+  (let ((nargs (length args)))
+    (with-foreign-object (arr :pointer (1+ nargs))
+      (dotimes (i (1+ nargs))
+        (setf (mem-aref arr :pointer i) (null-pointer)))
+      (unwind-protect
+           (progn
+             (loop for a in args
+                   for i = 0 then (1+ i) do
+                     (setf (mem-aref arr :pointer i) (foreign-string-alloc a)))
+             (with-foreign-object (pinfo '(:struct %procinfo))
+               (if (= (%shell arr pinfo) 0)
+                   (with-foreign-slots ((pid fd-in fd-out fd-err) pinfo
+                                        (:struct %procinfo))
+                     (make-procinfo :pid pid :fd-in fd-in :fd-out fd-out
+                                    :fd-err fd-err))
+                   (error "shell: abnormal return"))))
+        (dotimes (i nargs)
+          (foreign-string-free (mem-aref arr :pointer i)))))))
 
 (defun make-fd-stream (fd &key input output (element-type 'character)
                             (buffering :none))
