@@ -6,6 +6,7 @@
 #include "barium-ext.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
@@ -26,6 +27,22 @@ barium_portable_errno ()
 #define RD_END 0
 #define WR_END 1
 
+static void
+close_pipe (int fds [2])
+{
+   close (fds [RD_END]);
+   close (fds [WR_END]);
+}
+
+static int
+set_cloexec (int fd)
+{
+   int flags = fcntl (fd, F_GETFD);
+   if (flags == -1)
+      return -1;
+   return fcntl (fd, F_SETFD, flags | FD_CLOEXEC);
+}
+
 int
 shell (char** args, struct procinfo* pi)
 {
@@ -42,11 +59,30 @@ shell (char** args, struct procinfo* pi)
    if (pipe (stdout_fds) == -1)
    {
       perror ("pipe");
+      close_pipe (stdin_fds);
       return -1;
    }
    if (pipe (stderr_fds) == -1)
    {
       perror ("pipe");
+      close_pipe (stdin_fds);
+      close_pipe (stdout_fds);
+      return -1;
+   }
+
+   /* N.B.: The parent's ends of the pipes must not be inherited by
+    * child processes spawned later. Otherwise, e.g., closing the stdin
+    * of this child would not make it read EOF for as long as any such
+    * other child process is alive.
+    */
+   if (set_cloexec (stdin_fds [WR_END]) == -1 ||
+       set_cloexec (stdout_fds [RD_END]) == -1 ||
+       set_cloexec (stderr_fds [RD_END]) == -1)
+   {
+      perror ("fcntl");
+      close_pipe (stdin_fds);
+      close_pipe (stdout_fds);
+      close_pipe (stderr_fds);
       return -1;
    }
 
@@ -55,6 +91,9 @@ shell (char** args, struct procinfo* pi)
    if (pid < 0)
    {
       perror ("fork");
+      close_pipe (stdin_fds);
+      close_pipe (stdout_fds);
+      close_pipe (stderr_fds);
       return -1;
    }
 
