@@ -81,6 +81,7 @@
 (defvar *grabstack*)
 (defvar *modal-stack*)
 (defvar *last-event-time*)
+(defvar *cursors*)
 
 (defun display-height ()
   (xlib:display-height *dpy* *screen*))
@@ -97,6 +98,7 @@
             (*grabstack* nil)
             (*modal-stack* nil)
             (*last-event-time* 0)
+            (*cursors* (make-hash-table))
             (*widget-table* (make-hash-table))
             (*foreign-widget-table* (make-hash-table))
             (*selections-acquired* (make-hash-table))

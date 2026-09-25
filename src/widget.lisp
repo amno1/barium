@@ -209,7 +209,9 @@
     (queue-set-position w)))
 
 (defmethod set-cursor ((w widget) shape)
-  (let* ((cursor (xlib:create-font-cursor *dpy* shape)))
+  (let ((cursor (or (gethash shape *cursors*)
+                    (setf (gethash shape *cursors*)
+                          (xlib:create-font-cursor *dpy* shape)))))
     (xlib:define-cursor *dpy* (widget-xwin w) cursor)))
 
 (defmethod unset-cursor ((w widget))
