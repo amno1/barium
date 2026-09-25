@@ -721,8 +721,11 @@
   (with-foreign-objects ((pn :int))
     (let* ((pas (%list-properties dpy win pn))
            (n-props (mem-ref pn :int)))
-      (loop for i from 0 below n-props
-            collect (mem-aref pas 'x-atom i)))))
+      (prog1
+          (loop for i from 0 below n-props
+                collect (mem-aref pas 'x-atom i))
+        (unless (null-pointer-p pas)
+          (free pas))))))
 
 (defcenum (x-prop-mode :int)
   (:prop-mode-replace 0)
