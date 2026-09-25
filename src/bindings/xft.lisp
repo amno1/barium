@@ -9,6 +9,11 @@
   (t (:default "libXft")))
 (use-foreign-library xft)
 
+(define-foreign-library fontconfig
+  (:unix (:or "libfontconfig.so.1" "libfontconfig.so"))
+  (t (:default "libfontconfig")))
+(use-foreign-library fontconfig)
+
 (defcfun ("XftNameUnparse" %name-unparse) :bool
   (pattern :pointer)
   (string-return :pointer)
@@ -23,6 +28,9 @@
   (dpy :pointer)
   (screen :int)
   &rest)
+
+(defcfun ("FcFontSetDestroy" %font-set-destroy) :void
+  (font-set :pointer))
 
 (defun convert-key-value (kv)
   (let* ((sep (position #\= kv))
@@ -44,25 +52,26 @@
     (list family (mapcan #'convert-key-value rest-toks))))
 
 (defun list-fonts (dpy screen)
-  (let* (result-list)
-    (with-foreign-object (xfs '(:struct xft-font-set))
-      (setf xfs (%list-fonts dpy screen
-                             :pointer (null-pointer)
-                             ;; FIXME constants from freetype:
-                             :string "file" :string "index"
-                             :string "foundry" :string "family"
-                             :string "slant" :string "style"
-                             :string "weight" :string "size"
-                             :string "pixelsize" :string "encoding"
-                             :string "spacing"
-                             :pointer (null-pointer)))
-      (with-foreign-slots ((nfont fonts) xfs (:struct xft-font-set))
-        (loop for i from 0 below nfont do
-          (let* ((pattern (mem-aref fonts :pointer i))
-                 (result (with-foreign-pointer-as-string (m 4096)
-                           (%name-unparse pattern m 4095))))
-            (push (convert-font-descr result) result-list))))
-      (sort result-list #'string< :key #'car))))
+  (let ((xfs (%list-fonts dpy screen
+                          :pointer (null-pointer)
+                          ;; FIXME constants from freetype:
+                          :string "file" :string "index"
+                          :string "foundry" :string "family"
+                          :string "slant" :string "style"
+                          :string "weight" :string "size"
+                          :string "pixelsize" :string "encoding"
+                          :string "spacing"
+                          :pointer (null-pointer)))
+        (result-list))
+    (unwind-protect
+         (with-foreign-slots ((nfont fonts) xfs (:struct xft-font-set))
+           (loop for i from 0 below nfont do
+             (let* ((pattern (mem-aref fonts :pointer i))
+                    (result (with-foreign-pointer-as-string (m 4096)
+                              (%name-unparse pattern m 4095))))
+               (push (convert-font-descr result) result-list))))
+      (%font-set-destroy xfs))
+    (sort result-list #'string< :key #'car)))
 
 (defun list-font-names (dpy screen)
   (labels
