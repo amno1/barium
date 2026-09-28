@@ -8,7 +8,7 @@
   (format t "~&evt on ~A:~%   ~A~%" win evt))
 
 (defmacro define-barium-test (name (&rest args) &body body)
-  (let ((body-name (intern (format nil "~s-BODY" name))))
+  (let ((body-name (intern (format nil "~A-BODY" (symbol-name name)))))
     `(progn
        (defun ,body-name (,@args)
          (macrolet ((exit-the-loop () nil))

@@ -5,9 +5,7 @@
 (in-package #:barium.xlib)
 
 (defun our-symbol (sym)
-  (find-symbol (format nil "~s" sym) 'barium.xlib))
-(defun our-symbol-from-keyword (sym)
-  (find-symbol (subseq (format nil "~s" sym) 1) 'barium.xlib))
+  (find-symbol (symbol-name sym) 'barium.xlib))
 
 (defun charcode-keysym (ch)
   (foreign-enum-keyword 'x-keysym-value ch :errorp nil))
@@ -1789,7 +1787,7 @@
 (defun merge-size-hints (sh &rest args)
   (loop for k in args by #'cddr
         for v in (cdr args) by #'cddr
-        do (setf (slot-value sh (our-symbol-from-keyword k)) v))
+        do (setf (slot-value sh (our-symbol k)) v))
   sh)
 
 (defcfun ("XGetWMNormalHints" %get-wm-normal-hints) x-status
@@ -1926,7 +1924,7 @@
                                  (case attr
                                    ((:icon-x :icon-y) (list :icon-position))
                                    (t (list attr)))))
-              (let ((k (intern (subseq (format nil "~s" attr) 1) 'barium.xlib)))
+              (let ((k (intern (symbol-name attr) 'barium.xlib)))
                 (setf (foreign-slot-value hints '(:struct x-wm-hints) k) value)))
       (setf (foreign-slot-value hints '(:struct x-wm-hints) 'flags)
             (foreign-bitfield-value 'x-wm-hints-mask mask))

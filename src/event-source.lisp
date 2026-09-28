@@ -19,7 +19,7 @@
   ;; to make with-event usable both within and outside of barium.
   (let* ((evpak (symbol-package event))
          (pak-slots (mapcar #'(lambda (s)
-                                (find-symbol (format nil "~s" s) evpak))
+                                (find-symbol (symbol-name s) evpak))
                             slots))
          (pairs (mapcar #'list slots pak-slots)))
     `(bind ,evsrc ',event

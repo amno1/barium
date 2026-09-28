@@ -16,7 +16,7 @@
           (:shift "S")
           (:control "C")
           (:alt "A")
-          (t (let* ((s1 (format nil "~A" sym))
+          (t (let* ((s1 (symbol-name sym))
                     (s2 (if (equal (search "CAPITAL-" s1) 0)
                             (subseq s1 8)
                             s1)))
@@ -115,7 +115,7 @@ and the mouse buttons."
   (let ((code (gethash sym *atom-symbol-to-code-cache*)))
     (unless code
       ;; `sym' is a keyword symbol, e.g., :wm_class -> "WM_CLASS"
-      (let ((str (subseq (format nil "~s" sym) 1)))
+      (let ((str (symbol-name sym)))
         (setf code (xlib:intern-atom *dpy* str only-if-exists)
               (gethash sym *atom-symbol-to-code-cache*) code
               (gethash code *atom-code-to-symbol-cache*) sym)))
