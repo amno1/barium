@@ -109,11 +109,11 @@
   (with-slots (checked depressed) b
     (with-slots (button) e
       (when (and depressed (= 1 button))
-        (setf checked (not checked)
-              depressed nil)
-        (redraw b)
+        (setf depressed nil)
         (when (has-pointer-focus b)
-          (emit b :toggled))))))
+          (setf checked (not checked))
+          (emit b :toggled))
+        (redraw b)))))
 
 (defmethod on-event ((b checkbutton) (e key-press-event))
   (with-slots (key-depressed) b
