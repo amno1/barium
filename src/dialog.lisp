@@ -148,6 +148,7 @@ pass through a piece of application data."
   (with-objects
       ((path (namestring (cg.pathnames:pathname-as-directory location)))
        (show-hidden nil)
+       (confirmed nil)
        (filter-list0 (append filters '(("All files (*)" . ".*"))))
        (filter-list (mapcar #'(lambda (f)
                                 (cons (car f) (cl-ppcre:create-scanner (cdr f))))
@@ -196,7 +197,11 @@ pass through a piece of application data."
     (grid-row-configure win 2 :weight 1)
 
     (labels
-        ((set-path (p)
+        ((conclude ()
+           (setf confirmed t)
+           (close-window win))
+
+         (set-path (p)
            (setf path p)
            (set-text entry "")
            (set-text path-label path)
@@ -252,17 +257,17 @@ pass through a piece of application data."
                  (file (concatenate 'string path item)))
             (if (base:directory-p file)
                 (set-path file)
-                (close-window win)))))
+                (conclude)))))
 
       (with-signal select :clicked
         (cond ((< 0 (length (get-text entry)))
                (if (base:directory-p (get-text entry))
                    (emit win :select-entry)
-                   (close-window win)))
+                   (conclude)))
               ((get-selected lb)
                (if (base:directory-p (nth (get-selected lb) (get-items lb)))
                    (emit win :select-entry)
-                   (close-window win)))))
+                   (conclude)))))
 
       (with-signal mkdir :clicked
         (when (< 0 (length (get-text entry)))
@@ -279,7 +284,7 @@ pass through a piece of application data."
                                      "Dismiss" #'(lambda () )))))))
 
       (with-event (win close-event ())
-        (let ((sp (when (< 0 (length (get-text entry)))
+        (let ((sp (when (and confirmed (< 0 (length (get-text entry))))
                     (concatenate 'string path (get-text entry)))))
           (emit owner (make-file-chooser-closed-event
                        :selected-path sp
