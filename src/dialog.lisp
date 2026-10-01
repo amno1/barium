@@ -261,9 +261,11 @@ pass through a piece of application data."
 
       (with-signal select :clicked
         (cond ((< 0 (length (get-text entry)))
-               (if (base:directory-p (get-text entry))
-                   (emit win :select-entry)
-                   (conclude)))
+               (let ((p (ignore-errors
+                         (probe-file (concatenate 'string path (get-text entry))))))
+                 (if (and p (base:directory-p p))
+                     (set-path (namestring p))
+                     (conclude))))
               ((get-selected lb)
                (if (base:directory-p (nth (get-selected lb) (get-items lb)))
                    (emit win :select-entry)
