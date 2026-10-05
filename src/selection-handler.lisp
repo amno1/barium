@@ -102,7 +102,8 @@
     (with-selection-context (ctx source)
       (with-slots (acquired content) ctx
         (when (< 0 acquired)
-          (set-selection sh destination content))))))
+          (set-selection sh destination
+                         (trivial-utf-8:utf-8-bytes-to-string content)))))))
 
 
 ;; Event handlers
