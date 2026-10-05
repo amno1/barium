@@ -77,9 +77,23 @@
             *dpy* (intern-atom selection) (intern-atom :UTF8_STRING)
             (intern-atom :_BARIUM_SELECTION) xwin *last-event-time*)))))))
 
+(defmethod fetch-server-time ((sh selection-handler))
+  (with-slots (xwin event-flags) sh
+    (let ((selected (member :property-change-mask event-flags)))
+      (unless selected
+        (add-event-flags sh (list :property-change-mask)))
+      (prog1 (xlib:get-server-time *dpy* xwin (intern-atom :_BARIUM_TIMESTAMP)
+                                   (intern-atom :INTEGER))
+        (unless selected
+          (remove-event-flags sh (list :property-change-mask)))))))
+
 (defmethod set-selection ((sh selection-handler) selection str)
   (with-slots (contexts xwin) sh
     (with-selection-context (ctx selection)
+      ;; N.B.: selection ownership must not be acquired with CurrentTime;
+      ;; obtain a proper timestamp if no event has been received yet.
+      (when (= *last-event-time* 0)
+        (setf *last-event-time* (fetch-server-time sh)))
       (xlib:set-selection-owner *dpy* (intern-atom selection) xwin
                                 *last-event-time*)
       (with-slots (acquired content) ctx

@@ -1375,6 +1375,23 @@
   (display-ptr :pointer)
   (evt (:pointer (:union x-event))))
 
+(defcfun ("XWindowEvent" %window-event) :int
+  (display-ptr :pointer)
+  (win window)
+  (event-mask :long)
+  (evt (:pointer (:union x-event))))
+
+(defun get-server-time (dpy win property type)
+  "Obtain the current X server time by appending zero-length data to
+`property' (of type `type') on `win', and waiting for the resulting
+PropertyNotify event. The caller must select :property-change-mask on `win'."
+  (with-foreign-objects ((evt '(:union x-event)) (data :uint8))
+    (%change-property dpy win property type 8 :prop-mode-append data 0)
+    (%window-event dpy win (foreign-bitfield-value 'x-event-mask-flags
+                                                   '(:property-change-mask))
+                   evt)
+    (foreign-slot-value evt '(:struct x-property-event) 'time)))
+
 (defcfun ("XGetEventData" get-event-data) :boolean
   (display-ptr :pointer)
   (cookie (:pointer (:struct x-generic-event-cookie))))

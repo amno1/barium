@@ -35,7 +35,7 @@
    #:create-colormap #:free-colormap
    #:select-input
    #:flush #:sync #:pending
-   #:event-case
+   #:event-case #:get-server-time
    #:send-event #:send-selection-notify
    #:grab-pointer #:ungrab-pointer
    #:grab-keyboard #:ungrab-keyboard
