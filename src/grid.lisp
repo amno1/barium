@@ -345,40 +345,46 @@
 
 (defun grid-row-configure (widget row
                            &key weight min-size
-                             pad pad-y pad-top pad-bottom
-                             margin margin-y margin-top margin-bottom)
+                             (pad nil pad-p) (pad-y nil pad-y-p)
+                             (pad-top nil pad-top-p) (pad-bottom nil pad-bottom-p)
+                             (margin nil margin-p) (margin-y nil margin-y-p)
+                             (margin-top nil margin-top-p)
+                             (margin-bottom nil margin-bottom-p))
   (let* ((g (grid widget))
          (gr (or (get-row g row) (make-grid-row))))
     (setf (gr-weight gr) (or weight (gr-weight gr))
           (gr-min-height gr) (or min-size (gr-min-height gr))
-          (gr-pad-top gr) pad-top
-          (gr-pad-bottom gr) pad-bottom
-          (gr-pad-y gr) pad-y
-          (gr-pad gr) pad
-          (gr-margin-top gr) margin-top
-          (gr-margin-bottom gr) margin-bottom
-          (gr-margin-y gr) margin-y
-          (gr-margin gr) margin
           (get-row g row) gr)
+    (when pad-top-p (setf (gr-pad-top gr) pad-top))
+    (when pad-bottom-p (setf (gr-pad-bottom gr) pad-bottom))
+    (when pad-y-p (setf (gr-pad-y gr) pad-y))
+    (when pad-p (setf (gr-pad gr) pad))
+    (when margin-top-p (setf (gr-margin-top gr) margin-top))
+    (when margin-bottom-p (setf (gr-margin-bottom gr) margin-bottom))
+    (when margin-y-p (setf (gr-margin-y gr) margin-y))
+    (when margin-p (setf (gr-margin gr) margin))
     (queue-grid-layout g)))
 
 (defun grid-col-configure (widget col
                            &key weight min-size
-                             pad pad-x pad-left pad-right
-                             margin margin-x margin-left margin-right)
+                             (pad nil pad-p) (pad-x nil pad-x-p)
+                             (pad-left nil pad-left-p) (pad-right nil pad-right-p)
+                             (margin nil margin-p) (margin-x nil margin-x-p)
+                             (margin-left nil margin-left-p)
+                             (margin-right nil margin-right-p))
   (let* ((g (grid widget))
          (gc (or (get-col g col) (make-grid-col))))
     (setf (gc-weight gc) (or weight (gc-weight gc))
           (gc-min-width gc) (or min-size (gc-min-width gc))
-          (gc-pad-left gc) pad-left
-          (gc-pad-right gc) pad-right
-          (gc-pad-x gc) pad-x
-          (gc-pad gc) pad
-          (gc-margin-left gc) margin-left
-          (gc-margin-right gc) margin-right
-          (gc-margin-x gc) margin-x
-          (gc-margin gc) margin
           (get-col g col) gc)
+    (when pad-left-p (setf (gc-pad-left gc) pad-left))
+    (when pad-right-p (setf (gc-pad-right gc) pad-right))
+    (when pad-x-p (setf (gc-pad-x gc) pad-x))
+    (when pad-p (setf (gc-pad gc) pad))
+    (when margin-left-p (setf (gc-margin-left gc) margin-left))
+    (when margin-right-p (setf (gc-margin-right gc) margin-right))
+    (when margin-x-p (setf (gc-margin-x gc) margin-x))
+    (when margin-p (setf (gc-margin gc) margin))
     (queue-grid-layout g)))
 
 (defun grid-row-configure-all (widget &rest args)
