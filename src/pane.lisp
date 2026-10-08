@@ -54,6 +54,21 @@
         (setf weights (nconc weights (list 1))))
       (update-size p))))
 
+(defmethod remove-child-hook ((p pane) (child widget))
+  (with-slots (widgets sashes weights) p
+    (let ((idx (position child widgets)))
+      (cond
+        (idx
+         (let ((sash (when sashes (nth (max 0 (1- idx)) sashes))))
+           (setf widgets (base:remove-nth idx widgets)
+                 weights (base:remove-nth idx weights))
+           (when sash
+             (setf sashes (remove sash sashes))
+             (destroy-widget sash))
+           (update-size p)))
+        ((member child sashes)
+         (setf sashes (remove child sashes)))))))
+
 (defmethod on-event ((p pane) (e resize-event))
   (update-size p))
 

@@ -86,7 +86,7 @@
                 (if show-v (- width sb-size) width)
                 (if show-h (- height sb-size) height)))
 
-      (if hscroll
+      (if hscrollbar
         (if show-h
             (progn
               (show hscrollbar)
@@ -94,9 +94,9 @@
               (resize hscrollbar (if show-v (- width sb-size) width) sb-size))
             (hide hscrollbar))
         (setf (base-width sb)
-              (+ (if show-v sb-size 0) (base-width client))))
+              (+ (if show-v sb-size 0) (if client (base-width client) 0))))
 
-      (if vscroll
+      (if vscrollbar
         (if show-v
             (progn
               (show vscrollbar)
@@ -104,7 +104,7 @@
               (resize vscrollbar sb-size (if show-h (- height sb-size) height)))
             (hide vscrollbar))
         (setf (base-height sb)
-              (+ (if show-h sb-size 0) (base-height client)))))))
+              (+ (if show-h sb-size 0) (if client (base-height client) 0)))))))
 
 (defmethod add-child-hook ((sb scrollbox) (child widget))
   (with-slots (width height hscroll vscroll sb-size hscrollbar vscrollbar client) sb
@@ -122,6 +122,23 @@
       (vscrollbar-bind vscrollbar client)
       (with-signal client :base-height-changed
         (update-size sb)))))
+
+(defmethod remove-child-hook ((sb scrollbox) (child widget))
+  (with-slots (hscrollbar vscrollbar client) sb
+    (cond
+      ((eq child client)
+       (setf client nil)
+       ;; N.B.: the ranges of the scrollbars are wired to the client by
+       ;; {h,v}scrollbar-bind; replace them to cut those ties.
+       (dolist (bar (list hscrollbar vscrollbar))
+         (when bar
+           (setf (slot-value bar 'range) (make-instance 'range))
+           (redraw bar)))
+       (update-size sb))
+      ((eq child hscrollbar)
+       (setf hscrollbar nil))
+      ((eq child vscrollbar)
+       (setf vscrollbar nil)))))
 
 (defmethod on-event ((sb scrollbox) (e resize-event))
   (update-size sb))
