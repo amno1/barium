@@ -368,9 +368,9 @@ x, y, width and height, with the specified color."
        (cairo:rectangle cr x y width height)
        (cairo:stroke-path cr)
        (cairo:set-line-width cr 2)
-       (cairo:move-to cr (+ x (* width 1/4)) (* height 2/3))
-       (cairo:rel-line-to cr (* width 1/4) (* height 1/5))
-       (cairo:rel-line-to cr (* width 1/4) (* height -1/2))
+       (cairo:move-to cr (+ x (* width 3/16)) (+ y (* height 9/16)))
+       (cairo:rel-line-to cr (* width 1/4) (* height 1/4))
+       (cairo:rel-line-to cr (* width 3/8) (* height -2/3))
        (cairo:stroke-path cr))
       (:cross
        (cairo:set-line-width cr 2)
