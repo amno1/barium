@@ -8,7 +8,8 @@
   ((vi :initarg :vi :accessor gl-vi)
    (cmap :initarg :cmap :accessor gl-cmap)
    (ctx :initarg :ctx :accessor gl-ctx)
-   (drawable :initarg :drawable :accessor gl-drawable)))
+   (drawable :initarg :drawable :accessor gl-drawable)
+   (pending-resize :initform nil)))
 
 (defmethod initialize-instance :around
     ((gl gl-area)
@@ -52,6 +53,21 @@
 
 (defmethod on-event ((gl gl-area) (e map-notify-event))
   (gl-make-current gl))
+
+;; N.B.: The GL context can only be made current while the gl-area is mapped,
+;; so resize events received while unmapped are held back. A single one with
+;; the current size is delivered on mapping, after the listeners of the
+;; map-notify-event (which typically initialize GL state) have run.
+(defmethod on-event :around ((gl gl-area) (e resize-event))
+  (if (widget-mapped gl)
+      (call-next-method)
+      (setf (slot-value gl 'pending-resize) t)))
+
+(defmethod on-event :after ((gl gl-area) (e map-notify-event))
+  (with-slots (pending-resize width height) gl
+    (when pending-resize
+      (setf pending-resize nil)
+      (on-event gl (make-resize-event :width width :height height)))))
 
 (defmethod on-event :before ((gl gl-area) (e resize-event))
   (gl-make-current gl))

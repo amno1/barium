@@ -110,7 +110,8 @@
             (*set-position-list* nil)
             (*set-size-list* nil)
             (*redraw-list* nil)
-            (*destroy-list* nil))
+            (*destroy-list* nil)
+            (*map-list* nil))
        (unless (xlib:xim-has-input-style
                 *xim* '(:preedit-nothing :status-nothing))
          (error "XIM: missing input style :preedit-nothing :status-nothing"))

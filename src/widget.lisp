@@ -227,9 +227,12 @@
 (defmethod redraw ((w widget))
   (queue-redraw w))
 
-(defmethod show ((w widget))
+(defun map-widget (w)
   (xlib:map-window *dpy* (widget-xwin w))
   (xlib:map-subwindows *dpy* (widget-xwin w)))
+
+(defmethod show ((w widget))
+  (map-widget w))
 
 (defmethod hide ((w widget))
   (xlib:unmap-subwindows *dpy* (widget-xwin w))

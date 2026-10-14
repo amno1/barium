@@ -65,6 +65,12 @@
   (unless (member widget *destroy-list*)
     (push widget *destroy-list*)))
 
+(defvar *map-list* nil)
+
+(defun queue-map (widget)
+  (unless (member widget *map-list*)
+    (push widget *map-list*)))
+
 (defun unqueue-widget (widget)
   (setf *grid-layout-list* (delete widget *grid-layout-list*)
         *grid-resize-list* (delete widget *grid-resize-list*)
@@ -72,7 +78,8 @@
         *set-position-list* (delete widget *set-position-list*)
         *set-size-list* (delete widget *set-size-list*)
         *redraw-list* (delete widget *redraw-list*)
-        *destroy-list* (delete widget *destroy-list*)))
+        *destroy-list* (delete widget *destroy-list*)
+        *map-list* (delete widget *map-list*)))
 
 (defun do-grid-layout ()
   (loop while *grid-layout-list* do
@@ -99,6 +106,10 @@
 (defun do-destroy ()
   (loop while *destroy-list* do
     (destroy (pop *destroy-list*))))
+
+(defun do-map ()
+  (loop while *map-list* do
+    (map-widget (pop *map-list*))))
 
 (defun containing-widget (c wp w)
   "Return w if c is (direct or indirect) parent of w; c otherwise."
@@ -153,6 +164,9 @@ grab-stack."
   (do-grid-layout)
   (do-grid-resize)
   (do-set-geometry)
+
+  ;; Map queued top-level windows, now that their geometry is up-to-date
+  (do-map)
 
   ;; Destroy queued widgets
   (do-destroy)

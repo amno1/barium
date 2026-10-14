@@ -148,6 +148,15 @@ descendant (popup or transient, direct or indirect) of it, else nil."
         (focus-recklessly win)
         (focus win))))
 
+;; N.B.: Top-level windows are mapped from the event loop, after any pending
+;; layout and geometry changes have been performed. Mapping them right away
+;; would briefly show them with their initial (placeholder) size.
+(defmethod show ((win window))
+  (queue-map win))
+
+(defmethod hide :before ((win window))
+  (setf *map-list* (delete win *map-list*)))
+
 (defmethod set-background :after ((win window) background)
   (hide win)
   (xlib:set-window-background *dpy* (widget-xwin win) background)
