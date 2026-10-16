@@ -148,8 +148,13 @@ validation may want to force the user to stay there and continue editing."
 (defmethod kbd-arbiter-remove-target ((arb kbd-arbiter) (w kbd-receiver))
   (with-slots (kbd-targets kbd-last-focused) arb
     (setf kbd-targets (delete w kbd-targets))
-    (when (equal kbd-last-focused w)
-      (kbd-arbiter-focus-next arb))))
+    (when (eq kbd-last-focused w)
+      ;; N.B.: do not ask the widget being removed whether it is
+      ;; willing to give up focus (via focus-leave-hook).
+      (let ((target (or (get-next-target arb (kbd-focus-id w))
+                        (get-first-target arb))))
+        (setf kbd-last-focused nil)
+        (kbd-arbiter-request-focus arb target)))))
 
 (defmethod focus ((arb kbd-arbiter))
   (divert-modal arb
