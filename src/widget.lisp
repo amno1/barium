@@ -294,10 +294,14 @@
 
 (defmethod on-event ((w widget) (e destroy-notify-event))
   (remove-child-hook (widget-parent w) w)
-  (loop ;; recurse on all children
-    for k being the hash-keys in *widget-table* using (hash-value v)
-    do (when (eq w (widget-parent v))
-         (on-event v e)))
+  ;; N.B.: collect the children first, as destroying them removes entries
+  ;; from *widget-table*, which is not allowed while iterating over it.
+  ;; A child may also have been destroyed by the time we get to it, e.g.,
+  ;; by the destroy-notify-event handler of a sibling.
+  (dolist (child (loop for v being the hash-values in *widget-table*
+                       when (eq w (widget-parent v)) collect v))
+    (when (widget-xwin child)
+      (on-event child e)))
 
   (xlib:unmap-subwindows *dpy* (widget-xwin w))
   (xlib:unmap-window *dpy* (widget-xwin w))
