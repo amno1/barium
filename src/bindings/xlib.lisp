@@ -681,26 +681,33 @@
   (prop-return :pointer))
 
 (defun get-window-property (dpy win property offset length delete req-type)
+  "Return the property as a plist. A property that does not exist yields
+:type 0 and :format 0 with empty :data; so does a failed request (the X
+error itself is reported via the error handler)."
   (with-foreign-objects ((%type 'x-atom)
                          (%format :int)
                          (%n-items :unsigned-long)
                          (%bytes-after :unsigned-long)
                          (%prop :pointer)
                          (prop :pointer))
-    (%get-window-property dpy win property offset length delete req-type
-                          %type %format %n-items %bytes-after %prop)
-    (let* ((type (mem-ref %type 'x-atom))
-           (format (mem-ref %format :int))
-           (n-items (mem-ref %n-items :unsigned-long))
-           (bytes-after (mem-ref %bytes-after :unsigned-long))
+    (setf (mem-ref %prop :pointer) (null-pointer))
+    (let* ((success (zerop (%get-window-property
+                            dpy win property offset length delete req-type
+                            %type %format %n-items %bytes-after %prop)))
+           (type (if success (mem-ref %type 'x-atom) 0))
+           (format (if success (mem-ref %format :int) 0))
+           (n-items (if success (mem-ref %n-items :unsigned-long) 0))
+           (bytes-after (if success (mem-ref %bytes-after :unsigned-long) 0))
            (prop (mem-ref %prop :pointer))
            ;; N.B.: Xlib returns format 32 data as an array of C longs,
            ;; which are 64 bits wide on LP64 platforms.
            (cffi-type (ecase format
+                        (0 nil)
                         (8 :uint8)
                         (16 :uint16)
                         (32 :ulong)))
-           (data (make-array n-items :element-type `(unsigned-byte ,format))))
+           (data (make-array n-items
+                             :element-type `(unsigned-byte ,(max 8 format)))))
       (loop for i from 0 below n-items do
         (setf (aref data i) (ldb (byte format 0) (mem-aref prop cffi-type i))))
       (prog1 (list :type type
@@ -708,7 +715,8 @@
                    :n-items n-items
                    :bytes-after bytes-after
                    :data data)
-        (free prop)))))
+        (unless (null-pointer-p prop)
+          (free prop))))))
 
 (defcfun ("XListProperties" %list-properties) (:pointer x-atom)
   (display-ptr :pointer)
