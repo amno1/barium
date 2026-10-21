@@ -1711,8 +1711,19 @@ PropertyNotify event. The caller must select :property-change-mask on `win'."
   (keysym-return :pointer)
   (status-return :pointer))
 
+(defcfun ("Xutf8LookupString" %utf8-lookup-string) :int
+  (xic xic)
+  (evt (:pointer (:struct x-key-event)))
+  (buffer-return :pointer)
+  (bytes-buffer :int)
+  (keysym-return :pointer)
+  (status-return :pointer))
+
 (defconstant +x-buffer-overflow+ -1)
 
+;; N.B.: Xutf8LookupString is used instead of XmbLookupString, as the latter
+;; returns the string in the encoding of the current locale, whereas we
+;; always decode it as UTF-8.
 (defun xmb-lookup-string (xic key-event)
   "Returns the (composed) input string corresponding to a keypress."
   (with-foreign-objects ((keysym :unsigned-long) (status :int))
@@ -1720,8 +1731,8 @@ PropertyNotify event. The caller must select :property-change-mask on `win'."
     (labels
         ((lookup (size)
            (with-foreign-object (buffer :char (1+ size))
-             (let ((len (%xmb-lookup-string xic key-event buffer size
-                                            keysym status)))
+             (let ((len (%utf8-lookup-string xic key-event buffer size
+                                             keysym status)))
                ;; N.B.: on overflow, len is the required buffer size, and
                ;; Xlib expects to be called again with the same event.
                (if (= (mem-ref status :int) +x-buffer-overflow+)
@@ -1730,7 +1741,8 @@ PropertyNotify event. The caller must select :property-change-mask on `win'."
                      (setf (mem-aref buffer :char len) 0)
                      (or (ignore-errors (foreign-string-to-lisp buffer))
                          (format nil "decoding error?~s"
-                                 (foreign-string-to-lisp buffer)))))))))
+                                 (foreign-string-to-lisp
+                                  buffer :encoding :latin1)))))))))
       (let ((string (lookup 32))
             (value (mem-ref keysym :unsigned-long)))
         (values (if (zerop (length string)) nil string)
