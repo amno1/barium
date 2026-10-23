@@ -43,6 +43,20 @@ set_cloexec (int fd)
    return fcntl (fd, F_SETFD, flags | FD_CLOEXEC);
 }
 
+static int
+move_above_stdio (int* fd)
+{
+   int new_fd;
+   if (*fd > STDERR_FILENO)
+      return 0;
+   new_fd = fcntl (*fd, F_DUPFD, STDERR_FILENO + 1);
+   if (new_fd == -1)
+      return -1;
+   close (*fd);
+   *fd = new_fd;
+   return 0;
+}
+
 int
 shell (char** args, struct procinfo* pi)
 {
@@ -67,6 +81,25 @@ shell (char** args, struct procinfo* pi)
       perror ("pipe");
       close_pipe (stdin_fds);
       close_pipe (stdout_fds);
+      return -1;
+   }
+
+   /* N.B.: If any of the standard streams of the parent is closed, pipe()
+    * may have returned its fd number. Move such fds out of the way, so
+    * that setting up the standard streams of the child (via dup2) does
+    * not clobber them.
+    */
+   if (move_above_stdio (&stdin_fds [RD_END]) == -1 ||
+       move_above_stdio (&stdin_fds [WR_END]) == -1 ||
+       move_above_stdio (&stdout_fds [RD_END]) == -1 ||
+       move_above_stdio (&stdout_fds [WR_END]) == -1 ||
+       move_above_stdio (&stderr_fds [RD_END]) == -1 ||
+       move_above_stdio (&stderr_fds [WR_END]) == -1)
+   {
+      perror ("fcntl");
+      close_pipe (stdin_fds);
+      close_pipe (stdout_fds);
+      close_pipe (stderr_fds);
       return -1;
    }
 
@@ -113,7 +146,7 @@ shell (char** args, struct procinfo* pi)
 
       execvp (args [0], args);
       perror ("execvp");
-      exit (EXIT_FAILURE);
+      _exit (EXIT_FAILURE);
    }
 
    // parent:
