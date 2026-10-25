@@ -87,9 +87,10 @@
 
 (defun do-grid-resize ()
   (loop while *grid-resize-list* do
-    (let ((g (pop *grid-resize-list*)))
-      (on-event g (make-resize-event :width (widget-width (grid-owner g))
-                                     :height (widget-height (grid-owner g)))))))
+    (let* ((g (pop *grid-resize-list*))
+           (owner (grid-owner g)))
+      (on-event g (make-resize-event :width (target-width owner)
+                                     :height (target-height owner))))))
 
 (defun do-set-geometry ()
   (loop while *set-geometry-list* do
