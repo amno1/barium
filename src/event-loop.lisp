@@ -249,11 +249,13 @@ grab-stack."
          (on-event w (make-selection-request-event
                       :requestor requestor :selection selection
                       :target target :property property))))
-      (:configure-notify (win x y width height send-event)
+      (:configure-notify (win x y width height send-event override-redirect)
        (with-widget (win w)
-         (if (and (base:instance-of window w) (null send-event))
+         (if (and (base:instance-of window w) (null send-event)
+                  (null override-redirect))
              ;; Top-level window, direct from X - since window is reparented,
-             ;; we cannot use the position.
+             ;; we cannot use the position. (Override-redirect windows, e.g.,
+             ;; popups, are not reparented by the window manager.)
              (on-event (get-widget win)
                        (make-configure-notify-event
                         :x (widget-x w) :y (widget-y w)
