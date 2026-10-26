@@ -411,6 +411,10 @@
       (setf (gethash foreign-xwid *foreign-widget-table*) w)
       (remhash foreign-xwid *foreign-widget-table*)))
 
+(defun forget-foreign-widget (foreign-xwid)
+  "Stop dispatching events of `foreign-xwid', without making any X requests."
+  (remhash foreign-xwid *foreign-widget-table*))
+
 (defmethod add-event-flags ((w widget) plus-flags)
   (with-slots (event-flags xwin) w
     (setf event-flags (union event-flags plus-flags))

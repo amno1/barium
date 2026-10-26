@@ -7,6 +7,10 @@
 ;; Currently acquired selections, scoped to current Barium context
 (defvar *selections-acquired* nil)
 
+;; Seconds to wait for the requestor of an outbound INCR transfer to make
+;; progress, before the transfer is abandoned.
+(defvar *selection-incr-timeout* 5)
+
 ;; The selection-handler class provides methods to deal with X selections.
 ;; Widgets that need to interact with selections should inherit from it.
 ;; N.B.: inheritance from selection-handler must precede inheritance from
@@ -49,7 +53,8 @@
   (client-win 0 :type integer)    ;; X window id
   (client-prop 0 :type integer)   ;; X atom
   (client-target 0 :type integer) ;; X atom
-  (client-pos 0 :type integer))
+  (client-pos 0 :type integer)
+  (incr-timer nil))
 
 (defmethod on-event :before ((sh selection-handler) (e destroy-notify-event))
   (loop
@@ -122,6 +127,38 @@
 
 ;; Event handlers
 
+(defmethod arm-incr-timeout ((sh selection-handler) selection)
+  (with-slots (contexts) sh
+    (with-selection-context (ctx selection)
+      (with-slots (incr-timer) ctx
+        (when incr-timer
+          (remove-event-source incr-timer))
+        (setf incr-timer (base:make-deferred-lambda (*selection-incr-timeout*)
+                           (abort-outbound-incr sh selection)))
+        (add-event-source incr-timer)))))
+
+(defmethod cancel-incr-timeout ((sh selection-handler) selection)
+  (with-slots (contexts) sh
+    (with-selection-context (ctx selection)
+      (with-slots (incr-timer) ctx
+        (when incr-timer
+          (remove-event-source incr-timer)
+          (setf incr-timer nil))))))
+
+(defmethod abort-outbound-incr ((sh selection-handler) selection)
+  (with-slots (contexts) sh
+    (with-selection-context (ctx selection)
+      (with-slots (state client-win incr-timer) ctx
+        (setf incr-timer nil)
+        (when (eq state :pending-incr-ack)
+          (format *error-output*
+                  "~&Warning: Abandoning INCR transfer of ~S, requestor timed out.~%"
+                  selection)
+          ;; N.B.: the requestor window may no longer exist, so do not make
+          ;; any X requests on it; just stop dispatching its events to us.
+          (forget-foreign-widget client-win)
+          (setf state :idle))))))
+
 (defmethod handle-outbound-incr ((sh selection-handler) selection)
   (with-slots (contexts chunk-size) sh
     (with-selection-context (ctx selection)
@@ -131,9 +168,12 @@
            8 :prop-mode-replace (subseq content client-pos (+ client-pos len)))
           (xlib:flush *dpy*)
           (incf client-pos len)
-          (when (= len 0)
-            (select-input-on-foreign sh client-win nil)
-            (setf state :idle)))))))
+          (if (= len 0)
+              (progn
+                (cancel-incr-timeout sh selection)
+                (select-input-on-foreign sh client-win nil)
+                (setf state :idle))
+              (arm-incr-timeout sh selection)))))))
 
 (defmethod handle-inbound-incr ((sh selection-handler) selection)
   (with-slots (contexts xwin) sh
@@ -262,7 +302,8 @@
                     :prop-mode-replace #())
                    (select-input-on-foreign sh client-win (list :property-change-mask))
                    (setf state :pending-incr-ack
-                         client-target target))
+                         client-target target)
+                   (arm-incr-timeout sh (decode-atom selection)))
                   (t ;; Normal response - send all data in one go
                    (xlib:change-property
                     *dpy* client-win client-prop target 8
