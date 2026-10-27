@@ -72,13 +72,14 @@
 not exist, this is a silent no-op."
   (with-open-file (in pathname :if-does-not-exist nil)
     (when in
-      (merge-props cs (read in)))))
+      (merge-props cs (with-standard-io-syntax
+                        (let ((*read-eval* nil))
+                          (read in)))))))
 
 (defmethod save-props ((cs config-store) pathname &optional comment)
   "Write props to the file specified by `pathname', creating it if necessary.
 Any existing contents are overwritten."
-  (let ((props (get-props cs))
-        (*print-circle* nil))
+  (let ((props (get-props cs)))
     (ensure-directories-exist pathname)
     (with-open-file (out pathname :direction :output
                                   :if-exists :supersede)
@@ -86,7 +87,9 @@ Any existing contents are overwritten."
       (when comment
         (format out ";;;; ~A~%" comment))
       (format out ";;;; Written by Barium config-store.~%")
-      (write-proplist out props 0))))
+      (with-standard-io-syntax
+        (let ((*print-readably* nil))
+          (write-proplist out props 0))))))
 
 (defun write-proplist (out props ident)
   (let ((istr (make-string ident :initial-element #\Space)))
