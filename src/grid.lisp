@@ -341,7 +341,7 @@
                          pad pad-x pad-y pad-left pad-right pad-top pad-bottom
                          margin margin-x margin-y margin-left margin-right
                          margin-top margin-bottom)
-  (error 'not-yet-implemented))
+  (error 'not-yet-implemented :feature 'grid-configure))
 
 (defun grid-row-configure (widget row
                            &key weight min-size

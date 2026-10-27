@@ -4,6 +4,12 @@
 
 (in-package #:barium)
 
+(define-condition not-yet-implemented (error)
+  ((feature :initarg :feature :initform nil :reader not-yet-implemented-feature))
+  (:report (lambda (c stream)
+             (format stream "Not yet implemented~@[: ~A~]"
+                     (not-yet-implemented-feature c)))))
+
 
 ;; key-spec, ex.: '(:control :alt :x)
 ;; N.B. capitals: '(:shift :control :capital-x)
@@ -313,9 +319,9 @@ the widget's background color should be used here."
          (draw-right-bottom light)
          (draw-left-top dark))
         (:ridge
-         (error 'not-yet-implemented))
+         (error 'not-yet-implemented :feature "border relief :ridge"))
         (:groove
-         (error 'not-yet-implemented))
+         (error 'not-yet-implemented :feature "border relief :groove"))
         (:solid
          (cairo:set-line-width cr border-width)
          (set-source-rgb cr border-color)
