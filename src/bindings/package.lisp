@@ -36,6 +36,10 @@
    #:select-input
    #:flush #:sync #:pending
    #:event-case #:get-server-time
+   #:next-request #:synchronize
+   #:x-error #:x-error-code #:x-error-text #:x-error-request-code
+   #:x-error-minor-code #:x-error-resource-id #:x-error-serial
+   #:signal-pending-x-errors #:with-x-errors-ignored
    #:send-event #:send-selection-notify
    #:grab-pointer #:ungrab-pointer
    #:grab-keyboard #:ungrab-keyboard

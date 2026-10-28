@@ -90,7 +90,10 @@
     display))
 
 (defmacro with-current-display (dpy-sym &body body)
-  `(let ((,dpy-sym (open-display)))
+  `(let ((*pending-x-errors* nil)
+         (*ignored-x-errors* nil)
+         (*signal-x-errors-immediately* nil)
+         (,dpy-sym (open-display)))
      (unwind-protect
           (progn ,@body)
        (close-display ,dpy-sym))))
@@ -142,7 +145,10 @@
   (display-ptr :pointer))
 
 ;; XLastKnownRequestProcessed
-;; XNextRequest
+
+(defcfun ("XNextRequest" next-request) :unsigned-long
+  (display-ptr :pointer))
+
 ;; XProtocolVersion
 ;; XProtocolRevision
 ;; XQLength
@@ -1494,6 +1500,7 @@ PropertyNotify event. The caller must select :property-change-mask on `win'."
 (defconstant +status-bad-request+ 1)
 (defconstant +status-bad-value+ 2)
 (defconstant +status-bad-window+ 3)
+(defconstant +status-bad-match+ 8)
 ;; bad-pixmap bad-atom bad-cursor bad-font bad-match bad-drawable bad-access
 ;; bad-alloc bad-color bad-gc bad-id-choice bad-name bad-length
 ;; bad-implementation=17
@@ -1507,27 +1514,93 @@ PropertyNotify event. The caller must select :property-change-mask on `win'."
   (request-code :unsigned-char)
   (minor-code :unsigned-char))
 
+(define-condition x-error (error)
+  ((code :initarg :code :reader x-error-code)
+   (text :initarg :text :reader x-error-text)
+   (request-code :initarg :request-code :reader x-error-request-code)
+   (minor-code :initarg :minor-code :reader x-error-minor-code)
+   (resource-id :initarg :resource-id :reader x-error-resource-id)
+   (serial :initarg :serial :reader x-error-serial))
+  (:report (lambda (e stream)
+             (format stream "X error ~S: ~A, opcode ~S . ~S, resource id ~S, serial ~S"
+                     (x-error-code e) (x-error-text e) (x-error-request-code e)
+                     (x-error-minor-code e) (x-error-resource-id e)
+                     (x-error-serial e)))))
+
+;; X errors recorded by the error handler (most recent first), to be
+;; signalled by signal-pending-x-errors.
+(defvar *pending-x-errors* nil)
+
+;; Scopes established by with-x-errors-ignored, each a cons of the serial
+;; number of the first request in scope and the list of error codes to
+;; ignore (nil meaning all).
+(defvar *ignored-x-errors* nil)
+
+;; Set in synchronous mode (see synchronize).
+(defvar *signal-x-errors-immediately* nil)
+
+(defun x-error-ignored-p (serial code)
+  (some #'(lambda (scope)
+            (and (>= serial (car scope))
+                 (or (null (cdr scope)) (member code (cdr scope)))))
+        *ignored-x-errors*))
+
+;; N.B.: Xlib requires the error handler to return; unwinding through Xlib
+;; (e.g., by aborting from the debugger) leaves it in an inconsistent state.
+;; Hence errors are normally only recorded here, and signalled later from
+;; Lisp code via signal-pending-x-errors. Only in synchronous mode, used for
+;; debugging, are they signalled right away, so that the backtrace shows the
+;; request causing the error.
 (defcallback x-error-handler :int
     ((display :pointer)
      (event (:pointer (:struct x-error-event))))
   (declare (ignorable display))
-  (with-foreign-slots ((type display-ptr serial error-code
-                             request-code minor-code resource-id)
+  (with-foreign-slots ((display-ptr serial error-code
+                        request-code minor-code resource-id)
                        event (:struct x-error-event))
-    (cond
-      ((and (= error-code 8) (= request-code 42) (= minor-code 0))
-       ;;(format t "~&Discarding X error: BadMatch caused by XSetInputFocus~%")
-       )
-      (t
-       (restart-case
-           (let ((message (with-foreign-pointer-as-string (m 256)
-                            (get-error-text display-ptr error-code m 256))))
-             (format t "~&X error ~s: ~a, opcode ~s . ~s, resource id ~s, serial ~s~%"
-                     error-code message request-code minor-code resource-id serial)
-             (error "X error ~s: ~a, opcode ~s . ~s, resource id ~s, serial ~s"
-                    error-code message request-code minor-code resource-id serial))
-         (continue () :report "Continue")))))
+    (unless (x-error-ignored-p serial error-code)
+      (let ((err (make-condition
+                  'x-error
+                  :code error-code
+                  :text (with-foreign-pointer-as-string (m 256)
+                          (get-error-text display-ptr error-code m 256))
+                  :request-code request-code :minor-code minor-code
+                  :resource-id resource-id :serial serial)))
+        (if *signal-x-errors-immediately*
+            (cerror "Continue." err)
+            (push err *pending-x-errors*)))))
   0)
+
+(defun signal-pending-x-errors ()
+  "Signal the X errors recorded so far as continuable errors, oldest first."
+  (loop while *pending-x-errors* do
+    (let ((err (car (last *pending-x-errors*))))
+      (setf *pending-x-errors* (butlast *pending-x-errors*))
+      (cerror "Continue." err))))
+
+(defmacro with-x-errors-ignored ((dpy &optional codes) &body body)
+  "Execute `body', ignoring X errors caused by the requests it makes on `dpy'.
+If `codes' (a list of X error codes) is given, only errors with those codes
+are ignored."
+  (let ((d (gensym "DPY")))
+    `(let* ((,d ,dpy)
+            (*ignored-x-errors* (cons (cons (next-request ,d) ,codes)
+                                      *ignored-x-errors*)))
+       ;; N.B.: errors are reported asynchronously; sync so that those caused
+       ;; by body are received while still in scope.
+       (unwind-protect (progn ,@body)
+         (sync ,d nil)))))
+
+(defcfun ("XSynchronize" %synchronize) :pointer
+  (display-ptr :pointer)
+  (onoff :boolean))
+
+(defun synchronize (dpy onoff)
+  "Turn synchronous mode on or off. In synchronous mode, each request waits
+for the X server, so that an X error is signalled right away, from within the
+request causing it. This slows things down and is meant for debugging."
+  (%synchronize dpy onoff)
+  (setf *signal-x-errors-immediately* onoff))
 
 (defcfun ("XSetErrorHandler" set-error-handler) :int
   (handler :pointer))
@@ -1609,7 +1682,10 @@ PropertyNotify event. The caller must select :property-change-mask on `win'."
   (time x-time))
 
 (defun set-input-focus (display window &optional (ts 0))
-  (%set-input-focus display window :parent ts))
+  ;; N.B.: BadMatch is generated if the window is not viewable, which cannot
+  ;; be reliably known beforehand (e.g., an ancestor may have been unmapped).
+  (with-x-errors-ignored (display (list +status-bad-match+))
+    (%set-input-focus display window :parent ts)))
 
 (defcfun ("XGetInputFocus" get-input-focus) :void
   (display :pointer)

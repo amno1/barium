@@ -171,6 +171,9 @@ grab-stack."
 
   ;; Destroy queued widgets
   (do-destroy)
+
+  ;; Signal X errors received in the meantime (see xlib:x-error-handler)
+  (xlib:signal-pending-x-errors)
   nil)
 
 (defclass x11-fd-source (base:fd-source)

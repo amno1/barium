@@ -82,6 +82,10 @@
 (defvar *last-event-time*)
 (defvar *cursors*)
 
+;; Set to t before entering with-barium to run the X connection in
+;; synchronous mode, for debugging (see xlib:synchronize).
+(defvar *x-synchronous* nil)
+
 (defun display-height ()
   (xlib:display-height *dpy* *screen*))
 
@@ -90,6 +94,8 @@
 
 (defmacro with-barium (() &body body)
   `(xlib:with-current-display *dpy*
+     (when *x-synchronous*
+       (xlib:synchronize *dpy* t))
      (let* ((*screen* (xlib:default-screen *dpy*))
             (*root-window* (xlib:default-root-window *dpy*))
             (*xim* (xlib:open-im *dpy*))
@@ -114,4 +120,12 @@
        (unless (xlib:xim-has-input-style
                 *xim* '(:preedit-nothing :status-nothing))
          (error "XIM: missing input style :preedit-nothing :status-nothing"))
-       ,@body)))
+       (multiple-value-prog1 (progn ,@body)
+         (xlib:sync *dpy* nil)
+         (xlib:signal-pending-x-errors)))))
+
+(defmacro with-x-errors-ignored ((&rest codes) &body body)
+  "Execute `body', ignoring X errors caused by the requests it makes. If any
+`codes' (X error codes) are given, only errors with those codes are ignored."
+  `(xlib:with-x-errors-ignored (*dpy* (list ,@codes))
+     ,@body))

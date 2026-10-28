@@ -1,0 +1,56 @@
+* X protocol errors
+
+X protocol errors are reported asynchronously: a request is merely
+queued by Xlib, and if the X server finds it erroneous, the error
+arrives some time later, typically while Xlib is waiting for a reply
+or reading events on behalf of some unrelated call. Xlib passes it to
+an error handler, which it requires to return; unwinding through Xlib
+from within the handler (e.g., by aborting from the debugger) leaves
+Xlib in an inconsistent state, causing subsequent calls to fail or
+hang.
+
+** Default: deferred errors
+
+Barium's error handler therefore only records each error as a
+condition of type =x-error= (with readers for the error code, text,
+request opcodes, resource id and request serial number), and returns.
+The recorded errors are signalled from Lisp, as continuable errors
+(with a =continue= restart), by =xlib:signal-pending-x-errors=. Barium
+calls this at the end of each pass of the event loop, and when the
+body of =with-barium= returns normally. Recorded errors are scoped to
+the =with-barium= context in which they occurred.
+
+As a consequence, an error is signalled some time after the request
+causing it, and the backtrace does not show that request. See
+synchronous mode below for debugging such errors.
+
+** Ignoring expected errors
+
+Some requests can legitimately fail, e.g., those operating on windows
+of other clients that may have been destroyed in the meantime. Such
+requests should be made within =with-x-errors-ignored=, optionally
+restricted to certain error codes:
+
+: (with-x-errors-ignored ()          ; ignore any error
+:   ...)
+: (with-x-errors-ignored (8)         ; ignore BadMatch only
+:   ...)
+
+Only errors caused by the requests made within the body are ignored
+(this is determined by the request serial numbers). On leaving the
+body, the X connection is synchronized, so that all such errors are
+received while still in scope. (=xlib:with-x-errors-ignored= is the
+underlying form, taking the display as an additional argument.)
+
+For example, =xlib:set-input-focus= ignores BadMatch, as the target
+window may not be viewable, which cannot be reliably known beforehand.
+
+** Synchronous mode for debugging
+
+Setting =*x-synchronous*= to =t= before entering =with-barium= puts
+the X connection into synchronous mode (=XSynchronize=): each request
+waits for the X server to process it. In this mode, errors are
+signalled right away, from within the error handler, so the backtrace
+shows the request causing the error. This is considerably slower, and
+as the error is signalled from within Xlib, only the =continue=
+restart should be used to proceed; it is meant for debugging only.

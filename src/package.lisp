@@ -13,14 +13,18 @@
                     (:cg.pathnames :com.gigamonkeys.pathnames))
   (:import-from :barium-base
    #:with-objects)
+  (:import-from :barium.xlib
+   #:x-error)
   (:export
    ;; Re-exported imported symbols:
    #:with-objects
+   #:x-error
 
    ;; Top-level symbols and library calls & macros:
    #:*report-interval*
    #:*frames-per-second*
    #:with-barium
+   #:*x-synchronous* #:with-x-errors-ignored
 
    ;; Config store:
    #:config-store
