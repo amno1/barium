@@ -81,7 +81,7 @@
   (display-name :string))
 
 (defun open-display (&optional (display-name (null-pointer)))
-  (posix:setlocale posix:LC_ALL "")
+  (posix:setlocale posix:LC_CTYPE "")
   ;; FIXME: only do this once (but at least once per image load, so not at toplevel)
   (set-error-handler (callback x-error-handler))
   (let ((display (%open-display display-name)))

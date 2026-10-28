@@ -68,7 +68,10 @@
                         (decf rv))))))
         outfds))))
 
-(defconstant LC_ALL 0)
+;; N.B.: the values of the locale categories differ between C libraries:
+;; these are for glibc and musl (Linux), and the BSDs including macOS.
+(defconstant LC_CTYPE #+linux 0 #-linux 2)
+(defconstant LC_ALL #+linux 6 #-linux 0)
 
 (defcfun ("setlocale" setlocale) :string
   (category :int)

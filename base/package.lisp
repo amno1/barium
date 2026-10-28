@@ -7,7 +7,7 @@
   (:export
    #:+errno+ #:strerror
    #:poll
-   #:setlocale #:LC_ALL
+   #:setlocale #:LC_ALL #:LC_CTYPE
    #:getenv
    #:waitpid #:WNOHANG
    #:kill #:SIGKILL #:SIGTERM))
