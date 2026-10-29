@@ -46,7 +46,7 @@
    #:set-input-focus
    #:open-im #:get-im-values
    #:xim-query-input-style #:xim-has-input-style
-   #:create-ic #:destroy-ic
+   #:create-ic #:destroy-ic #:set-ic-focus #:unset-ic-focus
    #:filter-event #:xmb-lookup-string
    #:store-name
    #:size-hints #:make-size-hints #:merge-size-hints

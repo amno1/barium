@@ -313,13 +313,12 @@ grab-stack."
        (update-last-event-time time)
        (with-widget* (win w)
          (if (widget-xic w)
-             (unless (xlib:filter-event evt win)
-               (multiple-value-bind (text keysym)
-                   (xlib:xmb-lookup-string (widget-xic w) evt)
-                 (on-event w (make-key-press-event
-                              :full-state state :state (simple-kbd-state state)
-                              :keycode keycode :keysym keysym
-                              :text text :x x :y y))))
+             (multiple-value-bind (text keysym)
+                 (xlib:xmb-lookup-string (widget-xic w) evt)
+               (on-event w (make-key-press-event
+                            :full-state state :state (simple-kbd-state state)
+                            :keycode keycode :keysym keysym
+                            :text text :x x :y y)))
              (multiple-value-bind (text keysym) (xlib:lookup-string evt)
                (on-event w (make-key-press-event
                             :full-state state :state (simple-kbd-state state)

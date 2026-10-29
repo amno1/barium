@@ -82,6 +82,8 @@
 
 (defun open-display (&optional (display-name (null-pointer)))
   (posix:setlocale posix:LC_CTYPE "")
+  ;; Use the input method specified by the XMODIFIERS environment variable
+  (set-locale-modifiers "")
   ;; FIXME: only do this once (but at least once per image load, so not at toplevel)
   (set-error-handler (callback x-error-handler))
   (let ((display (%open-display display-name)))
@@ -1453,8 +1455,11 @@ PropertyNotify event. The caller must select :property-change-mask on `win'."
 
 (defmacro event-case ((dpy evt-sym) &body body)
   `(with-foreign-object (,evt-sym '(:union x-event))
-     (when (pending ,dpy)
-       (next-event ,dpy ,evt-sym)
+     (when (and (pending ,dpy)
+                (progn (next-event ,dpy ,evt-sym) t)
+                ;; N.B.: events consumed by an input method (key events as
+                ;; well as its protocol messages) must not be dispatched.
+                (not (filter-event ,evt-sym 0)))
        (with-foreign-slots ((type) ,evt-sym (:union x-event))
          (case (foreign-enum-keyword 'x-event-name type :errorp nil)
            ,@(loop for c in body collect
@@ -1710,8 +1715,20 @@ request causing it. This slows things down and is meant for debugging."
   (res-name :pointer)
   (res-class :pointer))
 
+(defcfun ("XSetLocaleModifiers" set-locale-modifiers) :string
+  (modifier-list :string))
+
 (defun open-im (display)
-  (%open-im display (null-pointer) (null-pointer) (null-pointer)))
+  (let ((xim (%open-im display (null-pointer) (null-pointer) (null-pointer))))
+    (when (null-pointer-p xim)
+      ;; N.B.: the input method requested via XMODIFIERS is unavailable
+      ;; (e.g., its server is not running); fall back to the built-in one.
+      (format *error-output*
+              "~&Warning: input method ~S unavailable, using the built-in one.~%"
+              (set-locale-modifiers (null-pointer)))
+      (set-locale-modifiers "@im=none")
+      (setf xim (%open-im display (null-pointer) (null-pointer) (null-pointer))))
+    xim))
 
 (defcfun ("XGetIMValues" get-im-values) (:pointer :char)
   (xim xim)
@@ -1769,6 +1786,12 @@ request causing it. This slows things down and is meant for debugging."
               :pointer (null-pointer)))
 
 (defcfun ("XDestroyIC" destroy-ic) :void
+  (xic xic))
+
+(defcfun ("XSetICFocus" set-ic-focus) :void
+  (xic xic))
+
+(defcfun ("XUnsetICFocus" unset-ic-focus) :void
   (xic xic))
 
 ;; Event Filtering

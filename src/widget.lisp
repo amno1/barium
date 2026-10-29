@@ -307,6 +307,15 @@
   (remhash (widget-xwin w) *widget-table*)
   (setf (widget-xwin w) nil))
 
+;; Let the input method know which input context has keyboard focus
+(defmethod on-event :before ((w widget) (e focus-in-event))
+  (when (widget-xic w)
+    (xlib:set-ic-focus (widget-xic w))))
+
+(defmethod on-event :before ((w widget) (e focus-out-event))
+  (when (widget-xic w)
+    (xlib:unset-ic-focus (widget-xic w))))
+
 (defmethod on-event :before ((w widget) (e map-notify-event))
   (setf (widget-mapped w) t))
 
