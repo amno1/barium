@@ -398,8 +398,8 @@
            t)
           ((and (or (null state) (equal state '(:shift)))
                 (stringp text)
-                (graphic-char-p (char text 0)))
-           (insert-character e (char text 0))
+                (every #'graphic-char-p text))
+           (insert-string e text)
            t)
           (t
            (format t "kc=~A -> ks=~A text=~A fs=~A~%" kc ksym text fs)
