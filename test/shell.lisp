@@ -12,12 +12,11 @@
 (define-barium-test test-shell ()
   (with-objects
       ((procinfo (ba-ext:shell (list "/bin/sh" "-e")))
-       (fd-in (ba-ext:procinfo-fd-in procinfo))
        (fd-out (ba-ext:procinfo-fd-out procinfo))
        (fd-err (ba-ext:procinfo-fd-err procinfo))
-       (in (ba-ext:make-fd-stream fd-in :output t))
-       (out (ba-ext:make-fd-stream fd-out :input t))
-       (err (ba-ext:make-fd-stream fd-err :input t))
+       (in (ba-ext:procinfo-stdin-stream procinfo))
+       (out (ba-ext:procinfo-stdout-stream procinfo))
+       (err (ba-ext:procinfo-stderr-stream procinfo))
        hungup)
       ((win window :title "shell | Barium test")
        (sb scrollbox :parent win :vscroll :auto)
@@ -78,8 +77,8 @@
             (set-text entry "")))
 
         (with-event (win close-event ())
-          (when (ba-ext:process-alive-p procinfo)
-            (ba-ext:terminate-process procinfo)
-            (ba-ext:wait-process procinfo)))))
+          (remove-event-source fd-out-src)
+          (remove-event-source fd-err-src)
+          (ba-ext:close-process procinfo :terminate t))))
 
     (show win)))
