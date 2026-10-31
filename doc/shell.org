@@ -1,0 +1,55 @@
+* Child processes (barium-base.ext)
+
+=shell= starts a child process running a command, given as a list of
+strings (the program, found via =PATH=, followed by its arguments),
+with its stdin, stdout and stderr connected to pipes. It returns a
+=procinfo= holding the pid of the child and the parent's ends of the
+pipes as raw fds (=procinfo-fd-in=, =procinfo-fd-out=,
+=procinfo-fd-err=). These fds are not inherited by child processes
+started later.
+
+** Streams
+
+Lisp streams on the pipes are obtained via =procinfo-stdin-stream=
+(an output stream writing to the stdin of the child),
+=procinfo-stdout-stream= and =procinfo-stderr-stream= (input streams).
+Each stream is created on first use and owned by the =procinfo=; do
+not create other streams on the raw fds, as each fd must have a single
+owner closing it. The raw fds remain useful for waiting on them, e.g.,
+via an =fd-lambda= event source.
+
+** Closing
+
+The fds are not closed automatically (not even when the =procinfo= is
+garbage collected). =close-process= closes them: the streams created,
+or else the raw fds. Calling it again is harmless. It also deals with
+the child process:
+
+- by default, the child is only reaped if it has already exited (a
+  child that is still running usually exits on its own once its stdin
+  is closed); the return value is its exit code (wait status), or nil
+  if it is still running;
+- =:wait t= waits for the child to exit;
+- =:terminate t= terminates the child (via SIGTERM, or via SIGKILL for
+  =:terminate :kill=) if it is still running, then waits for it.
+
+A child that is not waited for remains a zombie process until reaped,
+e.g., via =wait-process= or =process-alive-p=.
+
+Event sources waiting on the fds should be removed before calling
+=close-process= (an event source on a closed fd is removed by the
+event loop, after its =handle-close= has been invoked).
+
+** with-shell
+
+For short-lived, synchronous use, =with-shell= starts a child process,
+executes its body with a variable bound to the =procinfo=, and calls
+=close-process= on leaving the body, normally or via a non-local exit.
+Its =:wait= argument defaults to =t=:
+
+: (with-shell (p (list "ls" "-l"))
+:   (loop for line = (read-line (procinfo-stdout-stream p) nil)
+:         while line collect line))
+
+Child processes running alongside the event loop (see the =shell= test
+program) are managed via =close-process= directly.

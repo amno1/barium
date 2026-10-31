@@ -9,6 +9,7 @@
    #:poll
    #:setlocale #:LC_ALL #:LC_CTYPE
    #:getenv
+   #:close-fd
    #:waitpid #:WNOHANG
    #:kill #:SIGKILL #:SIGTERM))
 
@@ -18,6 +19,8 @@
   (:export
    #:procinfo
    #:procinfo-pid #:procinfo-exit-code
+   #:procinfo-stdin-stream #:procinfo-stdout-stream #:procinfo-stderr-stream
+   #:close-process #:with-shell
    #:procinfo-fd-in #:procinfo-fd-out #:procinfo-fd-err
    #:wait-process #:process-alive-p
    #:terminate-process

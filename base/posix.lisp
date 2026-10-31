@@ -80,6 +80,13 @@
 (defcfun ("getenv" getenv) :string
   (name :string))
 
+(defcfun ("close" %close) :int
+  (fd :int))
+
+(defun close-fd (fd)
+  (when (= (%close fd) -1)
+    (raise-error "close")))
+
 (defcfun ("waitpid" %waitpid) :long
   (pid :long)
   (wstatus (:pointer :int))
