@@ -89,13 +89,15 @@
   (let ((display (%open-display display-name)))
     (when (null-pointer-p display)
       (error "Unable to open display"))
+    (select-xkb-map-events display)
     display))
 
 (defmacro with-current-display (dpy-sym &body body)
-  `(let ((*pending-x-errors* nil)
-         (*ignored-x-errors* nil)
-         (*signal-x-errors-immediately* nil)
-         (,dpy-sym (open-display)))
+  `(let* ((*pending-x-errors* nil)
+          (*ignored-x-errors* nil)
+          (*signal-x-errors-immediately* nil)
+          (*xkb-event-base* nil)
+          (,dpy-sym (open-display)))
      (unwind-protect
           (progn ,@body)
        (close-display ,dpy-sym))))
@@ -1456,7 +1458,9 @@ PropertyNotify event. The caller must select :property-change-mask on `win'."
 (defmacro event-case ((dpy evt-sym) &body body)
   `(with-foreign-object (,evt-sym '(:union x-event))
      (when (and (pending ,dpy)
-                (progn (next-event ,dpy ,evt-sym) t)
+                (progn (next-event ,dpy ,evt-sym)
+                       (refresh-keyboard-mapping-on-xkb-event ,evt-sym)
+                       t)
                 ;; N.B.: events consumed by an input method (key events as
                 ;; well as its protocol messages) must not be dispatched.
                 (not (filter-event ,evt-sym 0)))
@@ -2089,6 +2093,37 @@ request causing it. This slows things down and is meant for debugging."
 
 ;;;; Using Latin-1 Keyboard Event Functions
 ;;;; --------------------------------------
+
+(defcfun ("XRefreshKeyboardMapping" refresh-keyboard-mapping) :int
+  (evt (:pointer (:struct x-mapping-event))))
+
+(defconstant +xkb-use-core-kbd+ #x100)
+(defconstant +xkb-map-notify-mask+ 2)
+
+(defcfun ("XkbSelectEvents" %xkb-select-events) :boolean
+  (display-ptr :pointer)
+  (device-spec :uint)
+  (bits-to-change :ulong)
+  (values-for-bits :ulong))
+
+;; Event type of the XKB extension, or nil if not available
+(defvar *xkb-event-base* nil)
+
+;; N.B.: Xlib looks up keys via the XKB keymap if the extension is available.
+;; Refreshing that keymap after changes (e.g., via setxkbmap or xmodmap) needs
+;; XkbMapNotify events, which have to be selected explicitly; refreshing in
+;; response to core MappingNotify events only updates the core keymap.
+(defun select-xkb-map-events (dpy)
+  (multiple-value-bind (present opcode event-base) (query-extension dpy "XKEYBOARD")
+    (declare (ignore opcode))
+    (when (and present
+               (%xkb-select-events dpy +xkb-use-core-kbd+
+                                   +xkb-map-notify-mask+ +xkb-map-notify-mask+))
+      (setf *xkb-event-base* event-base))))
+
+(defun refresh-keyboard-mapping-on-xkb-event (evt)
+  (when (eql (foreign-slot-value evt '(:union x-event) 'type) *xkb-event-base*)
+    (refresh-keyboard-mapping evt)))
 
 (defcfun ("XLookupString" %lookup-string) :int
   (evt (:pointer (:struct x-key-event)))

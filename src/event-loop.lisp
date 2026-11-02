@@ -332,6 +332,9 @@ grab-stack."
                         :full-state state :state (simple-kbd-state state)
                         :keycode keycode :keysym keysym
                         :text text :x x :y y)))))
+      (:mapping-notify ()
+       ;; The keyboard (or modifier, or pointer) mapping has changed
+       (xlib:refresh-keyboard-mapping evt))
       (:motion-notify (time win state x y)
        (update-last-event-time time)
        (with-widget* (win w)

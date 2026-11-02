@@ -54,7 +54,7 @@
    #:set-wm-protocols #:set-wm-hints
    #:client-message-get-protocol-event #:client-message-get-timestamp
    #:set-transient-for-hint
-   #:lookup-string))
+   #:lookup-string #:refresh-keyboard-mapping))
 
 (defpackage :barium.xft
   (:use #:cl #:cffi)
