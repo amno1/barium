@@ -344,7 +344,7 @@
           (update-base-size e)))))
 
 (defmethod on-event ((e entry) (ev key-press-event))
-  (with-slots ((fs full-state) state (kc keycode) (ksym keysym) text) ev
+  (with-slots (state (ksym keysym) text) ev
     (cond ((eq ksym :return)
            (when (convert e)
              (emit e :value-entered)
@@ -394,5 +394,4 @@
            (insert-string e text)
            t)
           (t
-           (format t "kc=~A -> ks=~A text=~A fs=~A~%" kc ksym text fs)
            nil))))
