@@ -9,6 +9,7 @@
    #:poll
    #:setlocale #:LC_ALL #:LC_CTYPE
    #:getenv
+   #:nl-langinfo #+linux #:CODESET
    #:close-fd
    #:waitpid #:WNOHANG
    #:kill #:SIGKILL #:SIGTERM))

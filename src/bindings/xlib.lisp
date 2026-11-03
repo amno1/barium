@@ -2132,15 +2132,29 @@ request causing it. This slows things down and is meant for debugging."
   (keysym-return :pointer)
   (status-in-out :pointer))
 
+(defun locale-encoding ()
+  "Return the CFFI encoding of the character set of the current locale, or
+nil if it cannot be determined or is not supported."
+  #+linux
+  (let ((codeset (posix:nl-langinfo posix:CODESET)))
+    (if (string= codeset "ANSI_X3.4-1968")
+        :ascii
+        (let ((encoding (intern (string-upcase codeset) :keyword)))
+          (when (ignore-errors (babel-encodings:get-character-encoding encoding))
+            encoding))))
+  #-linux
+  nil)
+
 (defun lookup-string (key-event)
   "Returns the input string corresponding to a keypress."
   (with-foreign-objects ((buffer :char 33) (keysym :unsigned-long))
     (setf (mem-ref keysym :unsigned-long) 0)
     (let ((len (%lookup-string key-event buffer 32 keysym (null-pointer))))
       (setf (mem-aref buffer :char len) 0))
-    (let ((string (or (ignore-errors (foreign-string-to-lisp buffer))
-                      (format nil "decoding error?~s"
-                              (foreign-string-to-lisp buffer :encoding :latin1))))
+    ;; N.B.: XLookupString returns the string in the encoding of the locale
+    (let ((string (or (ignore-errors (foreign-string-to-lisp
+                                      buffer :encoding (or (locale-encoding) :utf-8)))
+                      (foreign-string-to-lisp buffer :encoding :latin1)))
           (value (mem-ref keysym :unsigned-long)))
       (values (if (zerop (length string)) nil string)
               (or (charcode-keysym value) value)))))

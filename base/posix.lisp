@@ -80,6 +80,11 @@
 (defcfun ("getenv" getenv) :string
   (name :string))
 
+#+linux (defconstant CODESET 14)
+
+(defcfun ("nl_langinfo" nl-langinfo) :string
+  (item :int))
+
 (defcfun ("close" %close) :int
   (fd :int))
 
