@@ -98,14 +98,6 @@
       (setf selection-start-pos (min selection-start-pos (length text)))))
   (call-next-method))
 
-(defmethod set-text ((e entry) new-value)
-  (with-slots (text cursor-pos selection-start-pos) e
-    (setf text new-value
-          cursor-pos (base:clamp 0 cursor-pos (1- (length text))))
-    (when selection-start-pos
-      (setf selection-start-pos (base:clamp 0 selection-start-pos (1- (length text))))))
-  (update-base-size e))
-
 (defmethod draw ((e entry))
   (with-slots (font text padding width height x-align y-align x-scroll
                cursor-pos selection-start-pos) e
