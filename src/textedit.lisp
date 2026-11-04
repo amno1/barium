@@ -71,14 +71,15 @@
     (on-cursor-pos-update te selection-start)))
 
 (defmethod set-text ((te textedit) new-value)
-  (with-slots (text cursor selection-start) te
-    (setf text new-value)
-    (with-slots ((cursor-pos pos)) cursor
-      (setf cursor-pos (base:clamp 0 cursor-pos (1- (length text)))))
-    (when selection-start
-      (with-slots ((cursor-pos pos)) selection-start
-        (setf cursor-pos (base:clamp 0 cursor-pos (1- (length text)))))))
-  (update-base-size te))
+  (with-signal-on-value-change (te text :text-changed)
+    (with-slots (text cursor selection-start) te
+      (setf text new-value)
+      (with-slots ((cursor-pos pos)) cursor
+        (setf cursor-pos (base:clamp 0 cursor-pos (length text))))
+      (when selection-start
+        (with-slots ((cursor-pos pos)) selection-start
+          (setf cursor-pos (base:clamp 0 cursor-pos (length text))))))
+    (update-base-size te)))
 
 (defmethod on-event :before ((te textedit) (e resize-event))
   (with-slots (cursor selection-start) te
