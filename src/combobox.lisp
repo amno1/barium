@@ -202,8 +202,13 @@
   (with-slots (entry) cb
     (get-value entry)))
 
-(defmethod set-selected ((cb combobox) selected)
-  (setf (slot-value cb 'selected) selected))
+(defmethod set-selected ((cb combobox) new-selected)
+  (with-slots (entry selected) cb
+    (unless (eql new-selected selected)
+      (setf selected new-selected)
+      (when selected
+        (set-text entry (listbox-item-text (get-selected-item cb))))
+      (emit cb :selection-changed))))
 
 (defmethod get-selected-item ((cb combobox))
   (with-slots (items selected) cb
