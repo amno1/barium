@@ -162,9 +162,16 @@
 
 (defmethod set-items ((lb listbox) items)
   (setf (slot-value lb 'items) items)
-  (with-slots (kbd-focused) lb
+  (with-slots (kbd-focused select-mode selected) lb
     (when (< (1- (length items)) kbd-focused)
-      (setf kbd-focused -1)))
+      (setf kbd-focused -1))
+    ;; Drop selected indices beyond the new items
+    (set-selected lb (ecase select-mode
+                       (:none nil)
+                       (:single (when (and selected (< selected (length items)))
+                                  selected))
+                       (:multiple (remove-if #'(lambda (i) (>= i (length items)))
+                                             selected)))))
   (update-base-size lb)
   (redraw lb))
 
