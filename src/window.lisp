@@ -38,7 +38,7 @@
 
 (defun resolve-x (x width)
   (case x
-    ((:random) (random (- (display-width) width)))
+    ((:random) (random (max 1 (- (display-width) width))))
     ((:left nil) 0)
     ((:right) (- (display-width) width))
     ((:center :middle) (round (/ (- (display-width) width) 2)))
@@ -46,7 +46,7 @@
 
 (defun resolve-y (y height)
   (case y
-    ((:random) (random (- (display-height) height)))
+    ((:random) (random (max 1 (- (display-height) height))))
     ((:top nil) 0)
     ((:bottom) (- (display-height) height))
     ((:center :middle) (round (/ (- (display-height) height) 2)))
