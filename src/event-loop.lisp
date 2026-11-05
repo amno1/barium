@@ -283,12 +283,16 @@ grab-stack."
        (update-last-event-time time)
        (with-widget (win w)
          (on-event
-          w (make-enter-notify-event :mode mode :state state :x x :y y))))
+          w (make-enter-notify-event
+             :mode mode :full-state state :state (simple-pointer-state state)
+             :x x :y y))))
       (:leave-notify (time win mode state x y)
        (update-last-event-time time)
        (with-widget (win w)
          (on-event
-          w (make-leave-notify-event :mode mode :state state :x x :y y))))
+          w (make-leave-notify-event
+             :mode mode :full-state state :state (simple-pointer-state state)
+             :x x :y y))))
       (:focus-in (win mode detail)
        (with-widget* (win w)
          (on-event w (make-focus-in-event :mode mode :detail detail))))
