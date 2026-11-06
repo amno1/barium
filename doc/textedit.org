@@ -1,8 +1,8 @@
 - based on textview (provides wrap mode field)
   - in turn based on label (text, font, padding, x-align, y-align)
-- also inherit from kbd-receiver
+- also inherit from kbd-receiver (provides has-kbd-focus, a boolean to
+  indicate whether widget has keyboard focus)
 - own fields:
-  - focus-key (boolean to indicate whether widget has keyboard focus)
   - cursor position:
     We need multiple representations with conversion functions between them:
     - cursor-pos: flat zero-based index into text

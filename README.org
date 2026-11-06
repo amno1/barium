@@ -141,7 +141,7 @@ OpenGL to use software rendering:
 #+BEGIN_EXAMPLE
 $ LIBGL_ALWAYS_SOFTWARE=true rlwrap sbcl
 (ql:quickload :barium-test)
-(ba-test:test-gl)
+(barium-test:test-gl)
 
 debugger invoked on a FLOATING-POINT-INVALID-OPERATION in thread
 #<THREAD "main thread" RUNNING {1001358113}>:
@@ -162,7 +162,7 @@ this is SBCL-specific):
 $ LIBGL_ALWAYS_SOFTWARE=true rlwrap sbcl
 (ql:quickload :barium-test)
 (sb-int:with-float-traps-masked (:divide-by-zero :invalid)
-  (ba-test:test-menu))
+  (barium-test:test-menu))
 #+END_EXAMPLE
 
 More information: https://bugs.launchpad.net/sbcl/+bug/1519630

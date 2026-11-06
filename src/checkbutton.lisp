@@ -5,9 +5,11 @@
 (in-package #:barium)
 
 ;; A checkbutton with one of three styles:
-;;   :toggle  - small toggle button (default)
-;;   :check   - box with check mark (NYI)
+;;   :toggle  - small toggle button
+;;   :check   - box with check mark (default; NYI)
 ;;   :tick    - box with tick mark  (NYI)
+;; N.B.: As long as the other styles are not implemented, all styles are
+;; drawn as the small toggle button.
 
 (defclass checkbutton (label kbd-receiver pointer-focus-receiver active-settable)
   ((style :initform :check :initarg :style :accessor checkbutton-style)

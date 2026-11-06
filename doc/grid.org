@@ -42,7 +42,7 @@ display something (even if clipped/incomplete) without errors even if
 it gets assigned a smaller size.
 
 Each container widget (e.g., toplevel window) has an implicit grid
-instance. When calling grid-place on a widget, its parent must be a
+instance. When calling grid-attach on a widget, its parent must be a
 container widget; the parent's grid will be invoked with the widget
 and the placement options. The invocation will place a reference to
 the widget into the grid's list of child widgets.
