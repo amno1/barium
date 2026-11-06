@@ -161,7 +161,7 @@ be specified by user code triggering a context popup."
   "Bind a popup menu with items to right-click event on `w', optionally
 with the given modifier keys, e.g. '(:shift :control :alt)."
   (with-event (w button-press-event (button state x y))
-    (when (and (= 3 button) (equal state mods))
+    (when (and (= 3 button) (subsetp state mods) (subsetp mods state))
       (popup-menu w x y items))))
 
 (defun bind-hotkey-signals (win items)
