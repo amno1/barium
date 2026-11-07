@@ -4,9 +4,9 @@
 
 (in-package #:barium-base.ext)
 
-(defconstant *barium-ext-dir*
+(defparameter *barium-ext-dir*
   (merge-pathnames (make-pathname :directory '(:relative "ext"))
-                   (asdf:system-source-directory :barium)))
+                   (asdf:system-source-directory :barium-base)))
 (pushnew *barium-ext-dir* *foreign-library-directories* :test #'equal)
 
 (define-foreign-library barium-ext
