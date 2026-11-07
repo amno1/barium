@@ -19,6 +19,7 @@
    (event-flags :initform nil :initarg :event-flags :accessor widget-event-flags)
    (mapped :initform nil :accessor widget-mapped)
    (parent :initarg :parent :accessor widget-parent)
+   (children :initform nil :accessor widget-children)
    (x :initarg :x :accessor widget-x)
    (y :initarg :y :accessor widget-y)
    (req-x :initform nil :initarg :req-x :accessor req-x)
@@ -93,6 +94,8 @@
                depth visual colormap override-redirect event-flags)))
     (setf (widget-xwin w) xwid
           (gethash xwid *widget-table*) w)
+    (when (typep parent 'widget)
+      (push w (widget-children parent)))
     (when *add-child-hook*
       (funcall *add-child-hook* parent w))))
 
@@ -287,15 +290,19 @@
   (emit w :resized))
 
 (defmethod on-event ((w widget) (e destroy-notify-event))
-  (remove-child-hook (widget-parent w) w)
-  ;; N.B.: collect the children first, as destroying them removes entries
-  ;; from *widget-table*, which is not allowed while iterating over it.
-  ;; A child may also have been destroyed by the time we get to it, e.g.,
-  ;; by the destroy-notify-event handler of a sibling.
-  (dolist (child (loop for v being the hash-values in *widget-table*
-                       when (eq w (widget-parent v)) collect v))
-    (when (widget-xwin child)
-      (on-event child e)))
+  (let ((parent (widget-parent w)))
+    (remove-child-hook parent w)
+    (when (typep parent 'widget)
+      (setf (widget-children parent) (delete w (widget-children parent)))))
+  ;; N.B.: the children are detached first, so that they need not remove
+  ;; themselves from our list one by one. A child may also have been
+  ;; destroyed by the time we get to it, e.g., by the destroy-notify-event
+  ;; handler of a sibling.
+  (let ((children (reverse (widget-children w))))
+    (setf (widget-children w) nil)
+    (dolist (child children)
+      (when (widget-xwin child)
+        (on-event child e))))
 
   (xlib:unmap-subwindows *dpy* (widget-xwin w))
   (xlib:unmap-window *dpy* (widget-xwin w))
